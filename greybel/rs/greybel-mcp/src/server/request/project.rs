@@ -13,10 +13,13 @@ use super::RequestError;
 /// Transpiled-code output mode, spelled as in `greybel.json`; lower case also works.
 #[derive(Debug, Clone, Copy, Deserialize, JsonSchema)]
 pub(crate) enum OutputMode {
+    /// The original formatting without comments.
     #[serde(alias = "default")]
     Default,
+    /// Minified.
     #[serde(alias = "uglify")]
     Uglify,
+    /// Formatted.
     #[serde(alias = "beautify")]
     Beautify,
 }
@@ -35,8 +38,7 @@ impl From<OutputMode> for BuildMode {
 #[derive(Debug, Clone, Copy, Deserialize, JsonSchema)]
 #[serde(rename_all = "kebab-case")]
 pub(crate) enum Feature {
-    /// The terminal extension: command responses and execution for `greybel:util`, `greybel:terminal` and
-    /// `greybel:scene`.
+    /// Greybel's terminal extension.
     TerminalExtension,
 }
 

@@ -48,8 +48,7 @@ pub struct DoctorRequest {
 
 #[derive(Debug, Deserialize, JsonSchema)]
 pub struct DoctorFixRequest {
-    /// The id of a fix of the `doctor` report: `update-greybel`, `install-toolchain`,
-    /// `update-daemon`, `install-bepinex`, `install-hook`, `remove-duplicate-steam-api` or `set-features`.
+    /// The id of a fix of the `doctor` report, such as `install-hook`.
     pub fix: String,
     /// Lets `update-daemon` stop the daemon's running tasks, such as runs and builds; get the user's approval first.
     #[serde(default)]
@@ -63,17 +62,17 @@ pub struct DoctorFixRequest {
 #[derive(Debug, Clone, Copy, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum SetupAction {
-    /// Downloads and installs BepInEx `bepinex`, replacing an installed one; plugins and settings stay.
+    /// Installs BepInEx version `bepinex`; plugins and settings stay.
     InstallBepinex,
     /// Removes BepInEx; plugins and settings stay.
     RemoveBepinex,
-    /// Downloads and installs the message hook release this Greybel uses, for BepInEx `bepinex` or the installed one.
+    /// Installs the message hook release this Greybel uses.
     InstallHook,
     /// Removes the message hook.
     RemoveHook,
-    /// Sets the port the message hook listens on to `port`.
+    /// Sets the hook's port to `port`.
     SetPort,
-    /// Sets the Greybel features the message hook enables to `features`.
+    /// Sets the hook's features to `features`.
     SetFeatures,
     /// Removes the duplicate libsteam_api.dylib that crashes Grey Hack under BepInEx on macOS.
     RemoveDuplicateSteamApi,
@@ -81,8 +80,7 @@ pub enum SetupAction {
 
 #[derive(Debug, Deserialize, JsonSchema)]
 pub struct GameRequest {
-    /// The change to make: `install_bepinex`, `remove_bepinex`, `install_hook`, `remove_hook`, `set_port`,
-    /// `set_features` or `remove_duplicate_steam_api`.
+    /// The change to make.
     pub action: SetupAction,
     /// BepInEx version: 5 (stable, recommended) or 6 (beta). Needed by `install_bepinex`; `install_hook` defaults to
     /// the installed one.
@@ -157,7 +155,7 @@ impl Server {
 #[tool_router(router = doctor_router, vis = "pub(in crate::server)")]
 impl Server {
     #[tool(
-        description = "Checks Greybel and Grey Hack's setup for it, changing nothing, and returns the report as JSON: `checks` lists each check with its `id`, `area` (`programs`, `toolchains`, `daemon`, `game`, `hook`), `state` (`ok`, `warning`, `problem`, `unknown`), `title` and `detail`, the `fix` doctor_fix applies (its key is the fix's id, such as `install-hook`) and the `manual` step the user takes when there is no fix, such as a command to copy or a Steam launch option. It covers blocked programs, a newer release, this version's programs in the toolchain store, the daemon, BepInEx, the message hook and its version, features and connection. With `--allow-game`, the hook check connects to the port of this server's in-game runs and warns when the game that responds isn't the inspected folder's, `mcpGameText` names the port, and with a running game `terminalAreaText` gives the terminal's text area for a new and a maximised window, for `window_width` and `window_height`. `mcpGameAccessText` appears when this server was started without `--allow-game`."
+        description = "Checks Greybel and its Grey Hack setup without changes, and returns a JSON report: each check's state and detail, and the `fix` doctor_fix applies or the `manual` step; see skill reference game.md."
     )]
     async fn doctor(
         &self,
@@ -175,7 +173,7 @@ impl Server {
 #[tool_router(router = game_router, vis = "pub(in crate::server)")]
 impl Server {
     #[tool(
-        description = "Applies one fix of the `doctor` report by its id, such as `install-hook`, and returns its progress and the new report. Fixes download releases checked against pinned hashes (`update-greybel`, `install-toolchain`, `install-bepinex`, `install-hook`), replace the daemon (`update-daemon`; with running tasks only with `can_stop_tasks`), or change the game's folder (`remove-duplicate-steam-api`, `set-features`); changes to the game need it closed and take effect when it starts again. After `update-greybel`, the MCP server must be restarted. Get the user's approval first."
+        description = "Applies one fix of the `doctor` report by its id, such as `install-hook`, and returns its progress and the new report; changes to the game need it closed. Get the user's approval first."
     )]
     async fn doctor_fix(
         &self,
@@ -223,7 +221,7 @@ impl Server {
     }
 
     #[tool(
-        description = "Changes Grey Hack's setup for Greybel, one action at a time, for choices `doctor_fix` doesn't make: `install_bepinex` (with `bepinex` 5 or 6), `remove_bepinex`, `install_hook` (the message hook release this Greybel uses), `remove_hook`, `set_port` (with `port`), `set_features` (with `features`) or `remove_duplicate_steam_api`. Downloads are checked against pinned hashes. Returns the progress and the new status. Grey Hack must be closed, and restarted afterwards."
+        description = "Changes Grey Hack's setup for Greybel by one `action`, for choices doctor_fix doesn't make, such as BepInEx 6 or another hook port; Grey Hack must be closed. Get the user's approval first."
     )]
     async fn game(
         &self,

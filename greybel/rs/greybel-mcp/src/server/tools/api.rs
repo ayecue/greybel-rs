@@ -270,15 +270,15 @@ impl<'a> ApiNameIndex<'a> {
 
 #[derive(Debug, Deserialize, JsonSchema)]
 pub struct ApiSearchRequest {
-    /// Case-insensitive text filter for type names or member `type.member` names; library modules match by their
-    /// name, such as `greybel:scene.palette`, and by the name their code gives them, such as `scene.palette`.
+    /// Case-insensitive part of a type or `type.member` name; library functions match as `scene.palette` or
+    /// `greybel:scene.palette`.
     pub query: String,
 }
 
 #[derive(Debug, Deserialize, JsonSchema)]
 pub struct ApiReferenceRequest {
-    /// Type name such as `shell`, or member name such as `shell.host_computer`; a Greybel library module such as
-    /// `greybel:scene`, its function such as `scene.palette`, or its type such as `ImageColumn`.
+    /// A type or member, such as `shell` or `shell.host_computer`, or a library module, function or type, such as
+    /// `greybel:scene` or `scene.palette`.
     pub name: String,
 }
 
@@ -315,7 +315,7 @@ impl NameRank {
 #[tool_router(router = api_router, vis = "pub(in crate::server)")]
 impl Server {
     #[tool(
-        description = "Finds types and members of the GreyScript API and of Greybel's library modules (`greybel:util`, `greybel:scene`, `greybel:terminal`, `greybel:admin`) whose names contain the query: an exact name first, then names with the query as a separate word, then the others; says so when no name equals the query. Read one with api_reference."
+        description = "Finds types and members of the GreyScript API and of Greybel's library modules whose names contain the query, exact names first; read one with api_reference."
     )]
     async fn api_search(&self, Parameters(params): Parameters<ApiSearchRequest>) -> String {
         let result = ApiReference::instance().search(&Search {
@@ -368,7 +368,7 @@ impl Server {
     }
 
     #[tool(
-        description = "Returns Markdown reference for a GreyScript API type (such as `shell`) or member (such as `shell.host_computer`), or for a Greybel library module (such as `greybel:scene`, with the types it declares), its function (such as `scene.palette`) or type (such as `ImageColumn`), including signatures, descriptions, and examples."
+        description = "Returns the Markdown reference of a GreyScript API type or member, or of a Greybel library module, function or type, with signatures, descriptions and examples."
     )]
     async fn api_reference(
         &self,

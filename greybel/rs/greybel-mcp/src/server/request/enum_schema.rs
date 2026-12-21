@@ -5,7 +5,10 @@ use serde_json::{Map, Value};
 
 /// Rewrites the string enums of a tool's input schema to plain `enum` lists inlined where they are used, so a client
 /// that validates arguments names the allowed values (`expected inline or saved`) rather than the Rust type
-/// (`Expected ImageDetail`). Each value's description moves into the field's description.
+/// (`Expected ImageDetail`). Each value's description is appended once to the description of the field that uses the
+/// enum, whether directly, as its array's item schema or as an `anyOf` alternative to `null`; the enum type's own
+/// description applies only to a field without one.
+#[derive(Clone)]
 pub(crate) struct EnumSchema {
     values: Vec<Value>,
     description: Option<String>,
@@ -62,7 +65,18 @@ impl EnumSchema {
         })
     }
 
-    fn apply(&self, schema: &mut JsonObject) {
+    /// The enum a schema is: a reference to an enum definition, or an inline one.
+    fn find(schema: &JsonObject, enums: &HashMap<String, Self>) -> Option<Self> {
+        schema
+            .get("$ref")
+            .and_then(Value::as_str)
+            .and_then(|reference| reference.strip_prefix("#/$defs/"))
+            .and_then(|name| enums.get(name))
+            .cloned()
+            .or_else(|| Self::read(schema))
+    }
+
+    fn describe(&self, schema: &mut JsonObject) {
         let description = schema
             .get("description")
             .and_then(Value::as_str)
@@ -74,27 +88,48 @@ impl EnumSchema {
             None => self.value_descriptions.clone(),
         };
 
-        schema.remove("$ref");
-        schema.remove("oneOf");
-        schema.insert("type".to_owned(), Value::from("string"));
-        schema.insert("enum".to_owned(), Value::Array(self.values.clone()));
-
         if !description.is_empty() {
             schema.insert("description".to_owned(), Value::from(description));
         }
     }
 
-    fn rewrite_object(schema: &mut JsonObject, enums: &HashMap<String, Self>) {
-        let definition_reference = schema
-            .get("$ref")
-            .and_then(Value::as_str)
-            .and_then(|reference| reference.strip_prefix("#/$defs/"))
-            .and_then(|name| enums.get(name));
+    fn list_values(&self, schema: &mut JsonObject) {
+        schema.remove("$ref");
+        schema.remove("oneOf");
+        schema.insert("type".to_owned(), Value::from("string"));
+        schema.insert("enum".to_owned(), Value::Array(self.values.clone()));
+    }
 
-        if let Some(definition) = definition_reference {
-            definition.apply(schema);
-        } else if let Some(definition) = Self::read(schema) {
-            definition.apply(schema);
+    /// The enum a field takes as its array's items or as an `anyOf` alternative, which then lists the values without
+    /// a description of its own.
+    fn rewrite_inner(schema: &mut JsonObject, enums: &HashMap<String, Self>) -> Option<Self> {
+        let inner: Vec<&mut JsonObject> = match schema.get_mut("items") {
+            Some(Value::Object(items)) => vec![items],
+            _ => match schema.get_mut("anyOf") {
+                Some(Value::Array(alternatives)) => alternatives
+                    .iter_mut()
+                    .filter_map(Value::as_object_mut)
+                    .collect(),
+                _ => Vec::new(),
+            },
+        };
+
+        inner.into_iter().find_map(|inner| {
+            let definition = Self::find(inner, enums)?;
+
+            definition.list_values(inner);
+            inner.remove("description");
+
+            Some(definition)
+        })
+    }
+
+    fn rewrite_object(schema: &mut JsonObject, enums: &HashMap<String, Self>) {
+        if let Some(definition) = Self::find(schema, enums) {
+            definition.describe(schema);
+            definition.list_values(schema);
+        } else if let Some(definition) = Self::rewrite_inner(schema, enums) {
+            definition.describe(schema);
         }
 
         for value in schema.values_mut() {

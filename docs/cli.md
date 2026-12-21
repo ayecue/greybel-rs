@@ -407,7 +407,7 @@ greybel mcp --tools all
 
 `--allow-game` adds `import_into_game`, `doctor_fix` and `game` independently of the selected toolsets. The server's instructions name the sets it omits and how to enable them, so an assistant can tell the user when a task needs them. `greybel mcp call` reaches every tool regardless of `--tools`.
 
-**Small context windows.** A client sends every listed tool's schema to the model. Measured with `initialize` and `tools/list` over stdio, the default lists 19 tools in 25 KB of JSON, about 6,200 tokens; `--tools all` lists 35 tools in 123 KB, about 31,000 tokens, and `--tools all --allow-game` 38 tools in 128 KB, about 32,000 tokens. The `run` set alone takes about 13,400 tokens and `session` about 11,000. For a model with a 32k-token context, retain the default and run programs with `greybel mcp call run …` in a terminal, or add only `run`: `--tools code,build,world,setup,run` takes about 19,700 tokens.
+**Small context windows.** A client sends every listed tool's schema to the model. Measured with `initialize` and `tools/list` over stdio, the default lists 19 tools in 18 KB of JSON, about 4,500 tokens; `--tools all` lists 35 tools in 82 KB, about 20,500 tokens, and `--tools all --allow-game` 38 tools in 85 KB, about 21,300 tokens. The `run` set alone takes about 8,600 tokens and `session` about 7,400. For a model with a 32k-token context, retain the default and run programs with `greybel mcp call run …` in a terminal, or add only `run`: `--tools code,build,world,setup,run` takes about 13,000 tokens.
 
 Call a tool directly without an MCP client:
 

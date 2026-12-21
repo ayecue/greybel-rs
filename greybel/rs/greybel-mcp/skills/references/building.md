@@ -24,6 +24,12 @@ Grey Hack saves at most 160,000 characters per file. `build` reports each output
 
 For automatic split output, set `build.split` in `greybel.json` to `{ "active": true, "maxChars": 160000 }`. It is off by default; `maxChars` defaults to 160,000. Oversized files are cut at line breaks into parts such as `main.1.src`, joined with `import_code`. A single line over `maxChars` fails the build.
 
+## Building
+
+`build` builds a file at `path`, a `project`'s `entry` or, without `entry`, all of its entries, with their imports. With `output` it writes the files there with their source maps (`.greybel-source-maps.json`), which `import_into_game` and `source_position` read; without it, it returns their code. `split` overrides `build.split`, also for a single file without `greybel.json`, and `ingame_directory` sets the in-game build folder (default `/root/`). The build copies the project's `build.assets` files unchanged next to the built files and lists them, together with the `build.pack` upload files, whose modules it rewrites in the project first.
+
+`source_position` translates a line of a built file back to its source file and line, for positions the game reports in built or imported programs, such as `error at line 1234` of `/root/main.src`; positions of `run` and sessions already name source lines. The map is per line, so a line of uglified code names the source line its first statement came from. `transform` rewrites code without imports as a build would, in the output `mode`: `Default` removes comments, `Uglify` minifies and `Beautify` formats.
+
 ## Assets
 
 Data that a program reads at run time, such as maps, level tables or pictures encoded as text, belongs in assets rather than in the code, so it doesn't count against a script's 160,000 characters. Set `build.assets` in `greybel.json`, such as `"assets": { "files": ["maps/*.txt", "gfx/**"], "exclude": ["gfx/draft/**"], "ingameFolder": "assets" }` inside `build`.

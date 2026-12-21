@@ -64,7 +64,7 @@ fn should_list_the_game_tools_only_with_game_access() {
 
 /// The default toolsets fit a client with a small context window; a tool added to them, or a longer description,
 /// must stay within this budget of the `tools/list` response.
-const DEFAULT_TOOLS_BYTE_BUDGET: usize = 40_000;
+const DEFAULT_TOOLS_BYTE_BUDGET: usize = 20_500;
 
 #[test]
 fn should_list_only_the_default_toolsets_within_their_budget() {
@@ -248,6 +248,90 @@ fn should_describe_every_field_of_every_tool() {
         }
 
         assert!(undescribed_fields.is_empty(), "{undescribed_fields:?}");
+    });
+}
+
+const TOOL_DESCRIPTION_BUDGET: usize = 250;
+const FIELD_DESCRIPTION_BUDGET: usize = 150;
+/// The appended description of each value of an enum field, such as "`saved`: Omits inline images.".
+const ENUM_VALUE_DESCRIPTION_BUDGET: usize = 60;
+
+/// Collects the schema's descriptions longer than their budget: a field's, a definition's or an alternative's text
+/// may take [`FIELD_DESCRIPTION_BUDGET`] characters, plus [`ENUM_VALUE_DESCRIPTION_BUDGET`] per value of the enum
+/// the field takes directly, as its array's items or as an `anyOf` alternative.
+fn collect_long_descriptions(schema: &serde_json::Value, path: &str, violations: &mut Vec<String>) {
+    let enum_value_count =
+        |schema: &serde_json::Value| schema["enum"].as_array().map_or(0, Vec::len);
+
+    match schema {
+        serde_json::Value::Object(fields) => {
+            if let Some(description) = fields.get("description").and_then(|value| value.as_str()) {
+                let value_count = enum_value_count(schema)
+                    + enum_value_count(&schema["items"])
+                    + schema["anyOf"]
+                        .as_array()
+                        .into_iter()
+                        .flatten()
+                        .map(enum_value_count)
+                        .sum::<usize>();
+                let budget = FIELD_DESCRIPTION_BUDGET + ENUM_VALUE_DESCRIPTION_BUDGET * value_count;
+                let length = description.chars().count();
+
+                if length > budget {
+                    violations.push(format!("{path}: {length} characters, over {budget}"));
+                }
+            }
+
+            for (key, value) in fields {
+                collect_long_descriptions(value, &format!("{path}/{key}"), violations);
+            }
+        }
+        serde_json::Value::Array(values) => {
+            for (index, value) in values.iter().enumerate() {
+                collect_long_descriptions(value, &format!("{path}/{index}"), violations);
+            }
+        }
+        _ => {}
+    }
+}
+
+/// Tool definitions take space in a client's context window: details that don't fit these budgets belong in the
+/// skill references.
+#[test]
+fn should_describe_every_tool_and_field_within_the_budget() {
+    run(async {
+        let mut client = Client::connect(ServerOptions {
+            tools: ToolSelection::all(),
+            allow_game: true,
+            ..create_options()
+        })
+        .await;
+        let mut long_descriptions = Vec::new();
+
+        for tool in client.list_tools().await {
+            let name = tool["name"].as_str().expect("a name");
+            let length = tool["description"]
+                .as_str()
+                .map_or(0, |text| text.chars().count());
+
+            if length > TOOL_DESCRIPTION_BUDGET {
+                long_descriptions.push(format!(
+                    "{name}: {length} characters, over {TOOL_DESCRIPTION_BUDGET}"
+                ));
+            }
+
+            collect_long_descriptions(
+                &tool["inputSchema"],
+                &format!("{name}/inputSchema"),
+                &mut long_descriptions,
+            );
+        }
+
+        assert!(
+            long_descriptions.is_empty(),
+            "descriptions over their budget:\n{}",
+            long_descriptions.join("\n")
+        );
     });
 }
 
@@ -473,11 +557,59 @@ fn should_list_enum_values_where_a_field_uses_them() {
 
         assert!(!text.contains("$ref"), "{images}");
         assert!(text.contains(r#""inline","saved""#), "{images}");
-        assert!(text.contains("`saved`: Omits inline images."), "{images}");
+        assert!(text.contains("`saved`: Omits inline images;"), "{images}");
         assert!(
             run["inputSchema"]["$defs"].get("ImageDetail").is_none(),
             "{}",
             run["inputSchema"]
         );
+    });
+}
+
+/// A field's own description names what it is; each value is described once, by the value's description appended
+/// to it, also for a field that takes the enum as an alternative to `true` or `null`.
+#[test]
+fn should_describe_each_enum_value_once() {
+    run(async {
+        let mut client = Client::connect(ServerOptions {
+            tools: ToolSelection::all(),
+            ..create_options()
+        })
+        .await;
+        let tools = client.list_tools().await;
+        let run = tools
+            .iter()
+            .find(|tool| tool["name"] == "run")
+            .expect("the run tool");
+        let terminal = run["inputSchema"]["properties"]["terminal"]["description"]
+            .as_str()
+            .unwrap_or_default();
+        let report = run["inputSchema"]["properties"]["report"]["description"]
+            .as_str()
+            .unwrap_or_default();
+
+        let (field_text, value_texts) = terminal.split_once(" `auto`: ").expect("the values");
+
+        assert_eq!(
+            field_text,
+            "Terminal text in the result; default `auto`. Reports, screenshots, frames and performance are \
+             unaffected."
+        );
+
+        for value in ["full", "text", "none"] {
+            assert_eq!(
+                value_texts.matches(&format!("`{value}`: ")).count(),
+                1,
+                "{terminal}"
+            );
+        }
+
+        for value in ["summary", "styles", "geometry", "lines"] {
+            assert_eq!(
+                report.matches(&format!("`{value}`: ")).count(),
+                1,
+                "{report}"
+            );
+        }
     });
 }

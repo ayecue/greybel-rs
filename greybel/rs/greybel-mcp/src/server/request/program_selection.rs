@@ -14,9 +14,8 @@ use super::{OptionalText, RequestError, SourceDocument};
 /// current folder.
 #[derive(Debug, Default, Deserialize, JsonSchema)]
 pub(crate) struct ProgramSelection {
-    /// GreyScript source, with imports resolved from the current folder. With `project`, its virtual `code.src` is in
-    /// the first entry's folder, or the folder of the entry chosen by `entry`, and the project's settings, assets and
-    /// `build.pack` apply.
+    /// GreyScript source; imports resolve from the current folder, or with `project` from a virtual `code.src` in the
+    /// entry's folder.
     #[serde(default, deserialize_with = "OptionalText::deserialize")]
     pub code: Option<String>,
     /// Path of a GreyScript file; the `greybel.json` in its folder or above applies.
@@ -26,8 +25,8 @@ pub(crate) struct ProgramSelection {
     /// `entry`.
     #[serde(default, deserialize_with = "OptionalText::deserialize")]
     pub project: Option<String>,
-    /// With `project`, which of its `entries` to use: the entry as `greybel.json` lists it, such as `src/main.src`, or
-    /// its file name; optional when the project has one entry.
+    /// With `project`, the entry as `greybel.json` lists it, such as `src/main.src`, or its file name; optional for one
+    /// entry.
     #[serde(default, deserialize_with = "OptionalText::deserialize")]
     pub entry: Option<String>,
 }

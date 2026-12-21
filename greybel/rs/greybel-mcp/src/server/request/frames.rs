@@ -7,40 +7,31 @@ use serde::Deserialize;
 use super::{ImageDetail, OptionalText, RequestError};
 use crate::server::program::FrameSheetConfig;
 
-/// Frames to show: each frame is the terminal after one output batch, which is one update of what the player
-/// sees.
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
+/// Frames to show; a frame is the terminal after one output batch.
+#[derive(Debug, Default, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct FramesRequest {
-    /// Number of frames spread evenly, the first and the last included: default 6, at most 24. In `in_game` runs
-    /// they spread over the frames Grey Hack drew an image of, and the last frame.
+    /// Number of frames spread evenly, the first and the last included: default 6, at most 24.
     pub count: Option<usize>,
-    /// Instead of `count`: the latest frame at every interval of this many seconds, and the last frame; at most the
-    /// last 24. In `in_game` runs the latest frame of the interval that Grey Hack drew an image of, if any.
+    /// Instead of `count`: the latest frame of every interval of this many seconds, and the last frame; at most 24.
     pub every_seconds: Option<f64>,
     /// Instead of `count` or `every_seconds`: the frames on screen at these times in seconds since the program
-    /// started; at most the last 24. In `in_game` runs the result names a selected frame without an image from
-    /// Grey Hack, or shows Grey Hack's screenshot taken while that frame was still on screen.
+    /// started; at most 24.
     pub at_seconds: Option<Vec<f64>>,
-    /// Only frames recorded at or after this many seconds since the program started are selected; combine with any
-    /// selection mode to spend the 24-frame limit on one moment of a long run.
+    /// Selects only frames recorded at or after this many seconds since the program started.
     pub from_seconds: Option<f64>,
-    /// Only frames recorded at or before this many seconds since the program started are selected.
+    /// Selects only frames recorded at or before this many seconds since the program started.
     pub to_seconds: Option<f64>,
     /// Returns each frame as its own image instead of one contact sheet with all of them.
     #[serde(default)]
     pub separate: bool,
-    /// Saves every selected frame as a full-resolution PNG in this folder, relative to the current folder. Names
-    /// contain the frame number and time, such as `frame-14-3.52s.png`; inline images still follow `separate`.
+    /// Saves every selected frame as a full-resolution PNG in this folder, relative to the current folder.
     #[serde(default, deserialize_with = "OptionalText::deserialize")]
     pub folder: Option<String>,
-    /// Saves the contact sheet of the selected frames as one PNG file at this path, relative to the current folder,
-    /// also with `separate` or `images: "saved"`.
+    /// Saves the contact sheet of the selected frames as one PNG at this path, relative to the current folder.
     #[serde(default, deserialize_with = "OptionalText::deserialize")]
     pub sheet_path: Option<String>,
-    /// Lists how many pixels and which pixel rows change between each selected frame and the next. Consecutive
-    /// frames that printed the same text and showed the same scene frame but differ in Grey Hack's images are marked
-    /// as flicker.
+    /// Lists how many pixels and which pixel rows change between consecutive selected frames, and marks flicker.
     #[serde(default)]
     pub changes: bool,
     /// Draws the program's script window to the right of the terminal in each frame, as it was on screen then.

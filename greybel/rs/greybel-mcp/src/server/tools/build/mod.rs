@@ -47,19 +47,17 @@ pub struct BuildRequest {
     /// What to build: a file at `path`, or a `project`'s `entry`, or with no `entry` all of its `entries`.
     #[serde(flatten)]
     pub source: ProgramSelection,
-    /// Output mode: `Default`, `Uglify`, or `Beautify`, as `build.mode` in `greybel.json`; defaults to the project's.
+    /// Output mode, as `build.mode` in `greybel.json`; defaults to the project's.
     pub mode: Option<OutputMode>,
-    /// In-game build folder, where `import_into_game` of the output folder puts the build; defaults to the project
-    /// setting, `/root/`.
+    /// In-game build folder used when `import_into_game` imports `output`; defaults to `build.ingameDirectory`, else
+    /// `/root/`.
     #[serde(default, deserialize_with = "OptionalText::deserialize")]
     pub ingame_directory: Option<String>,
     /// Includes installer scripts that recreate the build in-game; defaults to the project setting, enabled.
     pub installer: Option<bool>,
-    /// Split output settings, overriding `build.split` from `greybel.json`; also works for a single file without a
-    /// project.
+    /// Split output settings, overriding `build.split` of `greybel.json`, also for a single file without a project.
     pub split: Option<BuildSplitRequest>,
-    /// Output folder for built files and `.greybel-source-maps.json`, which source_position reads; when omitted,
-    /// returns their source instead.
+    /// Output folder for the built files and their source maps; without it the result returns their code.
     #[serde(default, deserialize_with = "OptionalText::deserialize")]
     pub output: Option<String>,
     /// Lists every asset and installer script with its size instead of a summary.
@@ -73,7 +71,7 @@ pub struct BuildRequest {
 #[tool_router(router = build_router, vis = "pub(in crate::server)")]
 impl Server {
     #[tool(
-        description = "Builds a GreyScript file, or a project's entries, and their imports for Grey Hack with the project's `greybel.json` settings and optional installer scripts. `split` overrides `build.split`, including for a single file without `greybel.json`. Copies the project's `build.assets` data files unchanged next to the build and lists them, with the upload files of `build.pack`, whose modules it rewrites in the project first (see the `pack` tool). Writes files to an output folder or returns their code, with each output file's Grey Hack character count against the 160,000-character file limit and warnings for files over it."
+        description = "Builds a GreyScript file, or a project's entries, with their imports, assets and packs for Grey Hack, and writes them to `output` or returns their code, with each file's size against the 160,000-character limit."
     )]
     async fn build(
         &self,

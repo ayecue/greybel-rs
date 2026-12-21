@@ -46,15 +46,13 @@ pub struct LineRangeRequest {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, JsonSchema)]
 #[serde(rename_all = "lowercase")]
 pub enum ReportDetail {
-    /// Counts of lines, rows and characters, and diagnostics on wrapping, text past the window's edges, overlapping
-    /// glyphs, long lines Grey Hack split and lines scrolled out of view.
+    /// Line, row and character counts and layout diagnostics.
     Summary,
     /// The summary and each line's styles and layout.
     Styles,
-    /// The summary and each printed line's viewport top, drawn height and row count.
+    /// The summary and each printed line's position, height and row count.
     Geometry,
-    /// The summary and one short row per printed line, before Grey Hack splits it: visible and tag characters
-    /// against the 256 and 2,048 allowed, the terminal lines it becomes, rows and height.
+    /// The summary and one row per printed line with its character counts.
     Lines,
 }
 
@@ -76,11 +74,10 @@ impl ReportDetail {
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize, JsonSchema)]
 #[serde(rename_all = "lowercase")]
 pub enum ImageDetail {
-    /// Returns images as inline MCP image content.
+    /// Images inline in the result.
     #[default]
     Inline,
-    /// Omits inline images. `screenshot_path`, `compare_path`, `frames.folder` and `frames.sheet_path` still save them
-    /// and list their paths.
+    /// Omits inline images; saved paths are listed.
     #[serde(rename = "saved")]
     Files,
 }
@@ -89,15 +86,12 @@ pub enum ImageDetail {
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize, JsonSchema)]
 #[serde(rename_all = "lowercase")]
 pub enum ComparisonDetail {
-    /// The picture on the left and the screenshot on the right, at the screenshot's height, with the mean difference.
+    /// The picture beside the screenshot, with the mean difference.
     #[default]
     Side,
-    /// The picture scaled to the screenshot's size and each pixel's channel difference, amplified four times, with
-    /// the mean difference.
+    /// Each pixel's difference, amplified four times.
     Difference,
-    /// Mean colors of both over a 4×4 grid, each tile showing the picture's color above the screenshot's, with each
-    /// tile's colors and brightness change and how much of the two color distributions overlaps, for tuning a palette
-    /// rather than matching pixel positions.
+    /// Mean colors over a 4×4 grid, for tuning a palette.
     Colors,
 }
 
@@ -105,16 +99,14 @@ pub enum ComparisonDetail {
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize, JsonSchema)]
 #[serde(rename_all = "lowercase")]
 pub enum TerminalDetail {
-    /// The full terminal text, unless more than 8 lines are unreadable: their visible text without rich-text tags or
-    /// tag fragments has no letter or digit, or most characters are tag text. Then as `text`.
+    /// `full`, or `text` when over 8 lines are unreadable.
     #[default]
     Auto,
-    /// The full terminal text.
+    /// All terminal text.
     Full,
-    /// Only the lines that contain a letter or digit, without lines drawn only with block, box or punctuation
-    /// characters or the remnants of terminal-extension commands Grey Hack cut, and a count of the omitted lines.
+    /// Only lines with a letter or digit.
     Text,
-    /// No terminal text; reports, screenshots, frames and performance still appear.
+    /// No terminal text.
     None,
 }
 
@@ -293,11 +285,7 @@ impl TerminalDetail {
 
 #[derive(Debug, Default, Deserialize, JsonSchema)]
 pub struct TerminalRequest {
-    /// Terminal text in the result: `auto` (default: `full`, or `text` when more than 8 lines are unreadable after
-    /// removing rich-text tags and fragments, or consist mostly of tag text), `full`, `text` for only readable lines,
-    /// or `none`.
-    /// Reports, screenshots, frames and performance are unaffected; `text` and `none` avoid large rich-text frames
-    /// when only those results are wanted.
+    /// Terminal text in the result; default `auto`. Reports, screenshots, frames and performance are unaffected.
     #[serde(default)]
     pub terminal: TerminalDetail,
 }
@@ -330,58 +318,50 @@ impl From<ImageRegionRequest> for ImageRegion {
 pub struct InspectionRequest {
     #[serde(flatten)]
     pub terminal: TerminalRequest,
-    /// Adds a report of the terminal: `summary`, `styles`, `geometry` or `lines`; `true` is `summary`.
+    /// Adds a report of the terminal; `true` is `summary`.
     #[serde(default, deserialize_with = "ReportDetail::deserialize_option")]
     pub report: Option<ReportDetail>,
-    /// Adds a PNG image of the terminal window, drawn with Grey Hack's fonts, colors and text rendering.
+    /// Adds a PNG of the terminal window drawn with Grey Hack's fonts and colors.
     #[serde(default)]
     pub screenshot: bool,
     /// Saves the screenshot as a PNG file at this path, relative to the current folder; implies `screenshot`.
     #[serde(default, deserialize_with = "OptionalText::deserialize")]
     pub screenshot_path: Option<String>,
-    /// Saves the terminal's lines as printed, with their rich-text tags and without wrapping, as a text file at this
-    /// path, relative to the current folder, for code that compares or post-processes the exact output.
+    /// Saves the terminal's lines as printed, with rich-text tags and without wrapping, to this text file, relative to
+    /// the current folder.
     #[serde(default, deserialize_with = "OptionalText::deserialize")]
     pub text_path: Option<String>,
-    /// Image delivery: `inline` (default) or `saved`. `saved` omits inline screenshot, comparison and frame images;
-    /// `screenshot_path`, `compare_path`, `frames.folder` and `frames.sheet_path` still save them and list their paths.
+    /// How screenshot, comparison and frame images appear; default `inline`.
     #[serde(default)]
     pub images: ImageDetail,
     /// Crops screenshots and every saved frame to this rectangle in window pixels before scaling.
     pub region: Option<ImageRegionRequest>,
-    /// Zoom for screenshots and every saved frame: default 1, range 0.1–16. Above 1 repeats pixels (nearest
-    /// neighbour), below 1 averages them, such as 0.5 for overviews.
+    /// Zoom for screenshots and saved frames: default 1, from 0.1 to 16; below 1 averages pixels.
     pub scale: Option<f32>,
     /// A PNG or JPEG picture to compare with the screenshot, relative to the current folder; implies `screenshot`.
-    /// The result adds one comparison image, after `region` and `scale` apply to the screenshot.
     #[serde(default, deserialize_with = "OptionalText::deserialize")]
     pub compare_image: Option<String>,
-    /// With `compare_image`: `side` (default), `difference` or `colors`.
+    /// With `compare_image`: how to present the comparison; default `side`.
     #[serde(default)]
     pub compare: ComparisonDetail,
     /// With `compare_image`: crops the picture to this rectangle in its own pixels before comparing, such as to cut
     /// off borders the screenshot doesn't have.
     pub compare_region: Option<ImageRegionRequest>,
-    /// With `compare_image`: where to save the comparison image this run creates (the picture beside, or the
-    /// difference with, the screenshot) as a PNG file, relative to the current folder. Not the picture to compare
-    /// with; that is `compare_image`.
+    /// With `compare_image`: saves the comparison image this run creates as a PNG at this path, relative to the current
+    /// folder.
     #[serde(default, deserialize_with = "OptionalText::deserialize")]
     pub compare_path: Option<String>,
-    /// Omits diagnostics on glyphs drawn over other glyphs and gap hints for overlay lines, those with negative
-    /// line-height or vertical offsets, for layouts that overlap on purpose: `true` for every line, or only the
-    /// terminal lines given, such as `[{"first": 23}, {"first": 40, "last": 46}]`.
+    /// Omits overlap diagnostics: `true` for every line, or line ranges as the report numbers them, such as
+    /// `[{"first": 23, "last": 46}]`.
     #[serde(default)]
     pub ignore_overlaps: OverlapExemptionRequest,
-    /// Characters drawn over other glyphs on purpose, such as `["█"]` for text overlaying block cells: overlap
-    /// diagnostics omit pairs with one of them, in every line.
+    /// Characters drawn over other glyphs on purpose, such as `["█"]`; overlap diagnostics omit pairs with one of them.
     #[serde(default)]
     pub ignore_overlap_glyphs: Vec<char>,
-    /// Terminal window width in pixels: default 1000, from 100 to 4000. `report` and `screenshot` use it, it is the
-    /// size `term.size` of `greybel:terminal` reports, and `in_game` runs lay out the game's terminal at it;
-    /// `doctor`'s `terminalAreaText` gives a player's new and maximised window sizes to pass here.
+    /// Terminal window width in pixels: default 1000, from 100 to 4000; reports, screenshots, `term.size` and in-game
+    /// layout use it.
     pub window_width: Option<u16>,
-    /// Terminal window height in pixels: default 600, from 100 to 4000, used as `window_width` is. The window shows
-    /// the end of the output.
+    /// Terminal window height in pixels: default 600, from 100 to 4000; the window shows the end of the output.
     pub window_height: Option<u16>,
 }
 

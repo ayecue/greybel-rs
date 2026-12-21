@@ -43,8 +43,8 @@ pub struct GuideReadRequest {
     /// are listed.
     #[serde(default, deserialize_with = "OptionalText::deserialize")]
     pub chapter: Option<String>,
-    /// Section heading, such as `Destructuring`, or guide_search's `chapter > section` form; without it, the entire
-    /// chapter is returned. Without `chapter`, the section is found in whichever chapter has it.
+    /// Section heading, such as `Destructuring`, or guide_search's `chapter > section`; without it, the entire
+    /// chapter is returned.
     #[serde(default, deserialize_with = "OptionalText::deserialize")]
     pub section: Option<String>,
 }
@@ -110,7 +110,7 @@ impl<'a> SectionMatch<'a> {
 #[tool_router(router = guide_router, vis = "pub(in crate::server)")]
 impl Server {
     #[tool(
-        description = "Searches the GreyScript scripting guide: the language (values, operators, control flow, functions, classes, errors), Greybel's syntax features (classes, destructuring, templates, optional chaining, types), documentation comments, how programs get arguments and input, exploits, Greybel's terminal extension and libraries, and Greybel's tools. Returns matching sections to read with guide_read."
+        description = "Searches the GreyScript scripting guide (the language, Greybel's syntax features, libraries and tools, program input and exploits) and returns matching sections to read with guide_read."
     )]
     async fn guide_search(&self, Parameters(params): Parameters<GuideSearchRequest>) -> String {
         let words: Vec<String> = params

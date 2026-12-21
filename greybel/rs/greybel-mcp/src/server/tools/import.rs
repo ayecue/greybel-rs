@@ -55,7 +55,7 @@ pub struct ImportRequest {
 #[tool_router(router = import_router, vis = "pub(in crate::server)")]
 impl Server {
     #[tool(
-        description = "Imports a file or folder unchanged into Grey Hack through the message hook, in single-player or multiplayer: Greybel's deploy script writes the files as the player and reports each one as progress. A folder goes into `ingame_directory` under its own name. A `build` output folder, recognised by its `.greybel-source-maps.json`, goes where the build placed it instead: its program files into the build's in-game folder, where their `import_code` paths point, and its installer scripts and assets into the build folder, so the imported program compiles with `get_shell.build`."
+        description = "Imports a file or folder unchanged into Grey Hack through the message hook, in single-player or multiplayer; a `build` output folder goes where the build placed it, so the program compiles in the game."
     )]
     async fn import_into_game(
         &self,

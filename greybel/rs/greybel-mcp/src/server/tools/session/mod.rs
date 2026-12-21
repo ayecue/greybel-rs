@@ -65,7 +65,7 @@ into_tool_contents!(SessionError);
 #[tool_router(router = session_router, vis = "pub(in crate::server)")]
 impl Server {
     #[tool(
-        description = "Starts a `run`, `debug` or `repl` session for a GreyScript program in the simulated world, or in Grey Hack with `in_game`. Returns session ids, state and output. Sessions accept later input, support groups and share a world per seed. `debug` sessions stop at breakpoints and support stepping and evaluation; `repl` sessions evaluate code after the initial program ends. `prompt_user` enables client input prompts and `stream` serves the terminal over HTTP. Without `--allow-game`, `in_game` fails before a session starts; an unavailable hook ends the session with a connection failure."
+        description = "Starts a `run`, `debug` or `repl` session for a GreyScript program in the simulated world, or in Grey Hack with `in_game`, to give input as it runs, debug or evaluate code; returns session ids, state and output."
     )]
     async fn session_start(
         &self,
@@ -161,7 +161,7 @@ impl Server {
     }
 
     #[tool(
-        description = "Gives a session's program input: a `line` for a waiting `user_input`, or a `key` for a waiting any-key `user_input` or for `poll_input`; when the program isn't waiting, it reads them next. Then lets it run like session_wait and returns its state and new output."
+        description = "Gives a session's program a `line` for `user_input` or a `key` for any-key `user_input` or `poll_input`, then lets it run like session_wait; returns its state and new output."
     )]
     async fn session_input(
         &self,
@@ -189,7 +189,7 @@ impl Server {
     }
 
     #[tool(
-        description = "Lets the programs of a `session` or a `group` run until one of them stops, waits for input or ends, or with `until_output` until one of them prints that text, or until `wait_seconds` pass. Returns each session's state and the output printed since its previous reply. Programs run between calls; they only stop at breakpoints and wait for input."
+        description = "Lets the programs of a `session` or `group` run until one stops, waits for input, ends or prints `until_output`, or `wait_seconds` pass; returns each state and the new output."
     )]
     async fn session_wait(
         &self,
@@ -211,7 +211,7 @@ impl Server {
     }
 
     #[tool(
-        description = "Pauses the running programs of a `run` or `debug` session, or of every such session of a `group`, and returns where each stopped with its call stack and `watch` values. `debug` stops include local variables by default; `locals: true` on `session_start` adds them for `run`. Use session_continue to resume; statement steps require `debug`."
+        description = "Pauses the running programs of a `run` or `debug` session, or of a `group`, and returns where each stopped with its call stack and `watch` values; resume with session_continue."
     )]
     async fn session_pause(
         &self,
@@ -249,7 +249,7 @@ impl Server {
     }
 
     #[tool(
-        description = "Steps a stopped `debug` session's program to the next statement (`over`), into the called function (`into`) or out to the caller (`out`), and returns where it stopped with its variables."
+        description = "Steps a stopped `debug` session's program by one statement, into the called function or out to the caller, and returns where it stopped with its variables."
     )]
     async fn session_step(
         &self,
@@ -272,7 +272,7 @@ impl Server {
     }
 
     #[tool(
-        description = "Evaluates GreyScript code where a session's program is stopped: at a breakpoint, `debugger` statement or pause, or at the end of a `repl` session's code. Statements run, a final expression's value is returned, and the output is shown; variables and functions persist."
+        description = "Evaluates GreyScript code where a session's program is stopped, or after a `repl` session's code; returns a final expression's value and the output, and variables persist."
     )]
     async fn session_evaluate(
         &self,
@@ -308,7 +308,7 @@ impl Server {
     }
 
     #[tool(
-        description = "Returns a session's terminal as it is now, with `terminal: \"none\"` to omit its text, with `report`, `screenshot`, `screenshot_path` and `images` as for `run`, and with `frames` images of the frames since the previous `session_screen` with `frames`, without letting the program run."
+        description = "Returns a session's terminal as it is now, with reports, screenshots and frame images as for `run`, without letting the program run."
     )]
     async fn session_screen(
         &self,
@@ -333,7 +333,7 @@ impl Server {
     }
 
     #[tool(
-        description = "Acts in a session's script window now, as a player: `set` types into text fields, `click` clicks a button, `change` sets a checkbox, dropdown or list, `submit` submits a text field and `close` closes the window, through the window's client rules (200 ms event spacing, de-duplication, 16 queued events). A refused action says why. Then lets the program run like session_wait and returns its state and new output."
+        description = "Acts in a session's script window now as a player, through the window's client rules, then lets the program run like session_wait; returns its state and new output."
     )]
     async fn session_window_event(
         &self,
@@ -362,7 +362,7 @@ impl Server {
     }
 
     #[tool(
-        description = "Returns a session's script windows as they are now, without letting the program run: each window's widgets and values, the page's events and the events the program took or dropped (simulated runs), the scheduled `window_events`, and an image of the last window shown."
+        description = "Returns a session's script windows as they are now, without letting the program run: widgets, values, events and an image of the last window shown."
     )]
     async fn session_window(
         &self,

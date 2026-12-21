@@ -6,16 +6,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::client::WindowAction;
 
-/// One entry of a window event schedule, as MCP's `window_events` and the CLI's `--gui-events` file list them: one
-/// action key, with `value` for `change` and `submit`, and when it happens.
-///
-/// ```json
-/// { "set": { "user": "bob", "pass": "secret" }, "at_seconds": 0.2 }
-/// { "click": "ok", "at_seconds": 0.5 }
-/// { "change": "remember", "value": 1 }
-/// { "submit": "search", "value": "nmap", "at_wait": 3 }
-/// { "close": true, "window": 2 }
-/// ```
+/// One action of a window event schedule: its action key, `value` for `change` and `submit`, and its time.
 #[derive(Debug, Clone, Default, PartialEq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 #[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
@@ -26,8 +17,8 @@ pub struct WindowEventEntry {
     /// Clicks the button with this id.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub click: Option<String>,
-    /// Sets the checkbox, dropdown or list with this id to `value`, then sends `change`. A checkbox without `value`
-    /// toggles; a dropdown or list takes the item's index.
+    /// Sets the checkbox, dropdown or list with this id to `value`, an item's index for a dropdown or list; a checkbox
+    /// without `value` toggles.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub change: Option<String>,
     /// Types `value`, if given, into the input or password field with this id, then submits it.
@@ -39,11 +30,10 @@ pub struct WindowEventEntry {
     /// The value of `change` and `submit`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub value: Option<ScheduleValue>,
-    /// Seconds after the target window is shown; 0 by default.
+    /// Seconds after `window_events_from`, by default the target window being shown; default 0.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub at_seconds: Option<f64>,
-    /// Instead of a time: just before the program's n-th read of its window events (a `wait_event` call, or a
-    /// `poll_event` call its 100 ms limit lets through), from 1. Only in simulated runs.
+    /// Instead of a time: just before the program's n-th read of its window events, from 1; simulated runs only.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub at_wait: Option<u32>,
     /// The target window: the n-th window the program shows, from 1; the first by default.

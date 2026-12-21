@@ -33,20 +33,17 @@ into_tool_contents!(BenchmarkError);
 #[derive(Debug, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct BenchmarkRequest {
-    /// Code run once before timing, such as data the body reads. It may `import_code` project files by their path
-    /// from the project folder of the current folder's `greybel.json`, such as `import_code("/src/gfx.src")`, to
-    /// call their functions.
+    /// Code run once before timing, such as data the body reads; it may `import_code` project files by their path from
+    /// the project folder.
     #[serde(default)]
     pub setup: String,
-    /// Code timed per iteration, at the top level of the program, with `i` counting iterations from 1. It must not
-    /// print in every iteration: Grey Hack sends at most 160,000 characters of output at once.
+    /// Code timed per iteration at the top level, with `i` counting iterations from 1; it must not print every
+    /// iteration.
     pub body: String,
-    /// Iterations to time, from 1 to 10,000,000. By default the count grows ten-fold from 1,000 until the body
-    /// takes at least 0.2 s (1 s in the game) or reaches the maximum.
+    /// Iterations to time, from 1 to 10,000,000; by default the count grows until the body takes 0.2 s (1 s in the
+    /// game).
     pub iterations: Option<u64>,
     /// Times the snippet in Grey Hack through the message hook instead of the simulator; needs `--allow-game`.
-    /// Results below a few microseconds per iteration are noise in the game; compare statements that small with
-    /// `run`'s `line_profile` on the real program instead.
     #[serde(default)]
     pub in_game: bool,
     /// Execution timeout in seconds: default 60, maximum 120.
@@ -231,7 +228,7 @@ impl Measurement {
 #[tool_router(router = benchmark_router, vis = "pub(in crate::server)")]
 impl Server {
     #[tool(
-        description = "Times a GreyScript snippet: runs `setup` once, then `body` in a loop and the same loop empty, and reports the time per iteration with the loop's own cost removed. Simulated runs add the Grey Hack estimate per workload; `in_game` measures in Grey Hack. Use it to compare ways of writing hot code, such as string building against list joins."
+        description = "Times a GreyScript snippet: runs `setup` once, then `body` in a loop, and reports the time per iteration without the loop's cost; simulated runs add a Grey Hack estimate, while `in_game` measures in Grey Hack."
     )]
     async fn benchmark(
         &self,

@@ -17,19 +17,18 @@ use crate::server::request::{
 #[derive(Debug, Clone, Copy, Default, Deserialize, JsonSchema)]
 #[serde(rename_all = "lowercase")]
 pub enum SessionKindRequest {
-    /// Runs the program; each `user_input` waits for session_input. The program can be paused and resumed.
+    /// Runs the program; it can be paused and resumed.
     #[default]
     Run,
-    /// Runs the program with the debugger: it stops at `breakpoints` and `debugger` statements, and can be paused,
-    /// stepped and inspected.
+    /// Stops at breakpoints and `debugger` statements; can step.
     Debug,
-    /// Runs the code to its end and stops there; session_evaluate then runs code in that state.
+    /// Runs the code to its end; session_evaluate then runs more.
     Repl,
 }
 
 #[derive(Debug, Deserialize, JsonSchema)]
 pub struct SessionStartRequest {
-    /// `run` (default), `debug` or `repl`.
+    /// How the session runs its program; default `run`.
     #[serde(default)]
     pub kind: SessionKindRequest,
     /// The program: `code`, `path`, or `project` with `entry`. A `repl` session may have none.
@@ -38,23 +37,18 @@ pub struct SessionStartRequest {
     /// With `project` and no `entry`: starts one session for each of the project's `entries`, in one group.
     #[serde(default)]
     pub all_entries: bool,
-    /// Name of a group of sessions to coordinate: session_wait, session_pause, session_end and session_list take
-    /// it. With `all_entries`, defaults to the project folder's name.
+    /// Name of a group of sessions to coordinate; with `all_entries`, defaults to the project folder's name.
     #[serde(default, deserialize_with = "OptionalText::deserialize")]
     pub group: Option<String>,
-    /// Runs in Grey Hack single-player instead of the simulated world when the server permits game access.
+    /// Runs in Grey Hack single-player instead of the simulator; needs `--allow-game`.
     #[serde(default)]
     pub in_game: bool,
-    /// Requests the program's input from the MCP client's user through elicitation instead of returning the prompt,
-    /// when the client supports elicitation.
+    /// Requests the program's input from the user through the client's elicitation instead of returning the prompt.
     #[serde(default)]
     pub prompt_user: bool,
     /// Program `params`; defaults to the project values.
     pub params: Option<Vec<String>>,
-    /// Greybel features the session enables; omit for all. Without `terminal-extension` the terminal is vanilla Grey
-    /// Hack: `greybel.init` shows its "Press any key to continue" prompt and returns 0, command lines print as text, and
-    /// nothing executes them. Use this to
-    /// test a program's fallback when the terminal extension is unavailable.
+    /// Greybel features the session enables; omit for all, `[]` for a vanilla Grey Hack terminal.
     pub features: Option<Vec<Feature>>,
     /// Input lines read before the session waits for more.
     #[serde(default)]
@@ -62,31 +56,25 @@ pub struct SessionStartRequest {
     /// Timed key presses for `poll_input` and any-key `user_input`, as for `run`.
     #[serde(default)]
     pub keys: Vec<KeyInput>,
-    /// What `keys` times count from: `start` (default), `first_output`, the program's first frame: visible text or a
-    /// scene shown by `Show`, or `{"output": "text"}`, the first output after which the terminal shows that text,
-    /// matched against the visible text without rich-text tags. When it never comes, the ended session says no key was
-    /// sent.
+    /// What `keys` times count from; default `start`.
     #[serde(default)]
     pub keys_from: KeyClock,
-    /// A player's scripted actions in the program's script windows, as for `run`; session_window_event acts at once.
+    /// A player's timed actions in the program's script windows, as for `run`.
     #[serde(default)]
     pub window_events: Vec<WindowEventEntry>,
     /// What `window_events` times count from, as for `run`.
     #[serde(default)]
     pub window_events_from: WindowEventClock,
-    /// Where a `debug` session stops; a breakpoint without `path` is in the session's program file. It also stops
-    /// at `debugger` statements.
+    /// Where a `debug` session stops, besides `debugger` statements; `path` defaults to the session's program.
     #[serde(default)]
     pub breakpoints: Vec<BreakpointRequest>,
     /// Expressions evaluated at every stop of a `debug` session, such as `count + 1`.
     #[serde(default)]
     pub watch: Vec<String>,
-    /// Lists the local variables at stops: default true for `debug` sessions and false for `run` sessions, whose
-    /// stops come from session_pause. Without them a stop shows its location, calls and `watch` values;
-    /// session_evaluate reads any variable.
+    /// Lists the local variables at stops: default true for `debug` sessions, false for `run` sessions.
     pub locals: Option<bool>,
-    /// Simulated-world seed text; defaults to the nearest project's `run.seed`. A file outside a project uses `test`;
-    /// `code` uses the current folder's project or `test`. Sessions and runs of one seed share its world.
+    /// Simulated-world seed text; defaults to the project's `run.seed`, else `test`. Sessions of one seed share its
+    /// world.
     #[serde(default, deserialize_with = "OptionalText::deserialize")]
     pub seed: Option<String>,
     /// Named `#envar` values that override project values.
@@ -100,9 +88,7 @@ pub struct SessionStartRequest {
     pub wait_seconds: Option<f64>,
     #[serde(flatten)]
     pub terminal: TerminalRequest,
-    /// Streams the terminal live over HTTP on 127.0.0.1 until the session ends: a page at `/`, Motion JPEG at
-    /// `/stream.mjpeg` (browsers, VLC, OBS), YUV4MPEG2 at `/stream.y4m` (VLC, ffmpeg) and the latest frame at
-    /// `/frame.png`. The reply gives the address.
+    /// Streams the terminal live over HTTP on 127.0.0.1 until the session ends; the reply gives the address.
     #[serde(default)]
     pub stream: bool,
     /// Port of the stream; a free one when absent. Only for one session, not `all_entries`.
@@ -125,8 +111,8 @@ pub struct SessionInputRequest {
     pub session: u32,
     /// A line for a waiting `user_input`, or for the next one; an empty string presses Enter alone.
     pub line: Option<String>,
-    /// A key press for a waiting any-key `user_input`, or for the next `poll_input`: a character such as `w` or a
-    /// space (`" "`), or a name such as `UpArrow`, `Space`, `Enter`, `Escape` or `F1`.
+    /// A key press for a waiting any-key `user_input` or the next `poll_input`, named as in `keys`, such as `w` or
+    /// `Enter`.
     #[serde(default, deserialize_with = "KeyInput::deserialize_optional")]
     pub key: Option<String>,
     /// Seconds to let the program run afterwards before replying: default 3, maximum 120.
@@ -151,8 +137,7 @@ pub struct SessionWaitRequest {
     /// The sessions to wait for: `session` or `group`.
     #[serde(flatten)]
     pub selection: SessionSelection,
-    /// Waits until a session prints this text since its previous reply or ends, instead of until one stops or waits
-    /// for input; such as `listening` for a server that is ready.
+    /// Waits until a session prints this text or ends, instead of until one stops or waits for input.
     #[serde(default, deserialize_with = "OptionalText::deserialize")]
     pub until_output: Option<String>,
     /// Seconds to wait at most: default 3, maximum 120.
@@ -201,7 +186,7 @@ pub struct SessionStepRequest {
     /// Session id from session_start.
     #[serde(deserialize_with = "SessionId::deserialize")]
     pub session: u32,
-    /// `over` (default), `into` or `out`.
+    /// How far to step; default `over`.
     pub step: Option<StepRequest>,
     /// Seconds to let the program run before replying: default 3, maximum 120.
     pub wait_seconds: Option<f64>,
@@ -252,8 +237,7 @@ pub struct SessionWindowEventRequest {
     /// Session id from session_start.
     #[serde(deserialize_with = "SessionId::deserialize")]
     pub session: u32,
-    /// The player's action, as one of `run`'s `window_events` without `at_seconds`, `at_wait` and `window`: it
-    /// happens now in the open window.
+    /// The player's action now, as one of `run`'s `window_events` without `at_seconds`, `at_wait` and `window`.
     pub event: WindowEventEntry,
     /// Seconds to let the program run afterwards before replying: default 3, maximum 120.
     pub wait_seconds: Option<f64>,

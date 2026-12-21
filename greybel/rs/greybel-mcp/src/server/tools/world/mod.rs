@@ -35,32 +35,33 @@ into_tool_contents!(WorldError);
 #[derive(Debug, Default, Deserialize, JsonSchema)]
 #[serde(rename_all = "lowercase")]
 pub enum WorldAction {
+    /// Describes a world.
     #[default]
     Inspect,
+    /// Lists saved worlds and running servers.
     List,
+    /// Deletes the saved world of `seed`.
     Delete,
 }
 
 #[derive(Debug, Deserialize, JsonSchema)]
 pub struct WorldRequest {
-    /// `inspect` describes a world, `list` lists saved worlds, and `delete` deletes a seed's saved world.
+    /// What to do; default `inspect`.
     #[serde(default)]
     pub action: WorldAction,
-    /// Simulated-world seed text; defaults to the current folder's project `run.seed`, or `test` when no project
-    /// contains the current folder.
+    /// Simulated-world seed text; defaults to the current folder's project `run.seed`, else `test`.
     #[serde(default, deserialize_with = "OptionalText::deserialize")]
     pub seed: Option<String>,
-    /// Public IP of a network to describe: its router, firewall rules, ports with their services and versions,
-    /// and devices. Without it, the world's overview: the player's computer and the first networks.
+    /// Public IP of a network to describe; without it, the player's computer and the networks generated so far.
     #[serde(default, deserialize_with = "OptionalText::deserialize")]
     pub ip: Option<String>,
     /// LAN IP of a computer in the network `ip` to describe: its users, ports, processes and files.
     #[serde(default, deserialize_with = "OptionalText::deserialize")]
     pub lan_ip: Option<String>,
-    /// Maximum number of networks or files to list: default 30, range 1–500.
+    /// Maximum number of networks or files to list: default 30, from 1 to 500.
     pub limit: Option<u32>,
-    /// Folder or file to list, to a depth of three folders: on the computer `ip` and `lan_ip` name, else on the
-    /// player's computer, such as the folder a program wrote to or an asset folder.
+    /// Folder or file to list, to a depth of three folders, on the computer `ip` and `lan_ip` name, else on the
+    /// player's.
     #[serde(default, deserialize_with = "OptionalText::deserialize")]
     pub path: Option<String>,
     /// For `delete`, stops the seed's running world server first, interrupting programs running in it.
@@ -77,7 +78,7 @@ impl WorldRequest {
 #[tool_router(router = world_router, vis = "pub(in crate::server)")]
 impl Server {
     #[tool(
-        description = "With the default `action: \"inspect\"`, describes the simulated Grey Hack world that `run` uses for a seed: without `ip`, the player's computer and the networks generated so far (as in Grey Hack, every valid public IP has a network, generated when first reached) with their open ports and services; with `ip`, that network's router, firewall rules, ports with their service versions and LAN devices; with `ip` and `lan_ip`, that computer's users, ports, processes and files. `path` lists the files below a folder instead, on that computer or else on the player's. Use it to find targets and check what a script changed. Without `seed`, it uses the current folder's project `run.seed`, or `test` when there is no project; the overview's `Seed` value is the game's numeric seed derived from that text. `action: \"list\"` lists saved worlds and running servers. `action: \"delete\"` deletes `seed`; a running server is refused unless `stop: true`, which interrupts its programs."
+        description = "Describes the simulated world of a seed: the player's computer and networks, a network by `ip`, a computer by `ip` and `lan_ip`, or files below `path`; `action` lists or deletes saved worlds."
     )]
     async fn world(
         &self,

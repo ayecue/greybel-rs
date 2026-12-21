@@ -31,8 +31,7 @@ into_tool_contents!(TransformError);
 pub struct TransformRequest {
     /// GreyScript source code.
     pub code: String,
-    /// Output mode: `Default` (original formatting without comments), `Uglify` (minified), or `Beautify`
-    /// (formatted), as `build.mode` in `greybel.json`. Defaults to the current folder's `greybel.json`.
+    /// Output mode, as `build.mode` in `greybel.json`; defaults to the current folder's `greybel.json`.
     pub mode: Option<OutputMode>,
     /// Lets shortened names use an expanded set that includes non-ASCII characters; defaults to the project setting.
     pub obfuscation: Option<bool>,
@@ -46,7 +45,7 @@ pub struct TransformRequest {
 #[tool_router(router = transform_router, vis = "pub(in crate::server)")]
 impl Server {
     #[tool(
-        description = "Transforms GreyScript code without imports and applies the current folder's `greybel.json` settings. Modes: `default` (remove comments), `uglify` (minify), or `beautify` (format)."
+        description = "Transforms GreyScript code without imports into the output `mode` with the current folder's `greybel.json` settings."
     )]
     async fn transform(
         &self,

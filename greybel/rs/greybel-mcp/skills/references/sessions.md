@@ -42,7 +42,7 @@ Calls that accept `wait_seconds` let the program run for that duration (default 
 Sessions of one seed run in one world, so a server and its client in two sessions see each other's files and services. Give them a `group` to handle them together:
 
 - `session_start` with `group: "net"` for each program; `project` with `all_entries: true` starts every entry of a project in one group, named after the project folder.
-- `session_wait` with `group` returns when one of them stops, waits for input or ends, with every member's state and new output. With `until_output`, it waits until one of them prints that text, such as "listening" from a server that is ready, so the next program starts at the right moment.
+- `session_wait` with `group` returns when one of them stops, waits for input or ends, with every member's state and new output. With `until_output`, it waits until one of them prints that text since its previous reply, or ends, such as "listening" from a server that is ready, so the next program starts at the right moment.
 - `session_list` shows every session with its kind, group, program and state; `session_pause` and `session_end` take `group` as well.
 
 ```json

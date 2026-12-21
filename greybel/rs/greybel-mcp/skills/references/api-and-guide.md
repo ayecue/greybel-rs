@@ -13,7 +13,7 @@ Global functions such as `get_shell`, `print` or `user_input` are members of `ge
 
 ## Guide
 
-`guide_read` without arguments lists the chapters and their sections. `guide_search` with words, such as `{"query": "destructuring for loop"}`, returns matching sections with those containing more of the words first; read one with `guide_read` and `chapter` plus `section`.
+`guide_read` without arguments lists the chapters and their sections. `guide_search` with words, such as `{"query": "destructuring for loop"}`, returns matching sections with those containing more of the words first; read one with `guide_read` and `chapter` plus `section`; `section` alone finds the section in whichever chapter has it.
 
 | Chapter id | Read it for |
 |---|---|

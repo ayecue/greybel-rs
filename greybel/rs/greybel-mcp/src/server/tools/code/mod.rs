@@ -81,8 +81,8 @@ pub struct DocumentSymbolsRequest {
 pub struct FindSymbolRequest {
     /// Part of a symbol's name, ignoring case: `form` finds `App.utils.format`. With a dot it matches the name path: `utils.form`.
     pub query: String,
-    /// File and its imports to search in, a Greybel library module such as `greybel:scene`, or a folder of the
-    /// project to search; the current folder when absent.
+    /// File and its imports, a library module such as `greybel:scene`, or a project folder to search; the current
+    /// folder when absent.
     #[serde(default, deserialize_with = "OptionalText::deserialize")]
     pub path: Option<String>,
     /// Include each symbol's source code.
@@ -102,7 +102,7 @@ pub enum CallDirection {
 pub struct CallHierarchyRequest {
     #[serde(flatten)]
     pub target: SymbolTarget,
-    /// `callers` for the functions that call the function, `callees` for the functions it calls.
+    /// Which functions to list.
     pub direction: CallDirection,
 }
 
@@ -145,7 +145,7 @@ const REFERENCE_LIMIT: usize = 200;
 #[tool_router(router = code_router, vis = "pub(in crate::server)")]
 impl Server {
     #[tool(
-        description = "Lists the symbols of a GreyScript file or of a public Greybel library module (`greybel:util`, `greybel:scene`, `greybel:terminal`, `greybel:admin`) as a tree: functions, variables, member assignments such as `App.utils.format`, classes, enums and types, with their types and lines."
+        description = "Lists the symbols of a GreyScript file or of a public Greybel library module, such as `greybel:scene`, as a tree with their kinds, types and lines."
     )]
     async fn document_symbols(
         &self,
@@ -169,7 +169,7 @@ impl Server {
     }
 
     #[tool(
-        description = "Finds GreyScript symbols of a project and of Greybel's public library modules (`greybel:util`, `greybel:scene`, `greybel:terminal`, `greybel:admin`) by name: each with its kind, full name such as `App.utils.format` or `scene.palette`, type, location and description, and its code with `include_code`, which can show how a library function formats and queues its command."
+        description = "Finds GreyScript symbols of a project and of Greybel's public library modules by name, with their kind, full name, type, location and description, and their code with `include_code`."
     )]
     async fn find_symbol(
         &self,
@@ -212,7 +212,7 @@ impl Server {
     }
 
     #[tool(
-        description = "Lists up to 200 uses of a GreyScript symbol across the project, with their lines, and reports how many more were found. A member's name used on a receiver whose type the analyzer doesn't know, such as `x.delete(1)` with an untyped `x`, is listed separately as a possible use. A method's uses include its definitions in parent and child classes, since a call such as `self.sound` can reach each of them, and the methods of other classes that one of its calls also reaches, such as `Robot.describe` through `thing.describe`; such linked definitions are listed with the call that links them, and a use that also calls a built-in method of the same name, such as `x.push` on a value that can be a list, is listed with that note. Uses outside the project, such as in Greybel's library modules or in a project nested in its folder, are listed apart. Give the symbol by name, or by path, line and column."
+        description = "Lists up to 200 uses of a GreyScript symbol across the project with their lines, including possible uses on untyped receivers and linked method definitions; give the symbol by name, or by path, line and column."
     )]
     async fn find_references(
         &self,
@@ -309,7 +309,7 @@ impl Server {
     }
 
     #[tool(
-        description = "Lists the functions that directly call a GreyScript function (callers), or that it directly calls (callees), with the call sites. At a call such as `self.sound`, it covers every method the call can reach, including overrides in child classes. Give the function by name, or by path, line and column."
+        description = "Lists the functions that directly call a GreyScript function, or that it directly calls, with the call sites, covering every method a call can reach; give the function by name, or by path, line and column."
     )]
     async fn call_hierarchy(
         &self,
@@ -357,7 +357,7 @@ impl Server {
     }
 
     #[tool(
-        description = "Renames a GreyScript symbol and every use of it in the project's files, including `@param` tags, a method's definitions in parent and child classes and the methods of other classes that one of its calls also reaches, which it lists with the call that links them, and writes the files: all of them, or none when one can't be written. It refuses a method that one of its uses also reaches as a built-in method, such as `x.push` on a value that can be a list, and a symbol that code outside the project uses, such as a library module's function or a file of a project nested in its folder. Possible uses, member names on receivers whose type the analyzer doesn't know, are listed with their lines and not renamed; pass the places of the ones that are uses in `include_possible_uses`. Give the symbol by name, or by path, line and column; `dry_run` lists the edits, or the refusal, without writing."
+        description = "Renames a GreyScript symbol and every use in the project's files, or lists the edits with `dry_run`; refuses a symbol code outside the project uses. See skill reference navigation.md before renaming methods."
     )]
     async fn rename(
         &self,
@@ -495,7 +495,7 @@ impl Server {
     }
 
     #[tool(
-        description = "Lists the quick fixes the analyzer has for a GreyScript file's problems, or one line's, as the editor does: such as renaming a misspelled name, adding `self.`, prefixing an unused name with `_`, removing unreachable code or adding an `@ignore` comment. Apply one with apply_fix."
+        description = "Lists the quick fixes the analyzer has for a GreyScript file's problems, or one line's, as the editor does, such as adding `self.` or an `@ignore` comment; apply one with apply_fix."
     )]
     async fn quick_fixes(
         &self,

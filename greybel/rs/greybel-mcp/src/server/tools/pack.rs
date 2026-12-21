@@ -44,7 +44,7 @@ pub struct PackRequest {
 #[tool_router(router = pack_router, vis = "pub(in crate::server)")]
 impl Server {
     #[tool(
-        description = "Packs the PNG images of a project's `build.pack` entries into upload files for `greybel.upload`, as a build does: terminal-extension `Image` commands with their palette indices, DEFLATE-compressed (`level` 0 to 9, overriding each entry's), in files of at most 160,000 characters, written below the in-game asset path in the output folder. Rewrites each entry's generated `module` with the files (`FILES`), the palette for `scene.palette` (`PALETTE`) and the image ids (`IMAGES`). Reports the images, files and characters of each entry."
+        description = "Packs the PNG images of a project's `build.pack` entries into upload files for `greybel.upload`, as a build does, rewrites each entry's generated module and reports the images, files and characters."
     )]
     async fn pack(
         &self,

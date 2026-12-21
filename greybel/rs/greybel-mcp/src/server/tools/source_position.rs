@@ -43,8 +43,8 @@ pub struct SourcePositionRequest {
     pub file: String,
     /// One-based line of the built file, such as the line of a game error.
     pub line: u32,
-    /// Output folder of the build, with its `.greybel-source-maps.json`. Defaults to the folder of a local `file` or
-    /// one above it, else the `build.output` folder of the project in the current folder.
+    /// Build output folder with `.greybel-source-maps.json`; defaults to a local `file`'s folder or above it, else
+    /// the project's `build.output`.
     #[serde(default, deserialize_with = "OptionalText::deserialize")]
     pub output: Option<String>,
 }
@@ -57,7 +57,7 @@ struct OutputFolder {
 #[tool_router(router = source_position_router, vis = "pub(in crate::server)")]
 impl Server {
     #[tool(
-        description = "Translates a line of a built file back to the source file and line it came from, with the source map `build` writes into its `output` folder. Use it for positions the game reports in built or imported programs, such as `error at line 1234` of `/root/main.src`; positions of `run` and sessions already name source lines. The map is per line, so a line of uglified code names the source line its first statement came from."
+        description = "Translates a line of a built file, such as one a game error names, back to the source file and line, with the source map `build` writes into its `output` folder."
     )]
     async fn source_position(
         &self,

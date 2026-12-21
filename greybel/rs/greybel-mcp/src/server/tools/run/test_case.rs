@@ -24,9 +24,8 @@ pub struct TestCase {
     /// Name shown in the results; defaults to its number.
     #[serde(default, deserialize_with = "OptionalText::deserialize")]
     pub name: Option<String>,
-    /// The GreyScript file this case runs instead of the request's program, so one cases file can test several
-    /// programs; the `greybel.json` in its folder or above applies. Relative to the cases file for a case of
-    /// `cases_path`, else to the current folder.
+    /// A GreyScript file this case runs instead of the request's program, relative to the cases file of `cases_path`,
+    /// else to the current folder.
     #[serde(default, deserialize_with = "OptionalText::deserialize")]
     pub path: Option<String>,
     /// Program `params`; defaults to the project values.
@@ -34,27 +33,21 @@ pub struct TestCase {
     /// Ordered program input lines.
     #[serde(default)]
     pub input: Vec<String>,
-    /// Key presses for `poll_input` and any-key `user_input`. As in Grey Hack, `poll_input` returns
-    /// the last key pressed since the previous keyboard-reading poll, else the key still down; calls within 250 ms of that poll return an empty string without restarting the interval.
+    /// Key presses for `poll_input` and any-key `user_input`, as for `run`.
     #[serde(default)]
     pub keys: Vec<KeyInput>,
-    /// What the `keys` times count from, as for `run`: `start` (default), `first_output` or `{"output": "text"}`. A
-    /// case with `keys` fails when that start never comes, since no key was sent.
+    /// What `keys` times count from, as for `run`; default `start`.
     #[serde(default)]
     pub keys_from: KeyClock,
     /// A player's actions in the program's script windows, as for `run`.
     #[serde(default)]
     pub window_events: Vec<WindowEventEntry>,
-    /// What `window_events` times count from, as for `run`: `window` (default), `{"window_text": "text"}`, `start`,
-    /// `first_output` or `{"output": "text"}`.
+    /// What `window_events` times count from, as for `run`; default `window`.
     #[serde(default)]
     pub window_events_from: WindowEventClock,
-    /// The script window at exit, the last one the program showed: its `title`, texts it `contains`, widget
-    /// `values` by id (a checkbox `1` or `0`, a dropdown's or list's index, a field's text), and whether it is
-    /// `closed`.
+    /// The last script window the program showed, checked at exit.
     pub expected_window: Option<WindowExpectation>,
-    /// The window events the program took with `wait_event` and `poll_event`, in order, such as
-    /// `[{"type": "click", "id": "ok"}, {"type": "close"}]`. Only simulated runs report them.
+    /// The window events the program took with `wait_event` and `poll_event`, in order; simulated runs only.
     pub expected_events: Option<Vec<EventExpectation>>,
     /// Saves the last script window the program showed, drawn by Greybel's window core, as a PNG file.
     #[serde(default, deserialize_with = "OptionalText::deserialize")]
@@ -65,10 +58,9 @@ pub struct TestCase {
     /// With `compare_window_image`: where to save the picture beside the window as a PNG file.
     #[serde(default, deserialize_with = "OptionalText::deserialize")]
     pub compare_window_path: Option<String>,
-    /// Execution timeout for this case in seconds, overriding the global `timeout_seconds`: default 10, maximum 120.
+    /// Execution timeout of this case in seconds, overriding the request's: default 10, maximum 120.
     pub timeout_seconds: Option<f64>,
-    /// Greybel features this case enables, overriding the request's `features`: `[]` runs this case in a vanilla
-    /// terminal, so one suite tests both a program's extension and its fallback.
+    /// Greybel features this case enables, overriding the request's; `[]` for a vanilla Grey Hack terminal.
     pub features: Option<Vec<Feature>>,
     /// The complete terminal text at exit. Trailing spaces of each line and empty lines at the end are ignored.
     pub expected_output: Option<String>,
@@ -79,17 +71,15 @@ pub struct TestCase {
     #[serde(default)]
     pub excludes: Vec<String>,
     /// Numbers the terminal must show within a range, each the number after a text, such as
-    /// `{"after": "walked ", "min": 32}` for a terminal ending with `walked 40.5`.
+    /// `{"after": "walked ", "min": 32}`.
     #[serde(default)]
     pub numbers: Vec<NumberCheck>,
-    /// How the program must end: `completion` (default), `crash` (a runtime error), or `any` (completion or a
-    /// runtime error, not a timeout).
+    /// How the program must end; default `completion`.
     #[serde(default)]
     pub expected_exit: ExitExpectation,
-    /// This case's terminal text in the results, overriding the request's `terminal`: `auto`, `full`, `text` or `none`.
+    /// This case's terminal text in the results, overriding the request's `terminal`.
     pub terminal: Option<TerminalDetail>,
-    /// Saves the terminal at exit as a PNG file, drawn by Grey Hack in an in-game run, so the cases of one call
-    /// can capture several views, such as one camera position per case's `params`.
+    /// Saves the terminal at exit as a PNG file, drawn by Grey Hack in an in-game run.
     #[serde(default, deserialize_with = "OptionalText::deserialize")]
     pub screenshot_path: Option<String>,
     /// A PNG or JPEG picture to compare with the terminal at exit; the result lists how close they are.
@@ -113,7 +103,7 @@ pub struct WindowExpectation {
     /// Texts the window must show, matched against its visible text without rich-text tags.
     #[serde(default)]
     pub contains: Vec<String>,
-    /// Widget values by id.
+    /// Widget values by id: a checkbox `1` or `0`, a dropdown's or list's index, or a field's text.
     #[serde(default)]
     pub values: BTreeMap<String, String>,
     /// Whether the window must be closed (true) or still open (false) at exit.
@@ -124,7 +114,7 @@ pub struct WindowExpectation {
 #[derive(Debug, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct EventExpectation {
-    /// `click`, `submit`, `change` or `close`.
+    /// The event's type.
     #[serde(rename = "type")]
     pub kind: EventKind,
     /// The widget's id; absent for `close`.
@@ -246,9 +236,12 @@ impl NumberCheck {
 #[derive(Debug, Clone, Copy, Default, Deserialize, JsonSchema)]
 #[serde(rename_all = "lowercase")]
 pub enum ExitExpectation {
+    /// The program completes, also through `exit`.
     #[default]
     Completion,
+    /// A runtime error.
     Crash,
+    /// Completion or a runtime error, not a timeout or launch failure.
     Any,
 }
 
