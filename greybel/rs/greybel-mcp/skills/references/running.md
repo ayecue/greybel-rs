@@ -1,5 +1,7 @@
 # Running programs
 
+These tools need the `run` toolset, and sessions the `session` toolset: a server started with `greybel mcp --tools all`, or with `run,session` in its `--tools` list (Toolsets in the Greybel MCP basics).
+
 ## `run`
 
 `run` executes `code` or a file in the simulated world and returns how it ended and the final terminal text. Give `code` with `project` to run the snippet as a virtual `code.src` in the first entry's folder, or the folder of the entry selected by `entry`: relative and absolute imports resolve from that project, whose `greybel.json` settings, assets and `build.pack` apply. `path` with `code` remains an error:

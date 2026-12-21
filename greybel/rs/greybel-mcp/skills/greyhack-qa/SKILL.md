@@ -1,6 +1,6 @@
 ---
 name: greyhack-qa
-description: Tests GreyScript programs in the real game Grey Hack through Greybel's message hook with the Greybel MCP tools, and compares the game's behaviour with Greybel's simulated world. Use when asked to confirm that a script works in Grey Hack itself, when a program behaves differently in the game than in the simulation, or before releasing a script to other players. Needs a running single-player save and an MCP server started with greybel mcp --allow-game.
+description: Tests GreyScript programs in the real game Grey Hack through Greybel's message hook with the Greybel MCP tools, and compares the game's behaviour with Greybel's simulated world. Use when asked to confirm that a script works in Grey Hack itself, when a program behaves differently in the game than in the simulation, or before releasing a script to other players. Needs a running single-player save and an MCP server started with greybel mcp --allow-game --tools all, or with run,session in its --tools list.
 metadata:
   generator: greybel
 ---

@@ -1,6 +1,6 @@
 # Queries for the player's game
 
-Short programs that read the game's state and change nothing. Run one with `run` and `in_game: true`, or evaluate its lines in a `repl` session with `in_game: true` to look further step by step. Replace the example values (`12.12.12.12`, `192.168.0.2`, `example.com`) with the ones the user names. Every snippet also runs in the simulated world, so try one there first when unsure.
+Short programs that read the game's state and change nothing. Run one with `run` and `in_game: true`, or evaluate its lines in a `repl` session with `in_game: true` to look further step by step; `run` needs the `run` toolset and sessions the `session` toolset, as on a server started with `greybel mcp --allow-game --tools all`. Replace the example values (`12.12.12.12`, `192.168.0.2`, `example.com`) with the ones the user names. Every snippet also runs in the simulated world, so try one there first when unsure.
 
 ## A network: router, ports and services
 

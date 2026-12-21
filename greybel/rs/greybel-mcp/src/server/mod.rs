@@ -1,7 +1,9 @@
 mod game_queue;
+mod instruction_text;
 mod program;
 mod request;
 mod tools;
+mod toolset;
 
 use std::rc::Rc;
 
@@ -12,6 +14,7 @@ use greybel_doctor::DoctorOptions;
 use greybel_documents::{PathResolution, Uri};
 use greybel_documents_fs_provider::FsProvider;
 use greybel_project::LaunchTarget;
+use instruction_text::InstructionText;
 pub use program::RuntimeEnvironment;
 use program::ServerRuntime;
 use request::{ArgumentCheck, EnumSchema, RequestError};
@@ -25,26 +28,13 @@ use rmcp::model::{
 use rmcp::service::RequestContext;
 use rmcp::{RoleServer, ServerHandler, ServiceExt as _, tool_handler};
 use tools::SessionTable;
+pub use toolset::{ToolSelection, Toolset};
 
 use crate::skills::SkillLibrary;
 
-const INSTRUCTIONS: &str = "Tools for GreyScript, the language of the game Grey Hack, and MiniScript, which it extends: \
-look up the API (api_search, api_reference) and the scripting guide with Greybel's syntax features (guide_search, \
-guide_read), check code for errors (check) and fix them (quick_fixes, apply_fix), navigate a project's code by symbol \
-name (document_symbols, find_symbol, find_references, describe, call_hierarchy), rename symbols (rename), transform \
-code (transform), build projects with what they import (build) and translate lines of built files back to their source \
-(source_position), run programs in a simulated Grey Hack world (run, also at breakpoints and for programs \
-that share a world; run_tests for several cases), drive \
-programs interactively in sessions that accept input on request, pause, step and evaluate code (session_start \
-with kind run, debug or repl, then session_input, session_wait, session_evaluate and session_end), look at the simulated world's networks and computers (world) \
-and check Greybel and Grey Hack's setup for it (doctor). In the simulated world, `get_shell(\"root\", \"test\")` is \
-the local root shell. Workflows for these tools are skills, readable as resources: greyscript-coder (writing code), \
-greyscript-reviewer (reviewing), greyscript-qa (testing and debugging), greyscript-architect (project structure and \
-builds), greyhack-assistant (responding to questions about the player's game by running code in it, and game setup) and greyhack-qa (testing in the game), each at \
-`skill://<name>/SKILL.md`.";
-
 #[derive(Debug, Clone)]
 pub struct ServerOptions {
+    pub tools: ToolSelection,
     pub allow_game: bool,
     pub port: u16,
     pub version: &'static str,
@@ -59,24 +49,17 @@ pub struct Server {
     sessions: SessionTable,
     game_queue: GameQueue,
     tool_router: ToolRouter<Self>,
+    instructions: String,
 }
 
 impl Server {
     #[must_use]
     pub fn new(options: ServerOptions) -> Self {
-        let mut tool_router = Self::api_router()
-            + Self::check_router()
-            + Self::code_router()
-            + Self::transform_router()
-            + Self::build_router()
-            + Self::pack_router()
-            + Self::source_position_router()
-            + Self::run_router()
-            + Self::benchmark_router()
-            + Self::session_router()
-            + Self::guide_router()
-            + Self::world_router()
-            + Self::doctor_router();
+        let mut tool_router = ToolRouter::new();
+
+        for set in options.tools.sets() {
+            tool_router += Self::create_router(set);
+        }
 
         if options.allow_game {
             tool_router += Self::import_router();
@@ -93,10 +76,30 @@ impl Server {
 
         Self {
             runtime: Rc::new(ServerRuntime::new(options.runtime.clone())),
+            instructions: InstructionText::create(&options.tools, options.allow_game),
             options,
             sessions: SessionTable::default(),
             game_queue: GameQueue::default(),
             tool_router,
+        }
+    }
+
+    fn create_router(set: Toolset) -> ToolRouter<Self> {
+        match set {
+            Toolset::Code => {
+                Self::api_router()
+                    + Self::guide_router()
+                    + Self::check_router()
+                    + Self::code_router()
+                    + Self::transform_router()
+            }
+            Toolset::Build => {
+                Self::build_router() + Self::pack_router() + Self::source_position_router()
+            }
+            Toolset::Run => Self::run_router() + Self::benchmark_router(),
+            Toolset::Session => Self::session_router(),
+            Toolset::World => Self::world_router(),
+            Toolset::Setup => Self::doctor_router(),
         }
     }
 
@@ -196,7 +199,7 @@ impl ServerHandler for Server {
 
         ServerConfig::new(capabilities)
             .with_server_info(Implementation::new("greybel", self.options.version))
-            .with_instructions(INSTRUCTIONS)
+            .with_instructions(self.instructions.clone())
     }
 
     async fn list_skills(

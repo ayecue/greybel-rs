@@ -1,5 +1,7 @@
 # Interactive sessions
 
+The session tools need the `session` toolset: a server started with `greybel mcp --tools all`, or with `run,session` in its `--tools` list (Toolsets in the Greybel MCP basics).
+
 A session is a program that continues running between tool calls, so input can be given when the program requests it instead of all at once. `run` and `run_tests` accept their `input` and `keys` in advance; use a session when the input depends on what the program printed, when the user should respond, or to explore step by step.
 
 ## Starting

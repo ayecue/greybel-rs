@@ -15,7 +15,7 @@ use std::path::Path;
 
 use current_directory::CurrentDirectory;
 use greybel_doctor::{DoctorOptions, HookPort};
-use greybel_mcp::{RuntimeEnvironment, Server, ServerOptions};
+use greybel_mcp::{RuntimeEnvironment, Server, ServerOptions, ToolSelection};
 use greybel_runtime_client::{RuntimeWorld, WorldServerCommand, WorldService};
 use greybel_test_support::daemon::programs::TestProgramFolder;
 use greybel_test_support::port::PortProbe;
@@ -28,6 +28,7 @@ use tokio::io::{
 };
 use tokio::task::LocalSet;
 
+/// Lists every toolset, as most tests call run and session tools.
 pub fn create_options() -> ServerOptions {
     let programs = TestProgramFolder::instance();
     let launcher = programs.launcher();
@@ -58,6 +59,7 @@ pub fn create_options() -> ServerOptions {
     };
 
     ServerOptions {
+        tools: ToolSelection::all(),
         allow_game: false,
         port: 7777,
         version: "test-version",
@@ -74,6 +76,7 @@ pub struct Client {
     lines: Lines<BufReader<ReadHalf<DuplexStream>>>,
     next_id: u64,
     pub server_info: Value,
+    pub instructions: String,
     elicitation_results: VecDeque<Value>,
     pub elicitation_messages: Vec<String>,
 }
@@ -100,6 +103,7 @@ impl Client {
             lines: BufReader::new(reader).lines(),
             next_id: 1,
             server_info: Value::Null,
+            instructions: String::new(),
             elicitation_results: results.into(),
             elicitation_messages: Vec::new(),
         };
@@ -121,6 +125,10 @@ impl Client {
             .await;
 
         client.server_info = initialization["serverInfo"].clone();
+        client.instructions = initialization["instructions"]
+            .as_str()
+            .unwrap_or_default()
+            .to_owned();
         client
             .send(&json!({ "jsonrpc": "2.0", "method": "notifications/initialization" }))
             .await;

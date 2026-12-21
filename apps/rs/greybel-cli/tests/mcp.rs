@@ -1,4 +1,99 @@
-use crate::support::Project;
+use std::io::{BufRead as _, BufReader, Write as _};
+use std::process::Command;
+
+use serde_json::{Value, json};
+
+use crate::support::{ProgramFolder, Project};
+
+fn list_tool_names(project: &Project, command: Command, arguments: &[&str]) -> Vec<String> {
+    let mut child = project.spawn_command(command, arguments);
+    let mut input = child.stdin.take().expect("an input");
+    let output = BufReader::new(child.stdout.take().expect("an output"));
+
+    for message in [
+        json!({ "jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {
+            "protocolVersion": "2025-06-18",
+            "capabilities": {},
+            "clientInfo": { "name": "test", "version": "0" }
+        } }),
+        json!({ "jsonrpc": "2.0", "method": "notifications/initialized" }),
+        json!({ "jsonrpc": "2.0", "id": 2, "method": "tools/list" }),
+    ] {
+        writeln!(input, "{message}").expect("writes the request");
+    }
+
+    let response = output
+        .lines()
+        .map(|line| serde_json::from_str::<Value>(&line.expect("a line")).expect("JSON"))
+        .find(|message| message["id"] == 2)
+        .expect("the tools/list response");
+
+    drop(input);
+    child.wait().expect("greybel ends");
+
+    let mut names: Vec<String> = response["result"]["tools"]
+        .as_array()
+        .expect("tools")
+        .iter()
+        .map(|tool| tool["name"].as_str().expect("a name").to_owned())
+        .collect();
+
+    names.sort_unstable();
+
+    names
+}
+
+#[test]
+fn should_list_the_selected_toolsets() {
+    let project = Project::new(&[]);
+    let default_names = list_tool_names(&project, Command::new(ProgramFolder::greybel()), &["mcp"]);
+    let run_names = list_tool_names(
+        &project,
+        Command::new(ProgramFolder::greybel()),
+        &["mcp", "--tools", "run"],
+    );
+    let mut variable_command = Command::new(ProgramFolder::greybel());
+
+    variable_command.env("GREYBEL_MCP_TOOLS", "world,setup");
+
+    let variable_names = list_tool_names(&project, variable_command, &["mcp"]);
+    let all_names = list_tool_names(
+        &project,
+        Command::new(ProgramFolder::greybel()),
+        &["mcp", "--tools", "code", "--tools", "all"],
+    );
+
+    assert!(
+        default_names.iter().any(|name| name == "check")
+            && !default_names
+                .iter()
+                .any(|name| name == "run" || name.starts_with("session_")),
+        "{default_names:?}"
+    );
+    assert_eq!(run_names, ["benchmark", "run", "run_tests"]);
+    assert_eq!(variable_names, ["doctor", "world"]);
+    assert!(
+        ["check", "build", "run", "session_start", "world", "doctor"]
+            .iter()
+            .all(|name| all_names.iter().any(|candidate| candidate == name)),
+        "{all_names:?}"
+    );
+}
+
+#[test]
+fn should_name_the_toolsets_for_an_unknown_one() {
+    let project = Project::new(&[]);
+    let result = project.run(&["mcp", "--tools", "code,sessions"], "");
+
+    assert!(!result.success());
+    assert!(
+        result
+            .stderr()
+            .contains("[possible values: all, code, build, run, session, world, setup]"),
+        "{}",
+        result.stderr()
+    );
+}
 
 #[test]
 fn should_call_an_mcp_tool_without_a_client() {

@@ -2,9 +2,9 @@ use std::path::PathBuf;
 
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD;
-use clap::{Args, Subcommand};
+use clap::{Args, Subcommand, ValueEnum};
 use greybel_doctor::{DataFolderRole, DoctorOptions};
-use greybel_mcp::{RuntimeEnvironment, Server, ServerOptions};
+use greybel_mcp::{RuntimeEnvironment, Server, ServerOptions, ToolSelection};
 use greybel_toolchain::ToolchainName;
 use greyhack_setup::Platform;
 use rmcp::model::{CallToolResult, ContentBlock};
@@ -21,10 +21,40 @@ pub struct McpCommand {
     /// and port setup.
     #[arg(long = "allow-game", global = true)]
     allow_game: bool,
+    /// Toolsets the server lists, comma separated [default: code,build,world,setup]. The run and session tools take
+    /// most of a client's context; `all` adds them. `--allow-game` adds the game tools independently of the selected
+    /// toolsets, and `greybel mcp call` reaches every tool.
+    #[arg(
+        long,
+        value_name = "SETS",
+        value_enum,
+        ignore_case = true,
+        value_delimiter = ',',
+        env = "GREYBEL_MCP_TOOLS"
+    )]
+    tools: Vec<Toolset>,
     #[command(flatten)]
     message_hook: MessageHook,
     #[command(flatten)]
     world: WorldOptions,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
+enum Toolset {
+    /// Every toolset.
+    All,
+    /// The API and the guide, checks, fixes, symbol navigation, rename and transform.
+    Code,
+    /// build, pack and source_position.
+    Build,
+    /// run, run_tests and benchmark.
+    Run,
+    /// Interactive, debug and REPL sessions: session_start and the other session_ tools.
+    Session,
+    /// world, the simulated world's networks and computers.
+    World,
+    /// doctor.
+    Setup,
 }
 
 #[derive(Debug, Subcommand)]
@@ -47,17 +77,37 @@ struct McpCallCommand {
 
 impl McpCommand {
     pub fn run(self, runtime: &CommandRuntime) -> Result<(), Failure> {
-        let options = self.create_options()?;
-
-        match self.action {
-            Some(McpAction::Call(call)) => runtime.block_on(call.run(options)),
+        match &self.action {
+            Some(McpAction::Call(call)) => {
+                runtime.block_on(call.run(self.create_options(ToolSelection::all())?))
+            }
             None => runtime
-                .block_on(Server::new(options).serve_stdio())
+                .block_on(Server::new(self.create_options(self.select_tools())?).serve_stdio())
                 .map_err(|message| Failure::new("MCP error", message)),
         }
     }
 
-    fn create_options(&self) -> Result<ServerOptions, Failure> {
+    fn select_tools(&self) -> ToolSelection {
+        if self.tools.is_empty() {
+            return ToolSelection::default();
+        }
+
+        self.tools
+            .iter()
+            .flat_map(|toolset| match toolset {
+                Toolset::All => greybel_mcp::Toolset::ALL.as_slice(),
+                Toolset::Code => &[greybel_mcp::Toolset::Code],
+                Toolset::Build => &[greybel_mcp::Toolset::Build],
+                Toolset::Run => &[greybel_mcp::Toolset::Run],
+                Toolset::Session => &[greybel_mcp::Toolset::Session],
+                Toolset::World => &[greybel_mcp::Toolset::World],
+                Toolset::Setup => &[greybel_mcp::Toolset::Setup],
+            })
+            .copied()
+            .collect()
+    }
+
+    fn create_options(&self, tools: ToolSelection) -> Result<ServerOptions, Failure> {
         let mut doctor = DoctorOptions {
             program_folder: Some(DaemonOptions::find_program_folder()?),
             daemon_port: self.world.daemon.daemon_port,
@@ -72,6 +122,7 @@ impl McpCommand {
         }
 
         Ok(ServerOptions {
+            tools,
             allow_game: self.allow_game,
             port: self.message_hook.port,
             version: ToolchainName::current(),
@@ -85,7 +136,7 @@ impl McpCommand {
 }
 
 impl McpCallCommand {
-    async fn run(self, options: ServerOptions) -> Result<(), Failure> {
+    async fn run(&self, options: ServerOptions) -> Result<(), Failure> {
         let arguments = self.read_arguments()?;
         let result = Server::new(options)
             .call_once(self.tool.clone(), arguments)

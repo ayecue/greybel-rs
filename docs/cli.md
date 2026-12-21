@@ -391,7 +391,23 @@ Start a **stdio** MCP server with:
 
 ```sh
 greybel mcp
+greybel mcp --tools all
 ```
+
+`--tools SETS` selects the toolsets the server lists, comma separated or repeated; `GREYBEL_MCP_TOOLS` sets the same list. Without it, the server lists `code`, `build`, `world` and `setup`. `all` selects every set. An unknown name is an error that lists the valid ones.
+
+| Set | Tools |
+|---|---|
+| `code` | `api_search`, `api_reference`, `guide_search`, `guide_read`, `check`, `quick_fixes`, `apply_fix`, `document_symbols`, `find_symbol`, `find_references`, `describe`, `call_hierarchy`, `rename`, `transform` |
+| `build` | `build`, `pack`, `source_position` |
+| `run` | `run`, `run_tests`, `benchmark` |
+| `session` | `session_start`, `session_input`, `session_wait`, `session_pause`, `session_continue`, `session_step`, `session_evaluate`, `session_breakpoints`, `session_screen`, `session_window`, `session_window_event`, `session_list`, `session_end` |
+| `world` | `world` |
+| `setup` | `doctor` |
+
+`--allow-game` adds `import_into_game`, `doctor_fix` and `game` independently of the selected toolsets. The server's instructions name the sets it omits and how to enable them, so an assistant can tell the user when a task needs them. `greybel mcp call` reaches every tool regardless of `--tools`.
+
+**Small context windows.** A client sends every listed tool's schema to the model. Measured with `initialize` and `tools/list` over stdio, the default lists 19 tools in 25 KB of JSON, about 6,200 tokens; `--tools all` lists 35 tools in 123 KB, about 31,000 tokens, and `--tools all --allow-game` 38 tools in 128 KB, about 32,000 tokens. The `run` set alone takes about 13,400 tokens and `session` about 11,000. For a model with a 32k-token context, retain the default and run programs with `greybel mcp call run …` in a terminal, or add only `run`: `--tools code,build,world,setup,run` takes about 19,700 tokens.
 
 Call a tool directly without an MCP client:
 
@@ -405,16 +421,16 @@ Arguments may be a JSON object, JSON file path, or `@FILE`. Direct calls print t
 
 Tools cover API and guide lookup, checks and fixes, transforms, builds, packing, benchmarks, runs and test cases, sessions, worlds, source positions, and code navigation. Tool schemas describe their arguments. Program tools accept `code`, `path`, or `project` with optional `entry`; without them, they use the current folder's project. `build` with a project and no entry builds every entry. Blank optional strings count as absent.
 
-`run` returns terminal text, optional layout/style reports, screenshots, frames, and performance data. It supports input, scheduled keys, breakpoints, watch expressions, and 2–8 concurrent programs in one simulated world. `run_tests` checks output and exit status per case.
+With the `run` set, `run` returns terminal text, optional layout/style reports, screenshots, frames, and performance data. It supports input, scheduled keys, breakpoints, watch expressions, and 2–8 concurrent programs in one simulated world. `run_tests` checks output and exit status per case.
 
-`session_start`, `session_input`, `session_wait`, `session_pause`, `session_step`, `session_continue`, `session_evaluate`, `session_breakpoints`, `session_screen`, and `session_end` control interactive runs. Sessions support run, debug, and REPL kinds, groups, and MCP elicitation through `prompt_user`. Up to 8 sessions run concurrently; a session without calls for 10 minutes ends. Sessions and runs using one seed share its world.
+The `session` set's tools, such as `session_start`, `session_input`, `session_wait`, `session_step`, `session_evaluate`, and `session_end`, control interactive runs. Sessions support run, debug, and REPL kinds, groups, and MCP elicitation through `prompt_user`. Up to 8 sessions run concurrently; a session without calls for 10 minutes ends. Sessions and runs using one seed share its world.
 
 Navigation tools include `document_symbols`, `find_symbol`, `find_references`, `describe`, `call_hierarchy`, and `rename`. `rename` writes files unless `dry_run` is true. Relative paths use the server process's working directory.
 
 `doctor` returns the same report as `greybel doctor --json` without changes. Game access is disabled by default. Enable in-game runs and sessions plus `import_into_game`, `doctor_fix`, and `game` only for a trusted client:
 
 ```sh
-greybel mcp --allow-game --port 7777
+greybel mcp --allow-game --port 7777 --tools all
 ```
 
 These tools can execute programs, import files, and change the game setup. In-game execution requires single-player and a compatible message hook.

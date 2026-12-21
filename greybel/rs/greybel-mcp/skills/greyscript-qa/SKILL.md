@@ -1,6 +1,6 @@
 ---
 name: greyscript-qa
-description: Tests and debugs GreyScript programs for the game Grey Hack in Greybel's simulated world with the Greybel MCP tools. Use when asked to test a Grey Hack script, write test cases, reproduce or track down a bug, check a fix, verify terminal output and rich-text rendering, test keyboard-driven programs that use poll_input or programs with a script window (create_window), or test programs that work together through files or network services.
+description: Tests and debugs GreyScript programs for the game Grey Hack in Greybel's simulated world with the Greybel MCP tools. Use when asked to test a Grey Hack script, write test cases, reproduce or track down a bug, check a fix, verify terminal output and rich-text rendering, test keyboard-driven programs that use poll_input or programs with a script window (create_window), or test programs that work together through files or network services. Needs the run and session toolsets, on an MCP server started with greybel mcp --tools all or with run,session in its --tools list.
 metadata:
   generator: greybel
 ---

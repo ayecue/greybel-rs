@@ -4,11 +4,15 @@ Rules every Greybel MCP tool follows.
 
 ## Direct calls without an MCP client
 
-If the client does not show the tools, use `greybel mcp call TOOL '{"field":"value"}'` as a fallback. The arguments may instead be a JSON file path or `@FILE`. The command accepts the server's daemon, worlds, message-hook and `--allow-game` options, prints result text, and exits non-zero on tool errors. It lists image results; add `--image-folder FOLDER` to save them as numbered image files. For example:
+If the client does not show the tools, or the server omits their toolset, use `greybel mcp call TOOL '{"field":"value"}'` as a fallback. The arguments may instead be a JSON file path or `@FILE`. The command accepts the server's daemon, worlds, message-hook and `--allow-game` options, prints result text, and exits non-zero on tool errors. It lists image results; add `--image-folder FOLDER` to save them as numbered image files. For example:
 
 ```sh
 greybel mcp call run '{"code":"print(\"hi\")","screenshot":true}' --image-folder screenshots
 ```
+
+## Toolsets
+
+A server lists only the toolsets it was started with. Without `--tools`, `greybel mcp` lists the `code`, `build`, `world` and `setup` sets. `run`, `run_tests` and `benchmark` need the `run` set, and `session_start` and the other session tools the `session` set: a server started with `run,session` in its `--tools` list, such as `greybel mcp --tools code,build,world,setup,run,session`, or with `greybel mcp --tools all`. The server's instructions name the sets it omits. When a task needs an omitted tool, tell the user how to enable it, and until then call it with `greybel mcp call`, which reaches every tool.
 
 ## Source: `code`, `path` or `project`
 

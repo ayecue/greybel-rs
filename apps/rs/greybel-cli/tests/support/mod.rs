@@ -180,8 +180,10 @@ impl Project {
     }
 
     pub fn spawn(&self, arguments: &[&str]) -> Child {
-        let mut command = Command::new(ProgramFolder::greybel());
+        self.spawn_command(Command::new(ProgramFolder::greybel()), arguments)
+    }
 
+    pub fn spawn_command(&self, mut command: Command, arguments: &[&str]) -> Child {
         command
             .env("GREYBEL_OWN_WORLD", "true")
             .env("GREYBEL_NO_BROWSER", "1");
@@ -214,6 +216,13 @@ impl Project {
             .all(|(key, _)| key != "GREYBEL_TEST_RELEASE_FEED")
         {
             command.env("GREYBEL_TEST_RELEASE_FEED", "http://127.0.0.1:9");
+        }
+
+        if command
+            .get_envs()
+            .all(|(key, _)| key != "GREYBEL_MCP_TOOLS")
+        {
+            command.env_remove("GREYBEL_MCP_TOOLS");
         }
 
         command

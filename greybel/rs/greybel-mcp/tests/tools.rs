@@ -1,4 +1,4 @@
-use greybel_mcp::ServerOptions;
+use greybel_mcp::{ServerOptions, ToolSelection, Toolset};
 use serde_json::json;
 
 use crate::support::{Client, create_options, run};
@@ -57,6 +57,165 @@ fn should_list_the_game_tools_only_with_game_access() {
             assert!(
                 !game_names.iter().any(|candidate| candidate == name),
                 "{game_names:?}"
+            );
+        }
+    });
+}
+
+/// The default toolsets fit a client with a small context window; a tool added to them, or a longer description,
+/// must stay within this budget of the `tools/list` response.
+const DEFAULT_TOOLS_BYTE_BUDGET: usize = 40_000;
+
+#[test]
+fn should_list_only_the_default_toolsets_within_their_budget() {
+    run(async {
+        let mut client = Client::connect(ServerOptions {
+            tools: ToolSelection::default(),
+            ..create_options()
+        })
+        .await;
+        let tools = client.list_tools().await;
+        let mut names: Vec<&str> = tools
+            .iter()
+            .map(|tool| tool["name"].as_str().expect("a name"))
+            .collect();
+        let size = json!({ "tools": tools }).to_string().len();
+
+        names.sort_unstable();
+
+        assert_eq!(
+            names,
+            [
+                "api_reference",
+                "api_search",
+                "apply_fix",
+                "build",
+                "call_hierarchy",
+                "check",
+                "describe",
+                "doctor",
+                "document_symbols",
+                "find_references",
+                "find_symbol",
+                "guide_read",
+                "guide_search",
+                "pack",
+                "quick_fixes",
+                "rename",
+                "source_position",
+                "transform",
+                "world",
+            ]
+        );
+        assert!(
+            size < DEFAULT_TOOLS_BYTE_BUDGET,
+            "tools/list takes {size} bytes, over the default toolsets' budget of {DEFAULT_TOOLS_BYTE_BUDGET}"
+        );
+    });
+}
+
+#[test]
+fn should_add_the_tools_of_a_selected_toolset() {
+    run(async {
+        let mut client = Client::connect(ServerOptions {
+            tools: ToolSelection::DEFAULT_SETS
+                .into_iter()
+                .chain([Toolset::Run])
+                .collect(),
+            ..create_options()
+        })
+        .await;
+        let names = client.list_tool_names().await;
+
+        for name in ["run", "run_tests", "benchmark", "check", "build", "doctor"] {
+            assert!(names.iter().any(|candidate| candidate == name), "{names:?}");
+        }
+
+        assert!(
+            !names.iter().any(|name| name.starts_with("session_")),
+            "{names:?}"
+        );
+    });
+}
+
+#[test]
+fn should_list_the_game_tools_with_game_access_whatever_the_toolsets() {
+    run(async {
+        let mut client = Client::connect(ServerOptions {
+            tools: [Toolset::Run].into_iter().collect(),
+            allow_game: true,
+            ..create_options()
+        })
+        .await;
+        let mut names = client.list_tool_names().await;
+
+        names.sort_unstable();
+
+        assert_eq!(
+            names,
+            [
+                "benchmark",
+                "doctor_fix",
+                "game",
+                "import_into_game",
+                "run",
+                "run_tests"
+            ]
+        );
+    });
+}
+
+#[test]
+fn should_name_the_omitted_toolsets_in_the_instructions() {
+    run(async {
+        let client = Client::connect(ServerOptions {
+            tools: ToolSelection::default(),
+            ..create_options()
+        })
+        .await;
+        let complete_client = Client::connect(create_options()).await;
+
+        for text in [
+            "(source_position)",
+            "(world)",
+            "(doctor)",
+            "This server omits the toolsets run (",
+            "and session (",
+            "`greybel mcp --tools code,build,world,setup,run`",
+            "`greybel mcp --tools all`",
+            "`greybel mcp call <tool>",
+            "greyscript-qa (testing and debugging)",
+            "greyscript-qa, greyhack-assistant and greyhack-qa need the run and session toolsets.",
+        ] {
+            assert!(
+                client.instructions.contains(text),
+                "{}",
+                client.instructions
+            );
+        }
+
+        for text in [
+            "session_start with kind",
+            "run_tests for several cases",
+            "get_shell",
+        ] {
+            assert!(
+                !client.instructions.contains(text),
+                "{}",
+                client.instructions
+            );
+            assert!(
+                complete_client.instructions.contains(text),
+                "{}",
+                complete_client.instructions
+            );
+        }
+
+        for text in ["omits", "--tools", "need the run and session toolsets"] {
+            assert!(
+                !complete_client.instructions.contains(text),
+                "{}",
+                complete_client.instructions
             );
         }
     });

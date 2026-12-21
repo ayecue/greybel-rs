@@ -53,6 +53,7 @@ The format is defined by [schemas/greyhack-setup/model.schema](../schemas/greyha
 - Replace `--world-port PORT` with `--daemon-port PORT` in your MCP client's configuration.
 - Tools reject arguments their schema doesn't declare instead of ignoring them.
 - In-game tools need message hook 3.0.0.
+- `greybel mcp` no longer lists the `run` and `session` tools by default, only the `code`, `build`, `world` and `setup` sets. Add `--tools all` to your MCP client's configuration to retain the previous tools ([toolsets](cli.md#mcp-server)).
 
 ## VS Code extension: 3.1.0 to 4.0.0
 
