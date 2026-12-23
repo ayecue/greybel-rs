@@ -22,16 +22,16 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@typeport/typecast-json": "^0.5.0",
-    "@typeport/typedef-core": "^0.5.0",
+    "@typeport/typecast-json": "^0.6.1",
+    "@typeport/typedef-core": "^0.6.1",
     "greybel-builder": "workspace:^",
     "greybel-runtime": "workspace:^",
     "vscode-uri": "^3.2.0"
   },
   "devDependencies": {
-    "@typeport/duplex-core": "^0.5.0",
-    "@typeport/duplex-driver-stream": "^0.5.0",
-    "@typeport/typecast-binary": "^0.5.0",
+    "@typeport/duplex-core": "^0.6.1",
+    "@typeport/duplex-driver-stream": "^0.6.1",
+    "@typeport/typecast-binary": "^0.6.1",
     "@types/node": "^24.19.2",
     "greybel-documents-host-provider": "workspace:*"
   }

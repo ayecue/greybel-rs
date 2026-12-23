@@ -105,9 +105,7 @@ impl LanguageServerSettingsJsonFieldTable {
             "inlayHints" => {
                 reader.read_field(&mut self.inlay_hints, &Validation::Any)?;
             }
-            _ => {
-                return Ok(false);
-            }
+            _ => return Ok(false),
         }
         Ok(true)
     }
@@ -191,6 +189,7 @@ impl ValidatedDecode<Json> for LanguageServerSettings {
 
 /// Language features the server provides or delegates to another extension.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[allow(clippy::struct_excessive_bools, reason = "the schema declares these fields")]
 pub struct FeatureSwitches {
     /// Formats documents.
     pub formatting: bool,
@@ -312,9 +311,7 @@ impl FeatureSwitchesJsonFieldTable {
             "diagnostics" => {
                 reader.read_field(&mut self.diagnostics, &Validation::Any)?;
             }
-            _ => {
-                return Ok(false);
-            }
+            _ => return Ok(false),
         }
         Ok(true)
     }
@@ -401,6 +398,7 @@ impl ValidatedDecode<Json> for FeatureSwitches {
 
 /// The kinds of inlay hints the server shows.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[allow(clippy::struct_excessive_bools, reason = "the schema declares these fields")]
 pub struct InlayHintSwitches {
     /// The inferred type after a variable's first assignment.
     pub variable_types: bool,
@@ -520,9 +518,7 @@ impl InlayHintSwitchesJsonFieldTable {
             "returnTypes" => {
                 reader.read_field(&mut self.return_types, &Validation::Any)?;
             }
-            _ => {
-                return Ok(false);
-            }
+            _ => return Ok(false),
         }
         Ok(true)
     }
@@ -668,15 +664,12 @@ impl InitializationOptionsJsonFieldTable {
         key: &str,
         reader: &mut JsonReader<'_>,
     ) -> Result<bool, typecast_json::Error> {
-        match key {
-            "dialect" => {
-                reader.read_field(&mut self.dialect, &Validation::Any)?;
-            }
-            _ => {
-                return Ok(false);
-            }
+        if key == "dialect" {
+            reader.read_field(&mut self.dialect, &Validation::Any)?;
+            Ok(true)
+        } else {
+            Ok(false)
         }
-        Ok(true)
     }
 }
 
@@ -806,7 +799,7 @@ impl RecordKey for Dialect {
 
 impl FromStr for Dialect {
     type Err = MemberTextError;
-    fn from_str(text: &str) -> Result<Self, Self::Err> {
+    fn from_str(text: &str) -> Result<Self, MemberTextError> {
         Ok(
             match text {
                 "miniscript" => Self::MiniScript,

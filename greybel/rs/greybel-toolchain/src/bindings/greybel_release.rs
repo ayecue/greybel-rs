@@ -28,10 +28,10 @@ impl Validatable for ReleaseManifest {
         {
             const VALIDATION: Validation = Validation::Entries {
                 min: 0,
-                max: 4294967295,
+                max: 4_294_967_295,
                 key: &Validation::Length {
                     min: 0,
-                    max: 4294967295,
+                    max: 4_294_967_295,
                     pattern: None,
                 },
                 value: &Validation::Any,
@@ -42,10 +42,10 @@ impl Validatable for ReleaseManifest {
         {
             const VALIDATION: Validation = Validation::Entries {
                 min: 0,
-                max: 4294967295,
+                max: 4_294_967_295,
                 key: &Validation::Length {
                     min: 0,
-                    max: 4294967295,
+                    max: 4_294_967_295,
                     pattern: None,
                 },
                 value: &Validation::Any,
@@ -125,10 +125,10 @@ impl ReleaseManifestJsonFieldTable {
             "assets" => {
                 const VALIDATION: Validation = Validation::Entries {
                     min: 0,
-                    max: 4294967295,
+                    max: 4_294_967_295,
                     key: &Validation::Length {
                         min: 0,
-                        max: 4294967295,
+                        max: 4_294_967_295,
                         pattern: None,
                     },
                     value: &Validation::Any,
@@ -138,19 +138,17 @@ impl ReleaseManifestJsonFieldTable {
             "daemons" => {
                 const VALIDATION: Validation = Validation::Entries {
                     min: 0,
-                    max: 4294967295,
+                    max: 4_294_967_295,
                     key: &Validation::Length {
                         min: 0,
-                        max: 4294967295,
+                        max: 4_294_967_295,
                         pattern: None,
                     },
                     value: &Validation::Any,
                 };
                 reader.read_field(&mut self.daemons, &VALIDATION)?;
             }
-            _ => {
-                return Ok(false);
-            }
+            _ => return Ok(false),
         }
         Ok(true)
     }
@@ -357,9 +355,7 @@ impl ReleaseAssetJsonFieldTable {
             "size" => {
                 reader.read_field(&mut self.size, &Validation::Any)?;
             }
-            _ => {
-                return Ok(false);
-            }
+            _ => return Ok(false),
         }
         Ok(true)
     }

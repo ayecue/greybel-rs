@@ -35,15 +35,15 @@ impl Metadata for Documents {
 
 impl Protocol for Documents {
     const CHANNEL: &'static str = "greybel-documents";
-    const CHANNEL_ID: u32 = 1898193894;
+    const CHANNEL_ID: u32 = 1_898_193_894;
     const VERSION: Version = Version { major: 1, minor: 1 };
     const VERSIONS: &'static [VersionInfo] = &[
         VersionInfo {
-            fingerprint: 1080597822,
+            fingerprint: 1_080_597_822,
             status: VersionStatus::Current,
         },
         VersionInfo {
-            fingerprint: 1015425479,
+            fingerprint: 1_015_425_479,
             status: VersionStatus::Current,
         },
     ];
@@ -94,13 +94,13 @@ pub struct ReadFile<'a> {
     pub uri: Cow<'a, str>,
 }
 
-impl<'a> Validatable for ReadFile<'a> {
+impl Validatable for ReadFile<'_> {
     fn validate(&self, _: &Validation) -> Result<(), ValidationError> {
         Ok(())
     }
 }
 
-impl<'a> Metadata for ReadFile<'a> {
+impl Metadata for ReadFile<'_> {
     const TAGS: &'static [Tag] = &[];
     const FIELDS: &'static [FieldMetadata] = &[
         FieldMetadata {
@@ -110,7 +110,7 @@ impl<'a> Metadata for ReadFile<'a> {
     ];
 }
 
-impl<'a> FieldAccess for ReadFile<'a> {
+impl FieldAccess for ReadFile<'_> {
     fn fields(&self) -> &'static [FieldMetadata] {
         Self::FIELDS
     }
@@ -122,13 +122,13 @@ impl<'a> FieldAccess for ReadFile<'a> {
     }
 }
 
-impl<'a> AsValueRef for ReadFile<'a> {
+impl AsValueRef for ReadFile<'_> {
     fn as_value_ref(&self) -> ValueRef<'_> {
         ValueRef::Struct(self)
     }
 }
 
-impl<'a> Encode<Binary> for ReadFile<'a> {
+impl Encode<Binary> for ReadFile<'_> {
     fn encode(&self, writer: &mut BinaryWriter) -> Result<(), typecast_binary::Error> {
         Encode::<Binary>::encode(&self.uri, writer)?;
         Ok(())
@@ -137,12 +137,12 @@ impl<'a> Encode<Binary> for ReadFile<'a> {
 
 impl<'a> Decode<Binary> for ReadFile<'a> {
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let uri: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
-        Ok(Self { uri })
+        let field_uri: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
+        Ok(Self { uri: field_uri })
     }
 }
 
-impl<'a> ValidatedDecode<Binary> for ReadFile<'a> {
+impl ValidatedDecode<Binary> for ReadFile<'_> {
     fn decode_with_validation(
         reader: &mut BinaryReader<'_>,
         _: &Validation,
@@ -155,7 +155,7 @@ impl Message for ReadFile<'_> {
     const ID: u32 = 0;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
-        limit: 16777216,
+        limit: 16_777_216,
         message_item_size: None,
         response_item_size: None,
         message_items: Validation::Any,
@@ -179,13 +179,13 @@ pub struct FindFiles<'a> {
     pub folder: Option<Cow<'a, str>>,
 }
 
-impl<'a> Validatable for FindFiles<'a> {
+impl Validatable for FindFiles<'_> {
     fn validate(&self, _: &Validation) -> Result<(), ValidationError> {
         Ok(())
     }
 }
 
-impl<'a> Metadata for FindFiles<'a> {
+impl Metadata for FindFiles<'_> {
     const TAGS: &'static [Tag] = &[];
     const FIELDS: &'static [FieldMetadata] = &[
         FieldMetadata {
@@ -203,7 +203,7 @@ impl<'a> Metadata for FindFiles<'a> {
     ];
 }
 
-impl<'a> FieldAccess for FindFiles<'a> {
+impl FieldAccess for FindFiles<'_> {
     fn fields(&self) -> &'static [FieldMetadata] {
         Self::FIELDS
     }
@@ -217,13 +217,13 @@ impl<'a> FieldAccess for FindFiles<'a> {
     }
 }
 
-impl<'a> AsValueRef for FindFiles<'a> {
+impl AsValueRef for FindFiles<'_> {
     fn as_value_ref(&self) -> ValueRef<'_> {
         ValueRef::Struct(self)
     }
 }
 
-impl<'a> Encode<Binary> for FindFiles<'a> {
+impl Encode<Binary> for FindFiles<'_> {
     fn encode(&self, writer: &mut BinaryWriter) -> Result<(), typecast_binary::Error> {
         let mut flags = [0; 1];
         if self.exclude.is_some() {
@@ -249,15 +249,19 @@ impl<'a> Encode<Binary> for FindFiles<'a> {
 }
 
 impl<'a> Decode<Binary> for FindFiles<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(1)?];
-        let include: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
-        let exclude: Option<Cow<'a, str>> = if flags[0] & 1 != 0 {
+        let field_include: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
+        let field_exclude: Option<Cow<'a, str>> = if flags[0] & 1 != 0 {
             Some(Decode::<Binary>::decode(reader)?)
         } else {
             None
         };
-        let folder: Option<Cow<'a, str>> = if reader.minor() >= 1 {
+        let field_folder: Option<Cow<'a, str>> = if reader.minor() >= 1 {
             let flags = [reader.read_flags(1)?];
             if flags[0] & 1 != 0 {
                 Some(Decode::<Binary>::decode(reader)?)
@@ -267,11 +271,15 @@ impl<'a> Decode<Binary> for FindFiles<'a> {
         } else {
             None
         };
-        Ok(Self { include, exclude, folder })
+        Ok(Self {
+            include: field_include,
+            exclude: field_exclude,
+            folder: field_folder,
+        })
     }
 }
 
-impl<'a> ValidatedDecode<Binary> for FindFiles<'a> {
+impl ValidatedDecode<Binary> for FindFiles<'_> {
     fn decode_with_validation(
         reader: &mut BinaryReader<'_>,
         _: &Validation,
@@ -284,7 +292,7 @@ impl Message for FindFiles<'_> {
     const ID: u32 = 1;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
-        limit: 16777216,
+        limit: 16_777_216,
         message_item_size: None,
         response_item_size: None,
         message_items: Validation::Any,
@@ -306,13 +314,13 @@ pub struct ReadBinaryFile<'a> {
     pub uri: Cow<'a, str>,
 }
 
-impl<'a> Validatable for ReadBinaryFile<'a> {
+impl Validatable for ReadBinaryFile<'_> {
     fn validate(&self, _: &Validation) -> Result<(), ValidationError> {
         Ok(())
     }
 }
 
-impl<'a> Metadata for ReadBinaryFile<'a> {
+impl Metadata for ReadBinaryFile<'_> {
     const TAGS: &'static [Tag] = &[];
     const FIELDS: &'static [FieldMetadata] = &[
         FieldMetadata {
@@ -322,7 +330,7 @@ impl<'a> Metadata for ReadBinaryFile<'a> {
     ];
 }
 
-impl<'a> FieldAccess for ReadBinaryFile<'a> {
+impl FieldAccess for ReadBinaryFile<'_> {
     fn fields(&self) -> &'static [FieldMetadata] {
         Self::FIELDS
     }
@@ -334,13 +342,13 @@ impl<'a> FieldAccess for ReadBinaryFile<'a> {
     }
 }
 
-impl<'a> AsValueRef for ReadBinaryFile<'a> {
+impl AsValueRef for ReadBinaryFile<'_> {
     fn as_value_ref(&self) -> ValueRef<'_> {
         ValueRef::Struct(self)
     }
 }
 
-impl<'a> Encode<Binary> for ReadBinaryFile<'a> {
+impl Encode<Binary> for ReadBinaryFile<'_> {
     fn encode(&self, writer: &mut BinaryWriter) -> Result<(), typecast_binary::Error> {
         Encode::<Binary>::encode(&self.uri, writer)?;
         Ok(())
@@ -349,12 +357,12 @@ impl<'a> Encode<Binary> for ReadBinaryFile<'a> {
 
 impl<'a> Decode<Binary> for ReadBinaryFile<'a> {
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let uri: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
-        Ok(Self { uri })
+        let field_uri: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
+        Ok(Self { uri: field_uri })
     }
 }
 
-impl<'a> ValidatedDecode<Binary> for ReadBinaryFile<'a> {
+impl ValidatedDecode<Binary> for ReadBinaryFile<'_> {
     fn decode_with_validation(
         reader: &mut BinaryReader<'_>,
         _: &Validation,
@@ -367,7 +375,7 @@ impl Message for ReadBinaryFile<'_> {
     const ID: u32 = 2;
     const SINCE: u16 = 1;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
-        limit: 16777216,
+        limit: 16_777_216,
         message_item_size: None,
         response_item_size: None,
         message_items: Validation::Any,
@@ -383,7 +391,15 @@ impl Message for ReadBinaryFile<'_> {
     type Exchange = ValueResponse<Option<Bytes>, Infallible>;
 }
 
+#[allow(
+    clippy::trivially_copy_pass_by_ref,
+    reason = "every message is sent by reference, whatever its size"
+)]
 pub trait ServerChannel {
+    /// # Errors
+    ///
+    /// Fails when the channel doesn't take the message: it is closed or at a limit, or the message
+    /// doesn't encode.
     fn send_read_file(
         &self,
         message: &ReadFile<'_>,
@@ -391,6 +407,10 @@ pub trait ServerChannel {
         <<ReadFile<'static> as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     >;
+    /// # Errors
+    ///
+    /// Fails when the channel doesn't take the message: it is closed or at a limit, or the message
+    /// doesn't encode.
     fn send_find_files(
         &self,
         message: &FindFiles<'_>,
@@ -398,6 +418,10 @@ pub trait ServerChannel {
         <<FindFiles<'static> as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     >;
+    /// # Errors
+    ///
+    /// Fails when the channel doesn't take the message: it is closed or at a limit, or the message
+    /// doesn't encode.
     fn send_read_binary_file(
         &self,
         message: &ReadBinaryFile<'_>,

@@ -73,16 +73,23 @@ impl Encode<Termbase> for AssetHash {
 }
 
 impl Decode<Termbase> for AssetHash {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(
         reader: &mut TermbaseReader<'_>,
     ) -> Result<Self, typecast_termbase::Error> {
         reader.enter_field("path");
-        let path: String = Decode::<Termbase>::decode(reader)?;
+        let field_path: String = Decode::<Termbase>::decode(reader)?;
         reader.exit();
         reader.enter_field("md5");
-        let md5: String = Decode::<Termbase>::decode(reader)?;
+        let field_md5: String = Decode::<Termbase>::decode(reader)?;
         reader.exit();
-        Ok(Self { path, md5 })
+        Ok(Self {
+            path: field_path,
+            md5: field_md5,
+        })
     }
 }
 
@@ -106,9 +113,7 @@ impl AssetHashJsonFieldTable {
             "md5" => {
                 reader.read_field(&mut self.md5, &Validation::Any)?;
             }
-            _ => {
-                return Ok(false);
-            }
+            _ => return Ok(false),
         }
         Ok(true)
     }
@@ -259,9 +264,14 @@ impl Metadata for Command {
 }
 
 impl AsValueRef for Command {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
+    #[allow(clippy::too_many_lines, reason = "one part per item of the schema")]
     fn as_value_ref(&self) -> ValueRef<'_> {
         match self {
-            Self::Check { folder, files } => {
+            Self::Check { folder: field_folder, files: field_files } => {
                 ValueRef::Variant {
                     name: "Check",
                     tags: &[],
@@ -276,11 +286,16 @@ impl AsValueRef for Command {
                         },
                     ],
                     values: vec![
-                        AsValueRef::as_value_ref(folder), AsValueRef::as_value_ref(files)
+                        AsValueRef::as_value_ref(field_folder),
+                        AsValueRef::as_value_ref(field_files)
                     ],
                 }
             }
-            Self::Write { path, content, is_temporary } => {
+            Self::Write {
+                path: field_path,
+                content: field_content,
+                is_temporary: field_is_temporary,
+            } => {
                 ValueRef::Variant {
                     name: "Write",
                     tags: &[],
@@ -299,13 +314,17 @@ impl AsValueRef for Command {
                         },
                     ],
                     values: vec![
-                        AsValueRef::as_value_ref(path),
-                        AsValueRef::as_value_ref(content),
-                        AsValueRef::as_value_ref(is_temporary)
+                        AsValueRef::as_value_ref(field_path),
+                        AsValueRef::as_value_ref(field_content),
+                        AsValueRef::as_value_ref(field_is_temporary)
                     ],
                 }
             }
-            Self::Compile { entry, destination, allow_import } => {
+            Self::Compile {
+                entry: field_entry,
+                destination: field_destination,
+                allow_import: field_allow_import,
+            } => {
                 ValueRef::Variant {
                     name: "Compile",
                     tags: &[],
@@ -324,9 +343,9 @@ impl AsValueRef for Command {
                         },
                     ],
                     values: vec![
-                        AsValueRef::as_value_ref(entry),
-                        AsValueRef::as_value_ref(destination),
-                        AsValueRef::as_value_ref(allow_import)
+                        AsValueRef::as_value_ref(field_entry),
+                        AsValueRef::as_value_ref(field_destination),
+                        AsValueRef::as_value_ref(field_allow_import)
                     ],
                 }
             }
@@ -338,7 +357,7 @@ impl AsValueRef for Command {
                     values: Vec::new(),
                 }
             }
-            Self::Finish { folder } => {
+            Self::Finish { folder: field_folder } => {
                 ValueRef::Variant {
                     name: "Finish",
                     tags: &[],
@@ -348,10 +367,13 @@ impl AsValueRef for Command {
                             tags: &[],
                         },
                     ],
-                    values: vec![AsValueRef::as_value_ref(folder)],
+                    values: vec![AsValueRef::as_value_ref(field_folder)],
                 }
             }
-            Self::Plan { write_count, compile_count } => {
+            Self::Plan {
+                write_count: field_write_count,
+                compile_count: field_compile_count,
+            } => {
                 ValueRef::Variant {
                     name: "Plan",
                     tags: &[],
@@ -366,8 +388,8 @@ impl AsValueRef for Command {
                         },
                     ],
                     values: vec![
-                        AsValueRef::as_value_ref(write_count),
-                        AsValueRef::as_value_ref(compile_count)
+                        AsValueRef::as_value_ref(field_write_count),
+                        AsValueRef::as_value_ref(field_compile_count)
                     ],
                 }
             }
@@ -376,39 +398,54 @@ impl AsValueRef for Command {
 }
 
 impl Encode<Termbase> for Command {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn encode(
         &self,
         writer: &mut TermbaseWriter,
     ) -> Result<(), typecast_termbase::Error> {
         match self {
-            Self::Check { folder, files } => {
+            Self::Check { folder: field_folder, files: field_files } => {
                 writer.write_integer(0);
-                Encode::<Termbase>::encode(folder, writer)?;
-                Encode::<Termbase>::encode(files, writer)?;
+                Encode::<Termbase>::encode(field_folder, writer)?;
+                Encode::<Termbase>::encode(field_files, writer)?;
             }
-            Self::Write { path, content, is_temporary } => {
+            Self::Write {
+                path: field_path,
+                content: field_content,
+                is_temporary: field_is_temporary,
+            } => {
                 writer.write_integer(1);
-                Encode::<Termbase>::encode(path, writer)?;
-                Encode::<Termbase>::encode(content, writer)?;
-                Encode::<Termbase>::encode(is_temporary, writer)?;
+                Encode::<Termbase>::encode(field_path, writer)?;
+                Encode::<Termbase>::encode(field_content, writer)?;
+                Encode::<Termbase>::encode(field_is_temporary, writer)?;
             }
-            Self::Compile { entry, destination, allow_import } => {
+            Self::Compile {
+                entry: field_entry,
+                destination: field_destination,
+                allow_import: field_allow_import,
+            } => {
                 writer.write_integer(2);
-                Encode::<Termbase>::encode(entry, writer)?;
-                Encode::<Termbase>::encode(destination, writer)?;
-                Encode::<Termbase>::encode(allow_import, writer)?;
+                Encode::<Termbase>::encode(field_entry, writer)?;
+                Encode::<Termbase>::encode(field_destination, writer)?;
+                Encode::<Termbase>::encode(field_allow_import, writer)?;
             }
             Self::Cleanup => {
                 writer.write_integer(3);
             }
-            Self::Finish { folder } => {
+            Self::Finish { folder: field_folder } => {
                 writer.write_integer(4);
-                Encode::<Termbase>::encode(folder, writer)?;
+                Encode::<Termbase>::encode(field_folder, writer)?;
             }
-            Self::Plan { write_count, compile_count } => {
+            Self::Plan {
+                write_count: field_write_count,
+                compile_count: field_compile_count,
+            } => {
                 writer.write_integer(5);
-                Encode::<Termbase>::encode(write_count, writer)?;
-                Encode::<Termbase>::encode(compile_count, writer)?;
+                Encode::<Termbase>::encode(field_write_count, writer)?;
+                Encode::<Termbase>::encode(field_compile_count, writer)?;
             }
         }
         Ok(())
@@ -416,6 +453,10 @@ impl Encode<Termbase> for Command {
 }
 
 impl Decode<Termbase> for Command {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(
         reader: &mut TermbaseReader<'_>,
     ) -> Result<Self, typecast_termbase::Error> {
@@ -425,62 +466,77 @@ impl Decode<Termbase> for Command {
                 match index {
                     0 => {
                         reader.enter_field("folder");
-                        let folder: String = Decode::<Termbase>::decode(reader)?;
+                        let field_folder: String = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("files");
-                        let files: Vec<AssetHash> = Decode::<Termbase>::decode(reader)?;
+                        let field_files: Vec<AssetHash> = Decode::<
+                            Termbase,
+                        >::decode(reader)?;
                         reader.exit();
-                        Self::Check { folder, files }
+                        Self::Check {
+                            folder: field_folder,
+                            files: field_files,
+                        }
                     }
                     1 => {
                         reader.enter_field("path");
-                        let path: String = Decode::<Termbase>::decode(reader)?;
+                        let field_path: String = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("content");
-                        let content: String = Decode::<Termbase>::decode(reader)?;
+                        let field_content: String = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("is_temporary");
-                        let is_temporary: bool = Decode::<Termbase>::decode(reader)?;
+                        let field_is_temporary: bool = Decode::<
+                            Termbase,
+                        >::decode(reader)?;
                         reader.exit();
                         Self::Write {
-                            path,
-                            content,
-                            is_temporary,
+                            path: field_path,
+                            content: field_content,
+                            is_temporary: field_is_temporary,
                         }
                     }
                     2 => {
                         reader.enter_field("entry");
-                        let entry: String = Decode::<Termbase>::decode(reader)?;
+                        let field_entry: String = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("destination");
-                        let destination: String = Decode::<Termbase>::decode(reader)?;
+                        let field_destination: String = Decode::<
+                            Termbase,
+                        >::decode(reader)?;
                         reader.exit();
                         reader.enter_field("allow_import");
-                        let allow_import: bool = Decode::<Termbase>::decode(reader)?;
+                        let field_allow_import: bool = Decode::<
+                            Termbase,
+                        >::decode(reader)?;
                         reader.exit();
                         Self::Compile {
-                            entry,
-                            destination,
-                            allow_import,
+                            entry: field_entry,
+                            destination: field_destination,
+                            allow_import: field_allow_import,
                         }
                     }
                     3 => Self::Cleanup,
                     4 => {
                         reader.enter_field("folder");
-                        let folder: String = Decode::<Termbase>::decode(reader)?;
+                        let field_folder: String = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
-                        Self::Finish { folder }
+                        Self::Finish {
+                            folder: field_folder,
+                        }
                     }
                     5 => {
                         reader.enter_field("write_count");
-                        let write_count: u32 = Decode::<Termbase>::decode(reader)?;
+                        let field_write_count: u32 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("compile_count");
-                        let compile_count: u32 = Decode::<Termbase>::decode(reader)?;
+                        let field_compile_count: u32 = Decode::<
+                            Termbase,
+                        >::decode(reader)?;
                         reader.exit();
                         Self::Plan {
-                            write_count,
-                            compile_count,
+                            write_count: field_write_count,
+                            compile_count: field_compile_count,
                         }
                     }
                     index => {
@@ -499,38 +555,50 @@ impl Decode<Termbase> for Command {
 }
 
 impl Encode<Json> for Command {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn encode(&self, writer: &mut JsonWriter) -> Result<(), typecast_json::Error> {
         writer.begin_object();
         match self {
-            Self::Check { folder, files } => {
+            Self::Check { folder: field_folder, files: field_files } => {
                 writer.write_key("Check");
                 writer.begin_object();
                 writer.write_key("folder");
-                Encode::<Json>::encode(folder, writer)?;
+                Encode::<Json>::encode(field_folder, writer)?;
                 writer.write_key("files");
-                Encode::<Json>::encode(files, writer)?;
+                Encode::<Json>::encode(field_files, writer)?;
                 writer.end_object();
             }
-            Self::Write { path, content, is_temporary } => {
+            Self::Write {
+                path: field_path,
+                content: field_content,
+                is_temporary: field_is_temporary,
+            } => {
                 writer.write_key("Write");
                 writer.begin_object();
                 writer.write_key("path");
-                Encode::<Json>::encode(path, writer)?;
+                Encode::<Json>::encode(field_path, writer)?;
                 writer.write_key("content");
-                Encode::<Json>::encode(content, writer)?;
+                Encode::<Json>::encode(field_content, writer)?;
                 writer.write_key("isTemporary");
-                Encode::<Json>::encode(is_temporary, writer)?;
+                Encode::<Json>::encode(field_is_temporary, writer)?;
                 writer.end_object();
             }
-            Self::Compile { entry, destination, allow_import } => {
+            Self::Compile {
+                entry: field_entry,
+                destination: field_destination,
+                allow_import: field_allow_import,
+            } => {
                 writer.write_key("Compile");
                 writer.begin_object();
                 writer.write_key("entry");
-                Encode::<Json>::encode(entry, writer)?;
+                Encode::<Json>::encode(field_entry, writer)?;
                 writer.write_key("destination");
-                Encode::<Json>::encode(destination, writer)?;
+                Encode::<Json>::encode(field_destination, writer)?;
                 writer.write_key("allowImport");
-                Encode::<Json>::encode(allow_import, writer)?;
+                Encode::<Json>::encode(field_allow_import, writer)?;
                 writer.end_object();
             }
             Self::Cleanup => {
@@ -538,20 +606,23 @@ impl Encode<Json> for Command {
                 writer.begin_object();
                 writer.end_object();
             }
-            Self::Finish { folder } => {
+            Self::Finish { folder: field_folder } => {
                 writer.write_key("Finish");
                 writer.begin_object();
                 writer.write_key("folder");
-                Encode::<Json>::encode(folder, writer)?;
+                Encode::<Json>::encode(field_folder, writer)?;
                 writer.end_object();
             }
-            Self::Plan { write_count, compile_count } => {
+            Self::Plan {
+                write_count: field_write_count,
+                compile_count: field_compile_count,
+            } => {
                 writer.write_key("Plan");
                 writer.begin_object();
                 writer.write_key("writeCount");
-                Encode::<Json>::encode(write_count, writer)?;
+                Encode::<Json>::encode(field_write_count, writer)?;
                 writer.write_key("compileCount");
-                Encode::<Json>::encode(compile_count, writer)?;
+                Encode::<Json>::encode(field_compile_count, writer)?;
                 writer.end_object();
             }
         }
@@ -580,9 +651,7 @@ impl CommandCheckJsonFieldTable {
             "files" => {
                 reader.read_field(&mut self.files, &Validation::Any)?;
             }
-            _ => {
-                return Ok(false);
-            }
+            _ => return Ok(false),
         }
         Ok(true)
     }
@@ -612,9 +681,7 @@ impl CommandWriteJsonFieldTable {
             "isTemporary" => {
                 reader.read_field(&mut self.is_temporary, &Validation::Any)?;
             }
-            _ => {
-                return Ok(false);
-            }
+            _ => return Ok(false),
         }
         Ok(true)
     }
@@ -644,9 +711,7 @@ impl CommandCompileJsonFieldTable {
             "allowImport" => {
                 reader.read_field(&mut self.allow_import, &Validation::Any)?;
             }
-            _ => {
-                return Ok(false);
-            }
+            _ => return Ok(false),
         }
         Ok(true)
     }
@@ -664,15 +729,12 @@ impl CommandFinishJsonFieldTable {
         key: &str,
         reader: &mut JsonReader<'_>,
     ) -> Result<bool, typecast_json::Error> {
-        match key {
-            "folder" => {
-                reader.read_field(&mut self.folder, &Validation::Any)?;
-            }
-            _ => {
-                return Ok(false);
-            }
+        if key == "folder" {
+            reader.read_field(&mut self.folder, &Validation::Any)?;
+            Ok(true)
+        } else {
+            Ok(false)
         }
-        Ok(true)
     }
 }
 
@@ -696,15 +758,14 @@ impl CommandPlanJsonFieldTable {
             "compileCount" => {
                 reader.read_field(&mut self.compile_count, &Validation::Any)?;
             }
-            _ => {
-                return Ok(false);
-            }
+            _ => return Ok(false),
         }
         Ok(true)
     }
 }
 
 impl Decode<Json> for Command {
+    #[allow(clippy::too_many_lines, reason = "one part per item of the schema")]
     fn decode(reader: &mut JsonReader<'_>) -> Result<Self, typecast_json::Error> {
         let object = reader.begin_value()?;
         let mut value = None;
@@ -1035,9 +1096,13 @@ impl Metadata for Response {
 }
 
 impl AsValueRef for Response {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn as_value_ref(&self) -> ValueRef<'_> {
         match self {
-            Self::Check { changes, deletions } => {
+            Self::Check { changes: field_changes, deletions: field_deletions } => {
                 ValueRef::Variant {
                     name: "Check",
                     tags: &[],
@@ -1052,8 +1117,8 @@ impl AsValueRef for Response {
                         },
                     ],
                     values: vec![
-                        AsValueRef::as_value_ref(changes),
-                        AsValueRef::as_value_ref(deletions)
+                        AsValueRef::as_value_ref(field_changes),
+                        AsValueRef::as_value_ref(field_deletions)
                     ],
                 }
             }
@@ -1065,7 +1130,7 @@ impl AsValueRef for Response {
                     values: Vec::new(),
                 }
             }
-            Self::Compile { path } => {
+            Self::Compile { path: field_path } => {
                 ValueRef::Variant {
                     name: "Compile",
                     tags: &[],
@@ -1075,7 +1140,7 @@ impl AsValueRef for Response {
                             tags: &[],
                         },
                     ],
-                    values: vec![AsValueRef::as_value_ref(path)],
+                    values: vec![AsValueRef::as_value_ref(field_path)],
                 }
             }
             Self::Cleanup => {
@@ -1094,7 +1159,7 @@ impl AsValueRef for Response {
                     values: Vec::new(),
                 }
             }
-            Self::Failure { message } => {
+            Self::Failure { message: field_message } => {
                 ValueRef::Variant {
                     name: "Failure",
                     tags: &[],
@@ -1104,7 +1169,7 @@ impl AsValueRef for Response {
                             tags: &[],
                         },
                     ],
-                    values: vec![AsValueRef::as_value_ref(message)],
+                    values: vec![AsValueRef::as_value_ref(field_message)],
                 }
             }
             Self::Skip => {
@@ -1128,22 +1193,26 @@ impl AsValueRef for Response {
 }
 
 impl Encode<Termbase> for Response {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn encode(
         &self,
         writer: &mut TermbaseWriter,
     ) -> Result<(), typecast_termbase::Error> {
         match self {
-            Self::Check { changes, deletions } => {
+            Self::Check { changes: field_changes, deletions: field_deletions } => {
                 writer.write_integer(0);
-                Encode::<Termbase>::encode(changes, writer)?;
-                Encode::<Termbase>::encode(deletions, writer)?;
+                Encode::<Termbase>::encode(field_changes, writer)?;
+                Encode::<Termbase>::encode(field_deletions, writer)?;
             }
             Self::Write => {
                 writer.write_integer(1);
             }
-            Self::Compile { path } => {
+            Self::Compile { path: field_path } => {
                 writer.write_integer(2);
-                Encode::<Termbase>::encode(path, writer)?;
+                Encode::<Termbase>::encode(field_path, writer)?;
             }
             Self::Cleanup => {
                 writer.write_integer(3);
@@ -1151,9 +1220,9 @@ impl Encode<Termbase> for Response {
             Self::Finish => {
                 writer.write_integer(4);
             }
-            Self::Failure { message } => {
+            Self::Failure { message: field_message } => {
                 writer.write_integer(5);
-                Encode::<Termbase>::encode(message, writer)?;
+                Encode::<Termbase>::encode(field_message, writer)?;
             }
             Self::Skip => {
                 writer.write_integer(6);
@@ -1167,6 +1236,10 @@ impl Encode<Termbase> for Response {
 }
 
 impl Decode<Termbase> for Response {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(
         reader: &mut TermbaseReader<'_>,
     ) -> Result<Self, typecast_termbase::Error> {
@@ -1176,27 +1249,36 @@ impl Decode<Termbase> for Response {
                 match index {
                     0 => {
                         reader.enter_field("changes");
-                        let changes: Vec<u32> = Decode::<Termbase>::decode(reader)?;
+                        let field_changes: Vec<u32> = Decode::<
+                            Termbase,
+                        >::decode(reader)?;
                         reader.exit();
                         reader.enter_field("deletions");
-                        let deletions: Vec<String> = Decode::<Termbase>::decode(reader)?;
+                        let field_deletions: Vec<String> = Decode::<
+                            Termbase,
+                        >::decode(reader)?;
                         reader.exit();
-                        Self::Check { changes, deletions }
+                        Self::Check {
+                            changes: field_changes,
+                            deletions: field_deletions,
+                        }
                     }
                     1 => Self::Write,
                     2 => {
                         reader.enter_field("path");
-                        let path: String = Decode::<Termbase>::decode(reader)?;
+                        let field_path: String = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
-                        Self::Compile { path }
+                        Self::Compile { path: field_path }
                     }
                     3 => Self::Cleanup,
                     4 => Self::Finish,
                     5 => {
                         reader.enter_field("message");
-                        let message: String = Decode::<Termbase>::decode(reader)?;
+                        let field_message: String = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
-                        Self::Failure { message }
+                        Self::Failure {
+                            message: field_message,
+                        }
                     }
                     6 => Self::Skip,
                     7 => Self::Plan,
@@ -1216,16 +1298,20 @@ impl Decode<Termbase> for Response {
 }
 
 impl Encode<Json> for Response {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn encode(&self, writer: &mut JsonWriter) -> Result<(), typecast_json::Error> {
         writer.begin_object();
         match self {
-            Self::Check { changes, deletions } => {
+            Self::Check { changes: field_changes, deletions: field_deletions } => {
                 writer.write_key("Check");
                 writer.begin_object();
                 writer.write_key("changes");
-                Encode::<Json>::encode(changes, writer)?;
+                Encode::<Json>::encode(field_changes, writer)?;
                 writer.write_key("deletions");
-                Encode::<Json>::encode(deletions, writer)?;
+                Encode::<Json>::encode(field_deletions, writer)?;
                 writer.end_object();
             }
             Self::Write => {
@@ -1233,11 +1319,11 @@ impl Encode<Json> for Response {
                 writer.begin_object();
                 writer.end_object();
             }
-            Self::Compile { path } => {
+            Self::Compile { path: field_path } => {
                 writer.write_key("Compile");
                 writer.begin_object();
                 writer.write_key("path");
-                Encode::<Json>::encode(path, writer)?;
+                Encode::<Json>::encode(field_path, writer)?;
                 writer.end_object();
             }
             Self::Cleanup => {
@@ -1250,11 +1336,11 @@ impl Encode<Json> for Response {
                 writer.begin_object();
                 writer.end_object();
             }
-            Self::Failure { message } => {
+            Self::Failure { message: field_message } => {
                 writer.write_key("Failure");
                 writer.begin_object();
                 writer.write_key("message");
-                Encode::<Json>::encode(message, writer)?;
+                Encode::<Json>::encode(field_message, writer)?;
                 writer.end_object();
             }
             Self::Skip => {
@@ -1293,9 +1379,7 @@ impl ResponseCheckJsonFieldTable {
             "deletions" => {
                 reader.read_field(&mut self.deletions, &Validation::Any)?;
             }
-            _ => {
-                return Ok(false);
-            }
+            _ => return Ok(false),
         }
         Ok(true)
     }
@@ -1313,15 +1397,12 @@ impl ResponseCompileJsonFieldTable {
         key: &str,
         reader: &mut JsonReader<'_>,
     ) -> Result<bool, typecast_json::Error> {
-        match key {
-            "path" => {
-                reader.read_field(&mut self.path, &Validation::Any)?;
-            }
-            _ => {
-                return Ok(false);
-            }
+        if key == "path" {
+            reader.read_field(&mut self.path, &Validation::Any)?;
+            Ok(true)
+        } else {
+            Ok(false)
         }
-        Ok(true)
     }
 }
 
@@ -1337,19 +1418,17 @@ impl ResponseFailureJsonFieldTable {
         key: &str,
         reader: &mut JsonReader<'_>,
     ) -> Result<bool, typecast_json::Error> {
-        match key {
-            "message" => {
-                reader.read_field(&mut self.message, &Validation::Any)?;
-            }
-            _ => {
-                return Ok(false);
-            }
+        if key == "message" {
+            reader.read_field(&mut self.message, &Validation::Any)?;
+            Ok(true)
+        } else {
+            Ok(false)
         }
-        Ok(true)
     }
 }
 
 impl Decode<Json> for Response {
+    #[allow(clippy::too_many_lines, reason = "one part per item of the schema")]
     fn decode(reader: &mut JsonReader<'_>) -> Result<Self, typecast_json::Error> {
         let object = reader.begin_value()?;
         let mut value = None;
@@ -1642,9 +1721,17 @@ impl Metadata for Progress {
 }
 
 impl AsValueRef for Progress {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
+    #[allow(clippy::too_many_lines, reason = "one part per item of the schema")]
     fn as_value_ref(&self) -> ValueRef<'_> {
         match self {
-            Self::Check { match_count, change_count } => {
+            Self::Check {
+                match_count: field_match_count,
+                change_count: field_change_count,
+            } => {
                 ValueRef::Variant {
                     name: "Check",
                     tags: &[],
@@ -1659,12 +1746,12 @@ impl AsValueRef for Progress {
                         },
                     ],
                     values: vec![
-                        AsValueRef::as_value_ref(match_count),
-                        AsValueRef::as_value_ref(change_count)
+                        AsValueRef::as_value_ref(field_match_count),
+                        AsValueRef::as_value_ref(field_change_count)
                     ],
                 }
             }
-            Self::Deletion { path } => {
+            Self::Deletion { path: field_path } => {
                 ValueRef::Variant {
                     name: "Deletion",
                     tags: &[],
@@ -1674,10 +1761,10 @@ impl AsValueRef for Progress {
                             tags: &[],
                         },
                     ],
-                    values: vec![AsValueRef::as_value_ref(path)],
+                    values: vec![AsValueRef::as_value_ref(field_path)],
                 }
             }
-            Self::Write { path, character_count } => {
+            Self::Write { path: field_path, character_count: field_character_count } => {
                 ValueRef::Variant {
                     name: "Write",
                     tags: &[],
@@ -1692,12 +1779,12 @@ impl AsValueRef for Progress {
                         },
                     ],
                     values: vec![
-                        AsValueRef::as_value_ref(path),
-                        AsValueRef::as_value_ref(character_count)
+                        AsValueRef::as_value_ref(field_path),
+                        AsValueRef::as_value_ref(field_character_count)
                     ],
                 }
             }
-            Self::CompilationStart { entry } => {
+            Self::CompilationStart { entry: field_entry } => {
                 ValueRef::Variant {
                     name: "CompilationStart",
                     tags: &[],
@@ -1707,10 +1794,10 @@ impl AsValueRef for Progress {
                             tags: &[],
                         },
                     ],
-                    values: vec![AsValueRef::as_value_ref(entry)],
+                    values: vec![AsValueRef::as_value_ref(field_entry)],
                 }
             }
-            Self::CompilationEnd { binary } => {
+            Self::CompilationEnd { binary: field_binary } => {
                 ValueRef::Variant {
                     name: "CompilationEnd",
                     tags: &[],
@@ -1720,10 +1807,10 @@ impl AsValueRef for Progress {
                             tags: &[],
                         },
                     ],
-                    values: vec![AsValueRef::as_value_ref(binary)],
+                    values: vec![AsValueRef::as_value_ref(field_binary)],
                 }
             }
-            Self::Failure { command, reason } => {
+            Self::Failure { command: field_command, reason: field_reason } => {
                 ValueRef::Variant {
                     name: "Failure",
                     tags: &[],
@@ -1738,16 +1825,16 @@ impl AsValueRef for Progress {
                         },
                     ],
                     values: vec![
-                        AsValueRef::as_value_ref(command),
-                        AsValueRef::as_value_ref(reason)
+                        AsValueRef::as_value_ref(field_command),
+                        AsValueRef::as_value_ref(field_reason)
                     ],
                 }
             }
             Self::Completion {
-                write_count,
-                match_count,
-                delete_count,
-                compile_count,
+                write_count: field_write_count,
+                match_count: field_match_count,
+                delete_count: field_delete_count,
+                compile_count: field_compile_count,
             } => {
                 ValueRef::Variant {
                     name: "Completion",
@@ -1771,14 +1858,17 @@ impl AsValueRef for Progress {
                         },
                     ],
                     values: vec![
-                        AsValueRef::as_value_ref(write_count),
-                        AsValueRef::as_value_ref(match_count),
-                        AsValueRef::as_value_ref(delete_count),
-                        AsValueRef::as_value_ref(compile_count)
+                        AsValueRef::as_value_ref(field_write_count),
+                        AsValueRef::as_value_ref(field_match_count),
+                        AsValueRef::as_value_ref(field_delete_count),
+                        AsValueRef::as_value_ref(field_compile_count)
                     ],
                 }
             }
-            Self::Plan { write_count, compile_count } => {
+            Self::Plan {
+                write_count: field_write_count,
+                compile_count: field_compile_count,
+            } => {
                 ValueRef::Variant {
                     name: "Plan",
                     tags: &[],
@@ -1793,12 +1883,15 @@ impl AsValueRef for Progress {
                         },
                     ],
                     values: vec![
-                        AsValueRef::as_value_ref(write_count),
-                        AsValueRef::as_value_ref(compile_count)
+                        AsValueRef::as_value_ref(field_write_count),
+                        AsValueRef::as_value_ref(field_compile_count)
                     ],
                 }
             }
-            Self::Comparison { compare_count, asset_count } => {
+            Self::Comparison {
+                compare_count: field_compare_count,
+                asset_count: field_asset_count,
+            } => {
                 ValueRef::Variant {
                     name: "Comparison",
                     tags: &[],
@@ -1813,8 +1906,8 @@ impl AsValueRef for Progress {
                         },
                     ],
                     values: vec![
-                        AsValueRef::as_value_ref(compare_count),
-                        AsValueRef::as_value_ref(asset_count)
+                        AsValueRef::as_value_ref(field_compare_count),
+                        AsValueRef::as_value_ref(field_asset_count)
                     ],
                 }
             }
@@ -1823,59 +1916,72 @@ impl AsValueRef for Progress {
 }
 
 impl Encode<Termbase> for Progress {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn encode(
         &self,
         writer: &mut TermbaseWriter,
     ) -> Result<(), typecast_termbase::Error> {
         match self {
-            Self::Check { match_count, change_count } => {
+            Self::Check {
+                match_count: field_match_count,
+                change_count: field_change_count,
+            } => {
                 writer.write_integer(0);
-                Encode::<Termbase>::encode(match_count, writer)?;
-                Encode::<Termbase>::encode(change_count, writer)?;
+                Encode::<Termbase>::encode(field_match_count, writer)?;
+                Encode::<Termbase>::encode(field_change_count, writer)?;
             }
-            Self::Deletion { path } => {
+            Self::Deletion { path: field_path } => {
                 writer.write_integer(1);
-                Encode::<Termbase>::encode(path, writer)?;
+                Encode::<Termbase>::encode(field_path, writer)?;
             }
-            Self::Write { path, character_count } => {
+            Self::Write { path: field_path, character_count: field_character_count } => {
                 writer.write_integer(2);
-                Encode::<Termbase>::encode(path, writer)?;
-                Encode::<Termbase>::encode(character_count, writer)?;
+                Encode::<Termbase>::encode(field_path, writer)?;
+                Encode::<Termbase>::encode(field_character_count, writer)?;
             }
-            Self::CompilationStart { entry } => {
+            Self::CompilationStart { entry: field_entry } => {
                 writer.write_integer(3);
-                Encode::<Termbase>::encode(entry, writer)?;
+                Encode::<Termbase>::encode(field_entry, writer)?;
             }
-            Self::CompilationEnd { binary } => {
+            Self::CompilationEnd { binary: field_binary } => {
                 writer.write_integer(4);
-                Encode::<Termbase>::encode(binary, writer)?;
+                Encode::<Termbase>::encode(field_binary, writer)?;
             }
-            Self::Failure { command, reason } => {
+            Self::Failure { command: field_command, reason: field_reason } => {
                 writer.write_integer(5);
-                Encode::<Termbase>::encode(command, writer)?;
-                Encode::<Termbase>::encode(reason, writer)?;
+                Encode::<Termbase>::encode(field_command, writer)?;
+                Encode::<Termbase>::encode(field_reason, writer)?;
             }
             Self::Completion {
-                write_count,
-                match_count,
-                delete_count,
-                compile_count,
+                write_count: field_write_count,
+                match_count: field_match_count,
+                delete_count: field_delete_count,
+                compile_count: field_compile_count,
             } => {
                 writer.write_integer(6);
-                Encode::<Termbase>::encode(write_count, writer)?;
-                Encode::<Termbase>::encode(match_count, writer)?;
-                Encode::<Termbase>::encode(delete_count, writer)?;
-                Encode::<Termbase>::encode(compile_count, writer)?;
+                Encode::<Termbase>::encode(field_write_count, writer)?;
+                Encode::<Termbase>::encode(field_match_count, writer)?;
+                Encode::<Termbase>::encode(field_delete_count, writer)?;
+                Encode::<Termbase>::encode(field_compile_count, writer)?;
             }
-            Self::Plan { write_count, compile_count } => {
+            Self::Plan {
+                write_count: field_write_count,
+                compile_count: field_compile_count,
+            } => {
                 writer.write_integer(7);
-                Encode::<Termbase>::encode(write_count, writer)?;
-                Encode::<Termbase>::encode(compile_count, writer)?;
+                Encode::<Termbase>::encode(field_write_count, writer)?;
+                Encode::<Termbase>::encode(field_compile_count, writer)?;
             }
-            Self::Comparison { compare_count, asset_count } => {
+            Self::Comparison {
+                compare_count: field_compare_count,
+                asset_count: field_asset_count,
+            } => {
                 writer.write_integer(8);
-                Encode::<Termbase>::encode(compare_count, writer)?;
-                Encode::<Termbase>::encode(asset_count, writer)?;
+                Encode::<Termbase>::encode(field_compare_count, writer)?;
+                Encode::<Termbase>::encode(field_asset_count, writer)?;
             }
         }
         Ok(())
@@ -1883,6 +1989,11 @@ impl Encode<Termbase> for Progress {
 }
 
 impl Decode<Termbase> for Progress {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
+    #[allow(clippy::too_many_lines, reason = "one part per item of the schema")]
     fn decode(
         reader: &mut TermbaseReader<'_>,
     ) -> Result<Self, typecast_termbase::Error> {
@@ -1892,97 +2003,116 @@ impl Decode<Termbase> for Progress {
                 match index {
                     0 => {
                         reader.enter_field("match_count");
-                        let match_count: u32 = Decode::<Termbase>::decode(reader)?;
+                        let field_match_count: u32 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("change_count");
-                        let change_count: u32 = Decode::<Termbase>::decode(reader)?;
+                        let field_change_count: u32 = Decode::<
+                            Termbase,
+                        >::decode(reader)?;
                         reader.exit();
                         Self::Check {
-                            match_count,
-                            change_count,
+                            match_count: field_match_count,
+                            change_count: field_change_count,
                         }
                     }
                     1 => {
                         reader.enter_field("path");
-                        let path: String = Decode::<Termbase>::decode(reader)?;
+                        let field_path: String = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
-                        Self::Deletion { path }
+                        Self::Deletion { path: field_path }
                     }
                     2 => {
                         reader.enter_field("path");
-                        let path: String = Decode::<Termbase>::decode(reader)?;
+                        let field_path: String = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("character_count");
-                        let character_count: u32 = Decode::<Termbase>::decode(reader)?;
+                        let field_character_count: u32 = Decode::<
+                            Termbase,
+                        >::decode(reader)?;
                         reader.exit();
                         Self::Write {
-                            path,
-                            character_count,
+                            path: field_path,
+                            character_count: field_character_count,
                         }
                     }
                     3 => {
                         reader.enter_field("entry");
-                        let entry: String = Decode::<Termbase>::decode(reader)?;
+                        let field_entry: String = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
-                        Self::CompilationStart { entry }
+                        Self::CompilationStart {
+                            entry: field_entry,
+                        }
                     }
                     4 => {
                         reader.enter_field("binary");
-                        let binary: String = Decode::<Termbase>::decode(reader)?;
+                        let field_binary: String = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
-                        Self::CompilationEnd { binary }
+                        Self::CompilationEnd {
+                            binary: field_binary,
+                        }
                     }
                     5 => {
                         reader.enter_field("command");
-                        let command: String = Decode::<Termbase>::decode(reader)?;
+                        let field_command: String = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("reason");
-                        let reason: String = Decode::<Termbase>::decode(reader)?;
+                        let field_reason: String = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
-                        Self::Failure { command, reason }
+                        Self::Failure {
+                            command: field_command,
+                            reason: field_reason,
+                        }
                     }
                     6 => {
                         reader.enter_field("write_count");
-                        let write_count: u32 = Decode::<Termbase>::decode(reader)?;
+                        let field_write_count: u32 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("match_count");
-                        let match_count: u32 = Decode::<Termbase>::decode(reader)?;
+                        let field_match_count: u32 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("delete_count");
-                        let delete_count: u32 = Decode::<Termbase>::decode(reader)?;
+                        let field_delete_count: u32 = Decode::<
+                            Termbase,
+                        >::decode(reader)?;
                         reader.exit();
                         reader.enter_field("compile_count");
-                        let compile_count: u32 = Decode::<Termbase>::decode(reader)?;
+                        let field_compile_count: u32 = Decode::<
+                            Termbase,
+                        >::decode(reader)?;
                         reader.exit();
                         Self::Completion {
-                            write_count,
-                            match_count,
-                            delete_count,
-                            compile_count,
+                            write_count: field_write_count,
+                            match_count: field_match_count,
+                            delete_count: field_delete_count,
+                            compile_count: field_compile_count,
                         }
                     }
                     7 => {
                         reader.enter_field("write_count");
-                        let write_count: u32 = Decode::<Termbase>::decode(reader)?;
+                        let field_write_count: u32 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("compile_count");
-                        let compile_count: u32 = Decode::<Termbase>::decode(reader)?;
+                        let field_compile_count: u32 = Decode::<
+                            Termbase,
+                        >::decode(reader)?;
                         reader.exit();
                         Self::Plan {
-                            write_count,
-                            compile_count,
+                            write_count: field_write_count,
+                            compile_count: field_compile_count,
                         }
                     }
                     8 => {
                         reader.enter_field("compare_count");
-                        let compare_count: u32 = Decode::<Termbase>::decode(reader)?;
+                        let field_compare_count: u32 = Decode::<
+                            Termbase,
+                        >::decode(reader)?;
                         reader.exit();
                         reader.enter_field("asset_count");
-                        let asset_count: u32 = Decode::<Termbase>::decode(reader)?;
+                        let field_asset_count: u32 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         Self::Comparison {
-                            compare_count,
-                            asset_count,
+                            compare_count: field_compare_count,
+                            asset_count: field_asset_count,
                         }
                     }
                     index => {
@@ -2001,91 +2131,105 @@ impl Decode<Termbase> for Progress {
 }
 
 impl Encode<Json> for Progress {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
+    #[allow(clippy::too_many_lines, reason = "one part per item of the schema")]
     fn encode(&self, writer: &mut JsonWriter) -> Result<(), typecast_json::Error> {
         writer.begin_object();
         match self {
-            Self::Check { match_count, change_count } => {
+            Self::Check {
+                match_count: field_match_count,
+                change_count: field_change_count,
+            } => {
                 writer.write_key("Check");
                 writer.begin_object();
                 writer.write_key("matchCount");
-                Encode::<Json>::encode(match_count, writer)?;
+                Encode::<Json>::encode(field_match_count, writer)?;
                 writer.write_key("changeCount");
-                Encode::<Json>::encode(change_count, writer)?;
+                Encode::<Json>::encode(field_change_count, writer)?;
                 writer.end_object();
             }
-            Self::Deletion { path } => {
+            Self::Deletion { path: field_path } => {
                 writer.write_key("Deletion");
                 writer.begin_object();
                 writer.write_key("path");
-                Encode::<Json>::encode(path, writer)?;
+                Encode::<Json>::encode(field_path, writer)?;
                 writer.end_object();
             }
-            Self::Write { path, character_count } => {
+            Self::Write { path: field_path, character_count: field_character_count } => {
                 writer.write_key("Write");
                 writer.begin_object();
                 writer.write_key("path");
-                Encode::<Json>::encode(path, writer)?;
+                Encode::<Json>::encode(field_path, writer)?;
                 writer.write_key("characterCount");
-                Encode::<Json>::encode(character_count, writer)?;
+                Encode::<Json>::encode(field_character_count, writer)?;
                 writer.end_object();
             }
-            Self::CompilationStart { entry } => {
+            Self::CompilationStart { entry: field_entry } => {
                 writer.write_key("CompilationStart");
                 writer.begin_object();
                 writer.write_key("entry");
-                Encode::<Json>::encode(entry, writer)?;
+                Encode::<Json>::encode(field_entry, writer)?;
                 writer.end_object();
             }
-            Self::CompilationEnd { binary } => {
+            Self::CompilationEnd { binary: field_binary } => {
                 writer.write_key("CompilationEnd");
                 writer.begin_object();
                 writer.write_key("binary");
-                Encode::<Json>::encode(binary, writer)?;
+                Encode::<Json>::encode(field_binary, writer)?;
                 writer.end_object();
             }
-            Self::Failure { command, reason } => {
+            Self::Failure { command: field_command, reason: field_reason } => {
                 writer.write_key("Failure");
                 writer.begin_object();
                 writer.write_key("command");
-                Encode::<Json>::encode(command, writer)?;
+                Encode::<Json>::encode(field_command, writer)?;
                 writer.write_key("reason");
-                Encode::<Json>::encode(reason, writer)?;
+                Encode::<Json>::encode(field_reason, writer)?;
                 writer.end_object();
             }
             Self::Completion {
-                write_count,
-                match_count,
-                delete_count,
-                compile_count,
+                write_count: field_write_count,
+                match_count: field_match_count,
+                delete_count: field_delete_count,
+                compile_count: field_compile_count,
             } => {
                 writer.write_key("Completion");
                 writer.begin_object();
                 writer.write_key("writeCount");
-                Encode::<Json>::encode(write_count, writer)?;
+                Encode::<Json>::encode(field_write_count, writer)?;
                 writer.write_key("matchCount");
-                Encode::<Json>::encode(match_count, writer)?;
+                Encode::<Json>::encode(field_match_count, writer)?;
                 writer.write_key("deleteCount");
-                Encode::<Json>::encode(delete_count, writer)?;
+                Encode::<Json>::encode(field_delete_count, writer)?;
                 writer.write_key("compileCount");
-                Encode::<Json>::encode(compile_count, writer)?;
+                Encode::<Json>::encode(field_compile_count, writer)?;
                 writer.end_object();
             }
-            Self::Plan { write_count, compile_count } => {
+            Self::Plan {
+                write_count: field_write_count,
+                compile_count: field_compile_count,
+            } => {
                 writer.write_key("Plan");
                 writer.begin_object();
                 writer.write_key("writeCount");
-                Encode::<Json>::encode(write_count, writer)?;
+                Encode::<Json>::encode(field_write_count, writer)?;
                 writer.write_key("compileCount");
-                Encode::<Json>::encode(compile_count, writer)?;
+                Encode::<Json>::encode(field_compile_count, writer)?;
                 writer.end_object();
             }
-            Self::Comparison { compare_count, asset_count } => {
+            Self::Comparison {
+                compare_count: field_compare_count,
+                asset_count: field_asset_count,
+            } => {
                 writer.write_key("Comparison");
                 writer.begin_object();
                 writer.write_key("compareCount");
-                Encode::<Json>::encode(compare_count, writer)?;
+                Encode::<Json>::encode(field_compare_count, writer)?;
                 writer.write_key("assetCount");
-                Encode::<Json>::encode(asset_count, writer)?;
+                Encode::<Json>::encode(field_asset_count, writer)?;
                 writer.end_object();
             }
         }
@@ -2114,9 +2258,7 @@ impl ProgressCheckJsonFieldTable {
             "changeCount" => {
                 reader.read_field(&mut self.change_count, &Validation::Any)?;
             }
-            _ => {
-                return Ok(false);
-            }
+            _ => return Ok(false),
         }
         Ok(true)
     }
@@ -2134,15 +2276,12 @@ impl ProgressDeletionJsonFieldTable {
         key: &str,
         reader: &mut JsonReader<'_>,
     ) -> Result<bool, typecast_json::Error> {
-        match key {
-            "path" => {
-                reader.read_field(&mut self.path, &Validation::Any)?;
-            }
-            _ => {
-                return Ok(false);
-            }
+        if key == "path" {
+            reader.read_field(&mut self.path, &Validation::Any)?;
+            Ok(true)
+        } else {
+            Ok(false)
         }
-        Ok(true)
     }
 }
 
@@ -2166,9 +2305,7 @@ impl ProgressWriteJsonFieldTable {
             "characterCount" => {
                 reader.read_field(&mut self.character_count, &Validation::Any)?;
             }
-            _ => {
-                return Ok(false);
-            }
+            _ => return Ok(false),
         }
         Ok(true)
     }
@@ -2186,15 +2323,12 @@ impl ProgressCompilationStartJsonFieldTable {
         key: &str,
         reader: &mut JsonReader<'_>,
     ) -> Result<bool, typecast_json::Error> {
-        match key {
-            "entry" => {
-                reader.read_field(&mut self.entry, &Validation::Any)?;
-            }
-            _ => {
-                return Ok(false);
-            }
+        if key == "entry" {
+            reader.read_field(&mut self.entry, &Validation::Any)?;
+            Ok(true)
+        } else {
+            Ok(false)
         }
-        Ok(true)
     }
 }
 
@@ -2210,15 +2344,12 @@ impl ProgressCompilationEndJsonFieldTable {
         key: &str,
         reader: &mut JsonReader<'_>,
     ) -> Result<bool, typecast_json::Error> {
-        match key {
-            "binary" => {
-                reader.read_field(&mut self.binary, &Validation::Any)?;
-            }
-            _ => {
-                return Ok(false);
-            }
+        if key == "binary" {
+            reader.read_field(&mut self.binary, &Validation::Any)?;
+            Ok(true)
+        } else {
+            Ok(false)
         }
-        Ok(true)
     }
 }
 
@@ -2242,9 +2373,7 @@ impl ProgressFailureJsonFieldTable {
             "reason" => {
                 reader.read_field(&mut self.reason, &Validation::Any)?;
             }
-            _ => {
-                return Ok(false);
-            }
+            _ => return Ok(false),
         }
         Ok(true)
     }
@@ -2252,6 +2381,7 @@ impl ProgressFailureJsonFieldTable {
 
 #[doc(hidden)]
 #[derive(Default)]
+#[allow(clippy::struct_field_names, reason = "the schema names these fields")]
 pub struct ProgressCompletionJsonFieldTable {
     write_count: Option<u32>,
     match_count: Option<u32>,
@@ -2278,9 +2408,7 @@ impl ProgressCompletionJsonFieldTable {
             "compileCount" => {
                 reader.read_field(&mut self.compile_count, &Validation::Any)?;
             }
-            _ => {
-                return Ok(false);
-            }
+            _ => return Ok(false),
         }
         Ok(true)
     }
@@ -2306,9 +2434,7 @@ impl ProgressPlanJsonFieldTable {
             "compileCount" => {
                 reader.read_field(&mut self.compile_count, &Validation::Any)?;
             }
-            _ => {
-                return Ok(false);
-            }
+            _ => return Ok(false),
         }
         Ok(true)
     }
@@ -2334,15 +2460,14 @@ impl ProgressComparisonJsonFieldTable {
             "assetCount" => {
                 reader.read_field(&mut self.asset_count, &Validation::Any)?;
             }
-            _ => {
-                return Ok(false);
-            }
+            _ => return Ok(false),
         }
         Ok(true)
     }
 }
 
 impl Decode<Json> for Progress {
+    #[allow(clippy::too_many_lines, reason = "one part per item of the schema")]
     fn decode(reader: &mut JsonReader<'_>) -> Result<Self, typecast_json::Error> {
         let object = reader.begin_value()?;
         let mut value = None;

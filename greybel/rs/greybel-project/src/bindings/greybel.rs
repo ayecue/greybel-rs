@@ -65,7 +65,7 @@ impl RecordKey for ListFormat {
 
 impl FromStr for ListFormat {
     type Err = MemberTextError;
-    fn from_str(text: &str) -> Result<Self, Self::Err> {
+    fn from_str(text: &str) -> Result<Self, MemberTextError> {
         Ok(
             match text {
                 "CommaList" => Self::CommaList,
@@ -190,10 +190,10 @@ impl Validatable for Manifest {
         {
             const VALIDATION: Validation = Validation::Entries {
                 min: 0,
-                max: 4294967295,
+                max: 4_294_967_295,
                 key: &Validation::Length {
                     min: 0,
-                    max: 4294967295,
+                    max: 4_294_967_295,
                     pattern: None,
                 },
                 value: &Validation::Any,
@@ -210,9 +210,9 @@ impl Default for Manifest {
         Self {
             schema: None,
             entries: vec![],
-            source: Default::default(),
-            build: Default::default(),
-            run: Default::default(),
+            source: SourceSettings::default(),
+            build: BuildSettings::default(),
+            run: RunSettings::default(),
             profiles: BTreeMap::from([]),
         }
     }
@@ -328,10 +328,10 @@ impl ManifestJsonFieldTable {
             "profiles" => {
                 const VALIDATION: Validation = Validation::Entries {
                     min: 0,
-                    max: 4294967295,
+                    max: 4_294_967_295,
                     key: &Validation::Length {
                         min: 0,
-                        max: 4294967295,
+                        max: 4_294_967_295,
                         pattern: None,
                     },
                     value: &Validation::Any,
@@ -339,14 +339,13 @@ impl ManifestJsonFieldTable {
                 reader.read_field(&mut self.profiles, &VALIDATION)?;
             }
             _ => {
-                if <SourceSettings as JsonStruct>::decode_field(
-                    &mut self.source,
-                    key,
-                    reader,
-                )? {
-                    return Ok(true);
-                }
-                return Ok(false);
+                return Ok(
+                    <SourceSettings as JsonStruct>::decode_field(
+                        &mut self.source,
+                        key,
+                        reader,
+                    )?,
+                );
             }
         }
         Ok(true)
@@ -481,7 +480,7 @@ impl Default for SourceSettings {
             strict_mode: false,
             syntax: BTreeMap::from([]),
             diagnostics: BTreeMap::from([]),
-            format: Default::default(),
+            format: Format::default(),
         }
     }
 }
@@ -608,9 +607,7 @@ impl SourceSettingsJsonFieldTable {
                 const VALIDATION: Validation = Validation::Any;
                 reader.read_field(&mut self.format, &VALIDATION)?;
             }
-            _ => {
-                return Ok(false);
-            }
+            _ => return Ok(false),
         }
         Ok(true)
     }
@@ -782,8 +779,11 @@ impl AsValueRef for Profile {
 #[doc(hidden)]
 #[derive(Default)]
 pub struct ProfileJsonFieldTable {
+    #[allow(clippy::option_option, reason = "an optional field that may be null")]
     extends: Option<Option<String>>,
+    #[allow(clippy::option_option, reason = "an optional field that may be null")]
     build: Option<Option<BuildSettingsOverlay>>,
+    #[allow(clippy::option_option, reason = "an optional field that may be null")]
     run: Option<Option<RunSettingsOverlay>>,
 }
 
@@ -805,9 +805,7 @@ impl ProfileJsonFieldTable {
                 const VALIDATION: Validation = Validation::Any;
                 reader.read_field(&mut self.run, &VALIDATION)?;
             }
-            _ => {
-                return Ok(false);
-            }
+            _ => return Ok(false),
         }
         Ok(true)
     }
@@ -890,6 +888,7 @@ impl ValidatedDecode<Json> for Profile {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[allow(clippy::struct_excessive_bools, reason = "the schema declares these fields")]
 pub struct BuildSettings {
     /// Project-relative output folder for builds.
     pub output: String,
@@ -937,7 +936,7 @@ impl Validatable for BuildSettings {
         {
             const VALIDATION: Validation = Validation::Items {
                 min: 0,
-                max: 4294967295,
+                max: 4_294_967_295,
                 item: &Validation::Any,
             };
             Validatable::validate(&self.pack, &VALIDATION)
@@ -960,12 +959,12 @@ impl Default for BuildSettings {
             excluded_namespaces: vec![],
             obfuscation: false,
             multiline_strings: MultilineStringStyle::Replace,
-            installer: Default::default(),
-            split: Default::default(),
-            assets: Default::default(),
+            installer: InstallerSettings::default(),
+            split: SplitSettings::default(),
+            assets: AssetSettings::default(),
             pack: vec![],
-            deploy: Default::default(),
-            variables: Default::default(),
+            deploy: DeploySettings::default(),
+            variables: VariableSettings::default(),
         }
     }
 }
@@ -1136,6 +1135,7 @@ impl AsValueRef for BuildSettings {
 pub struct BuildSettingsJsonFieldTable {
     output: Option<String>,
     mode: Option<BuildMode>,
+    #[allow(clippy::option_option, reason = "an optional field that may be null")]
     output_name: Option<Option<String>>,
     ingame_directory: Option<String>,
     auto_compile: Option<bool>,
@@ -1211,7 +1211,7 @@ impl BuildSettingsJsonFieldTable {
             "pack" => {
                 const VALIDATION: Validation = Validation::Items {
                     min: 0,
-                    max: 4294967295,
+                    max: 4_294_967_295,
                     item: &Validation::Any,
                 };
                 reader.read_field(&mut self.pack, &VALIDATION)?;
@@ -1222,9 +1222,7 @@ impl BuildSettingsJsonFieldTable {
             "variables" => {
                 reader.read_field(&mut self.variables, &Validation::Any)?;
             }
-            _ => {
-                return Ok(false);
-            }
+            _ => return Ok(false),
         }
         Ok(true)
     }
@@ -1405,7 +1403,7 @@ impl RecordKey for BuildMode {
 
 impl FromStr for BuildMode {
     type Err = MemberTextError;
-    fn from_str(text: &str) -> Result<Self, Self::Err> {
+    fn from_str(text: &str) -> Result<Self, MemberTextError> {
         Ok(
             match text {
                 "Default" => Self::Default,
@@ -1549,7 +1547,7 @@ impl RecordKey for MultilineStringStyle {
 
 impl FromStr for MultilineStringStyle {
     type Err = MemberTextError;
-    fn from_str(text: &str) -> Result<Self, Self::Err> {
+    fn from_str(text: &str) -> Result<Self, MemberTextError> {
         Ok(
             match text {
                 "Replace" => Self::Replace,
@@ -1652,7 +1650,7 @@ impl Validatable for SplitSettings {
         {
             const VALIDATION: Validation = Validation::Integer {
                 min: 1000,
-                max: 160000,
+                max: 160_000,
             };
             Validatable::validate(&self.max_chars, &VALIDATION)
                 .map_err(|error| error.prepend_position(1))?;
@@ -1665,7 +1663,7 @@ impl Default for SplitSettings {
     fn default() -> Self {
         Self {
             active: false,
-            max_chars: 160000,
+            max_chars: 160_000,
         }
     }
 }
@@ -1733,13 +1731,11 @@ impl SplitSettingsJsonFieldTable {
             "maxChars" => {
                 const VALIDATION: Validation = Validation::Integer {
                     min: 1000,
-                    max: 160000,
+                    max: 160_000,
                 };
                 reader.read_field(&mut self.max_chars, &VALIDATION)?;
             }
-            _ => {
-                return Ok(false);
-            }
+            _ => return Ok(false),
         }
         Ok(true)
     }
@@ -1771,7 +1767,7 @@ impl JsonStruct for SplitSettings {
     ) -> Result<Self, typecast_json::Error> {
         Ok(Self {
             active: fields.active.unwrap_or(false),
-            max_chars: fields.max_chars.unwrap_or(160000),
+            max_chars: fields.max_chars.unwrap_or(160_000),
         })
     }
 }
@@ -1936,9 +1932,7 @@ impl AssetSettingsJsonFieldTable {
             "bundle" => {
                 reader.read_field(&mut self.bundle, &Validation::Any)?;
             }
-            _ => {
-                return Ok(false);
-            }
+            _ => return Ok(false),
         }
         Ok(true)
     }
@@ -2090,15 +2084,12 @@ impl AssetBundleSettingsJsonFieldTable {
         key: &str,
         reader: &mut JsonReader<'_>,
     ) -> Result<bool, typecast_json::Error> {
-        match key {
-            "module" => {
-                reader.read_field(&mut self.module, &Validation::Any)?;
-            }
-            _ => {
-                return Ok(false);
-            }
+        if key == "module" {
+            reader.read_field(&mut self.module, &Validation::Any)?;
+            Ok(true)
+        } else {
+            Ok(false)
         }
-        Ok(true)
     }
 }
 
@@ -2292,9 +2283,7 @@ impl PackSettingsJsonFieldTable {
                 };
                 reader.read_field(&mut self.level, &VALIDATION)?;
             }
-            _ => {
-                return Ok(false);
-            }
+            _ => return Ok(false),
         }
         Ok(true)
     }
@@ -2442,7 +2431,7 @@ impl Validatable for InstallerSettings {
         {
             const VALIDATION: Validation = Validation::Integer {
                 min: 1000,
-                max: 160000,
+                max: 160_000,
             };
             Validatable::validate(&self.max_chars, &VALIDATION)
                 .map_err(|error| error.prepend_position(2))?;
@@ -2456,7 +2445,7 @@ impl Default for InstallerSettings {
         Self {
             active: true,
             allow_import: false,
-            max_chars: 160000,
+            max_chars: 160_000,
         }
     }
 }
@@ -2538,13 +2527,11 @@ impl InstallerSettingsJsonFieldTable {
             "maxChars" => {
                 const VALIDATION: Validation = Validation::Integer {
                     min: 1000,
-                    max: 160000,
+                    max: 160_000,
                 };
                 reader.read_field(&mut self.max_chars, &VALIDATION)?;
             }
-            _ => {
-                return Ok(false);
-            }
+            _ => return Ok(false),
         }
         Ok(true)
     }
@@ -2579,7 +2566,7 @@ impl JsonStruct for InstallerSettings {
         Ok(Self {
             active: fields.active.unwrap_or(true),
             allow_import: fields.allow_import.unwrap_or(false),
-            max_chars: fields.max_chars.unwrap_or(160000),
+            max_chars: fields.max_chars.unwrap_or(160_000),
         })
     }
 }
@@ -2690,15 +2677,12 @@ impl DeploySettingsJsonFieldTable {
         key: &str,
         reader: &mut JsonReader<'_>,
     ) -> Result<bool, typecast_json::Error> {
-        match key {
-            "allowImport" => {
-                reader.read_field(&mut self.allow_import, &Validation::Any)?;
-            }
-            _ => {
-                return Ok(false);
-            }
+        if key == "allowImport" {
+            reader.read_field(&mut self.allow_import, &Validation::Any)?;
+            Ok(true)
+        } else {
+            Ok(false)
         }
-        Ok(true)
     }
 }
 
@@ -2867,9 +2851,7 @@ impl VariableSettingsJsonFieldTable {
             "values" => {
                 reader.read_field(&mut self.values, &Validation::Any)?;
             }
-            _ => {
-                return Ok(false);
-            }
+            _ => return Ok(false),
         }
         Ok(true)
     }
@@ -3010,7 +2992,7 @@ impl Default for RunSettings {
             features: vec![Feature::TerminalExtension],
             line_limits: None,
             key_release_delay: 300,
-            variables: Default::default(),
+            variables: VariableSettings::default(),
             streaming: vec![],
         }
     }
@@ -3152,6 +3134,7 @@ pub struct RunSettingsJsonFieldTable {
     memory_limit: Option<u32>,
     user: Option<RunUser>,
     features: Option<Vec<Feature>>,
+    #[allow(clippy::option_option, reason = "an optional field that may be null")]
     line_limits: Option<Option<LineLimits>>,
     key_release_delay: Option<u32>,
     variables: Option<VariableSettings>,
@@ -3200,9 +3183,7 @@ impl RunSettingsJsonFieldTable {
             "streaming" => {
                 reader.read_field(&mut self.streaming, &Validation::Any)?;
             }
-            _ => {
-                return Ok(false);
-            }
+            _ => return Ok(false),
         }
         Ok(true)
     }
@@ -3357,7 +3338,7 @@ impl RecordKey for RunUser {
 
 impl FromStr for RunUser {
     type Err = MemberTextError;
-    fn from_str(text: &str) -> Result<Self, Self::Err> {
+    fn from_str(text: &str) -> Result<Self, MemberTextError> {
         Ok(
             match text {
                 "User" => Self::User,
@@ -3499,7 +3480,7 @@ impl RecordKey for StreamingMode {
 
 impl FromStr for StreamingMode {
     type Err = MemberTextError;
-    fn from_str(text: &str) -> Result<Self, Self::Err> {
+    fn from_str(text: &str) -> Result<Self, MemberTextError> {
         Ok(
             match text {
                 "ip" => Self::Ip,
@@ -3649,7 +3630,7 @@ impl RecordKey for Feature {
 
 impl FromStr for Feature {
     type Err = MemberTextError;
-    fn from_str(text: &str) -> Result<Self, Self::Err> {
+    fn from_str(text: &str) -> Result<Self, MemberTextError> {
         Ok(
             match text {
                 "terminal-extension" => Self::TerminalExtension,
@@ -3797,6 +3778,7 @@ impl AsValueRef for LineLimits {
 #[derive(Default)]
 pub struct LineLimitsJsonFieldTable {
     text_per_line: Option<u32>,
+    #[allow(clippy::option_option, reason = "an optional field that may be null")]
     tags_per_line: Option<Option<u32>>,
 }
 
@@ -3817,9 +3799,7 @@ impl LineLimitsJsonFieldTable {
             "tagsPerLine" => {
                 reader.read_field(&mut self.tags_per_line, &Validation::Any)?;
             }
-            _ => {
-                return Ok(false);
-            }
+            _ => return Ok(false),
         }
         Ok(true)
     }
@@ -4018,9 +3998,7 @@ impl FormatJsonFieldTable {
             "retainParentheses" => {
                 reader.read_field(&mut self.retain_parentheses, &Validation::Any)?;
             }
-            _ => {
-                return Ok(false);
-            }
+            _ => return Ok(false),
         }
         Ok(true)
     }
@@ -4149,7 +4127,7 @@ impl RecordKey for Indentation {
 
 impl FromStr for Indentation {
     type Err = MemberTextError;
-    fn from_str(text: &str) -> Result<Self, Self::Err> {
+    fn from_str(text: &str) -> Result<Self, MemberTextError> {
         Ok(
             match text {
                 "Tab" => Self::Tab,
@@ -4290,7 +4268,7 @@ impl RecordKey for DiagnosticLevel {
 
 impl FromStr for DiagnosticLevel {
     type Err = MemberTextError;
-    fn from_str(text: &str) -> Result<Self, Self::Err> {
+    fn from_str(text: &str) -> Result<Self, MemberTextError> {
         Ok(
             match text {
                 "off" => Self::Off,
@@ -4602,7 +4580,7 @@ impl RecordKey for DiagnosticCode {
 
 impl FromStr for DiagnosticCode {
     type Err = MemberTextError;
-    fn from_str(text: &str) -> Result<Self, Self::Err> {
+    fn from_str(text: &str) -> Result<Self, MemberTextError> {
         Ok(
             match text {
                 "syntax-error" => Self::SyntaxError,
@@ -4664,6 +4642,7 @@ impl FromStr for DiagnosticCode {
 }
 
 impl AsValueRef for DiagnosticCode {
+    #[allow(clippy::too_many_lines, reason = "one part per item of the schema")]
     fn as_value_ref(&self) -> ValueRef<'_> {
         match *self {
             Self::SyntaxError => {
@@ -5098,6 +5077,7 @@ impl Encode<Json> for DiagnosticCode {
 }
 
 impl JsonKey for DiagnosticCode {
+    #[allow(clippy::too_many_lines, reason = "one part per item of the schema")]
     fn decode_key(key: &str) -> Result<Self, typecast_json::DecodeFailure> {
         Ok(
             match key {
@@ -5332,7 +5312,7 @@ impl RecordKey for SyntaxFeature {
 
 impl FromStr for SyntaxFeature {
     type Err = MemberTextError;
-    fn from_str(text: &str) -> Result<Self, Self::Err> {
+    fn from_str(text: &str) -> Result<Self, MemberTextError> {
         Ok(
             match text {
                 "number-literals" => Self::NumberLiterals,
@@ -5359,6 +5339,7 @@ impl FromStr for SyntaxFeature {
 }
 
 impl AsValueRef for SyntaxFeature {
+    #[allow(clippy::too_many_lines, reason = "one part per item of the schema")]
     fn as_value_ref(&self) -> ValueRef<'_> {
         match *self {
             Self::NumberLiterals => {
@@ -5614,10 +5595,10 @@ impl Validatable for ManifestOverlay {
         {
             const VALIDATION: Validation = Validation::Entries {
                 min: 0,
-                max: 4294967295,
+                max: 4_294_967_295,
                 key: &Validation::Length {
                     min: 0,
-                    max: 4294967295,
+                    max: 4_294_967_295,
                     pattern: None,
                 },
                 value: &Validation::Any,
@@ -5758,10 +5739,10 @@ impl ManifestOverlayJsonFieldTable {
             "profiles" => {
                 const VALIDATION: Validation = Validation::Entries {
                     min: 0,
-                    max: 4294967295,
+                    max: 4_294_967_295,
                     key: &Validation::Length {
                         min: 0,
-                        max: 4294967295,
+                        max: 4_294_967_295,
                         pattern: None,
                     },
                     value: &Validation::Any,
@@ -5769,14 +5750,13 @@ impl ManifestOverlayJsonFieldTable {
                 reader.read_field(&mut self.profiles, &VALIDATION)?;
             }
             _ => {
-                if <SourceSettingsOverlay as JsonStruct>::decode_field(
-                    &mut self.source,
-                    key,
-                    reader,
-                )? {
-                    return Ok(true);
-                }
-                return Ok(false);
+                return Ok(
+                    <SourceSettingsOverlay as JsonStruct>::decode_field(
+                        &mut self.source,
+                        key,
+                        reader,
+                    )?,
+                );
             }
         }
         Ok(true)
@@ -6060,9 +6040,7 @@ impl SourceSettingsOverlayJsonFieldTable {
                 const VALIDATION: Validation = Validation::Any;
                 reader.read_field(&mut self.format, &VALIDATION)?;
             }
-            _ => {
-                return Ok(false);
-            }
+            _ => return Ok(false),
         }
         Ok(true)
     }
@@ -6171,6 +6149,7 @@ pub struct BuildSettingsOverlay {
     pub output: Option<String>,
     pub mode: Option<BuildMode>,
     /// Output entry filename for single-file builds; empty means no name.
+    #[allow(clippy::option_option, reason = "an optional field that may be null")]
     pub output_name: Option<Option<String>>,
     /// In-game folder from which the build runs.
     pub ingame_directory: Option<String>,
@@ -6213,7 +6192,7 @@ impl Validatable for BuildSettingsOverlay {
         {
             const VALIDATION: Validation = Validation::Items {
                 min: 0,
-                max: 4294967295,
+                max: 4_294_967_295,
                 item: &Validation::Any,
             };
             Validatable::validate(&self.pack, &VALIDATION)
@@ -6443,6 +6422,7 @@ impl BuildSettingsOverlay {
 pub struct BuildSettingsOverlayJsonFieldTable {
     output: Option<String>,
     mode: Option<BuildMode>,
+    #[allow(clippy::option_option, reason = "an optional field that may be null")]
     output_name: Option<Option<String>>,
     ingame_directory: Option<String>,
     auto_compile: Option<bool>,
@@ -6518,7 +6498,7 @@ impl BuildSettingsOverlayJsonFieldTable {
             "pack" => {
                 const VALIDATION: Validation = Validation::Items {
                     min: 0,
-                    max: 4294967295,
+                    max: 4_294_967_295,
                     item: &Validation::Any,
                 };
                 reader.read_field(&mut self.pack, &VALIDATION)?;
@@ -6529,9 +6509,7 @@ impl BuildSettingsOverlayJsonFieldTable {
             "variables" => {
                 reader.read_field(&mut self.variables, &Validation::Any)?;
             }
-            _ => {
-                return Ok(false);
-            }
+            _ => return Ok(false),
         }
         Ok(true)
     }
@@ -6697,7 +6675,7 @@ impl Validatable for SplitSettingsOverlay {
         {
             const VALIDATION: Validation = Validation::Integer {
                 min: 1000,
-                max: 160000,
+                max: 160_000,
             };
             Validatable::validate(&self.max_chars, &VALIDATION)
                 .map_err(|error| error.prepend_position(1))?;
@@ -6779,13 +6757,11 @@ impl SplitSettingsOverlayJsonFieldTable {
             "maxChars" => {
                 const VALIDATION: Validation = Validation::Integer {
                     min: 1000,
-                    max: 160000,
+                    max: 160_000,
                 };
                 reader.read_field(&mut self.max_chars, &VALIDATION)?;
             }
-            _ => {
-                return Ok(false);
-            }
+            _ => return Ok(false),
         }
         Ok(true)
     }
@@ -6993,9 +6969,7 @@ impl AssetSettingsOverlayJsonFieldTable {
             "bundle" => {
                 reader.read_field(&mut self.bundle, &Validation::Any)?;
             }
-            _ => {
-                return Ok(false);
-            }
+            _ => return Ok(false),
         }
         Ok(true)
     }
@@ -7151,15 +7125,12 @@ impl AssetBundleSettingsOverlayJsonFieldTable {
         key: &str,
         reader: &mut JsonReader<'_>,
     ) -> Result<bool, typecast_json::Error> {
-        match key {
-            "module" => {
-                reader.read_field(&mut self.module, &Validation::Any)?;
-            }
-            _ => {
-                return Ok(false);
-            }
+        if key == "module" {
+            reader.read_field(&mut self.module, &Validation::Any)?;
+            Ok(true)
+        } else {
+            Ok(false)
         }
-        Ok(true)
     }
 }
 
@@ -7248,7 +7219,7 @@ impl Validatable for InstallerSettingsOverlay {
         {
             const VALIDATION: Validation = Validation::Integer {
                 min: 1000,
-                max: 160000,
+                max: 160_000,
             };
             Validatable::validate(&self.max_chars, &VALIDATION)
                 .map_err(|error| error.prepend_position(2))?;
@@ -7345,13 +7316,11 @@ impl InstallerSettingsOverlayJsonFieldTable {
             "maxChars" => {
                 const VALIDATION: Validation = Validation::Integer {
                     min: 1000,
-                    max: 160000,
+                    max: 160_000,
                 };
                 reader.read_field(&mut self.max_chars, &VALIDATION)?;
             }
-            _ => {
-                return Ok(false);
-            }
+            _ => return Ok(false),
         }
         Ok(true)
     }
@@ -7505,15 +7474,12 @@ impl DeploySettingsOverlayJsonFieldTable {
         key: &str,
         reader: &mut JsonReader<'_>,
     ) -> Result<bool, typecast_json::Error> {
-        match key {
-            "allowImport" => {
-                reader.read_field(&mut self.allow_import, &Validation::Any)?;
-            }
-            _ => {
-                return Ok(false);
-            }
+        if key == "allowImport" {
+            reader.read_field(&mut self.allow_import, &Validation::Any)?;
+            Ok(true)
+        } else {
+            Ok(false)
         }
-        Ok(true)
     }
 }
 
@@ -7687,9 +7653,7 @@ impl VariableSettingsOverlayJsonFieldTable {
             "values" => {
                 reader.read_field(&mut self.values, &Validation::Any)?;
             }
-            _ => {
-                return Ok(false);
-            }
+            _ => return Ok(false),
         }
         Ok(true)
     }
@@ -7792,6 +7756,7 @@ pub struct RunSettingsOverlay {
     pub features: Option<Vec<Feature>>,
     /// Splits long terminal lines as the greyhack-customizable-output mod does, the way the game did before
     /// 0.9.5683; absent splits them as the game does now.
+    #[allow(clippy::option_option, reason = "an optional field that may be null")]
     pub line_limits: Option<Option<LineLimitsOverlay>>,
     /// Milliseconds a key without a repeat counts as down after its last character, in terminals without key-up events
     /// such as VS Code's terminal and the CLI. A value below the keyboard's repeat delay releases a key that stays down
@@ -7994,6 +7959,7 @@ pub struct RunSettingsOverlayJsonFieldTable {
     memory_limit: Option<u32>,
     user: Option<RunUser>,
     features: Option<Vec<Feature>>,
+    #[allow(clippy::option_option, reason = "an optional field that may be null")]
     line_limits: Option<Option<LineLimitsOverlay>>,
     key_release_delay: Option<u32>,
     variables: Option<VariableSettingsOverlay>,
@@ -8042,9 +8008,7 @@ impl RunSettingsOverlayJsonFieldTable {
             "streaming" => {
                 reader.read_field(&mut self.streaming, &Validation::Any)?;
             }
-            _ => {
-                return Ok(false);
-            }
+            _ => return Ok(false),
         }
         Ok(true)
     }
@@ -8171,6 +8135,7 @@ impl ValidatedDecode<Json> for RunSettingsOverlay {
 pub struct LineLimitsOverlay {
     pub text_per_line: Option<u32>,
     /// `null` for no limit.
+    #[allow(clippy::option_option, reason = "an optional field that may be null")]
     pub tags_per_line: Option<Option<u32>>,
 }
 
@@ -8245,6 +8210,7 @@ impl LineLimitsOverlay {
 #[derive(Default)]
 pub struct LineLimitsOverlayJsonFieldTable {
     text_per_line: Option<u32>,
+    #[allow(clippy::option_option, reason = "an optional field that may be null")]
     tags_per_line: Option<Option<u32>>,
 }
 
@@ -8265,9 +8231,7 @@ impl LineLimitsOverlayJsonFieldTable {
             "tagsPerLine" => {
                 reader.read_field(&mut self.tags_per_line, &Validation::Any)?;
             }
-            _ => {
-                return Ok(false);
-            }
+            _ => return Ok(false),
         }
         Ok(true)
     }
@@ -8475,9 +8439,7 @@ impl FormatOverlayJsonFieldTable {
             "retainParentheses" => {
                 reader.read_field(&mut self.retain_parentheses, &Validation::Any)?;
             }
-            _ => {
-                return Ok(false);
-            }
+            _ => return Ok(false),
         }
         Ok(true)
     }

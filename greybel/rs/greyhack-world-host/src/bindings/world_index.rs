@@ -71,15 +71,12 @@ impl WorldIndexJsonFieldTable {
         key: &str,
         reader: &mut JsonReader<'_>,
     ) -> Result<bool, typecast_json::Error> {
-        match key {
-            "worlds" => {
-                reader.read_field(&mut self.worlds, &Validation::Any)?;
-            }
-            _ => {
-                return Ok(false);
-            }
+        if key == "worlds" {
+            reader.read_field(&mut self.worlds, &Validation::Any)?;
+            Ok(true)
+        } else {
+            Ok(false)
         }
-        Ok(true)
     }
 }
 
@@ -218,6 +215,7 @@ pub struct SavedWorldJsonFieldTable {
     file: Option<String>,
     created: Option<u32>,
     last_used: Option<u32>,
+    #[allow(clippy::option_option, reason = "an optional field that may be null")]
     format: Option<Option<WorldFormat>>,
 }
 
@@ -240,9 +238,7 @@ impl SavedWorldJsonFieldTable {
             "format" => {
                 reader.read_field(&mut self.format, &Validation::Any)?;
             }
-            _ => {
-                return Ok(false);
-            }
+            _ => return Ok(false),
         }
         Ok(true)
     }
@@ -426,9 +422,7 @@ impl WorldFormatJsonFieldTable {
             "schema" => {
                 reader.read_field(&mut self.schema, &Validation::Any)?;
             }
-            _ => {
-                return Ok(false);
-            }
+            _ => return Ok(false),
         }
         Ok(true)
     }

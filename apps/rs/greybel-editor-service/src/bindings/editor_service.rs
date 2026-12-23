@@ -33,7 +33,7 @@ impl Validatable for Workspace {
                 },
                 value: &Validation::Length {
                     min: 0,
-                    max: 4294967295,
+                    max: 4_294_967_295,
                     pattern: None,
                 },
             };
@@ -105,15 +105,13 @@ impl WorkspaceJsonFieldTable {
                     },
                     value: &Validation::Length {
                         min: 0,
-                        max: 4294967295,
+                        max: 4_294_967_295,
                         pattern: None,
                     },
                 };
                 reader.read_field(&mut self.files, &VALIDATION)?;
             }
-            _ => {
-                return Ok(false);
-            }
+            _ => return Ok(false),
         }
         Ok(true)
     }
@@ -236,7 +234,7 @@ impl Validatable for SavedWorkspace {
                 },
                 value: &Validation::Length {
                     min: 0,
-                    max: 4294967295,
+                    max: 4_294_967_295,
                     pattern: None,
                 },
             };
@@ -320,7 +318,7 @@ impl SavedWorkspaceJsonFieldTable {
                     },
                     value: &Validation::Length {
                         min: 0,
-                        max: 4294967295,
+                        max: 4_294_967_295,
                         pattern: None,
                     },
                 };
@@ -332,9 +330,7 @@ impl SavedWorkspaceJsonFieldTable {
             "createdAt" => {
                 reader.read_field(&mut self.created_at, &Validation::Any)?;
             }
-            _ => {
-                return Ok(false);
-            }
+            _ => return Ok(false),
         }
         Ok(true)
     }
@@ -514,15 +510,12 @@ impl ErrorResponseJsonFieldTable {
         key: &str,
         reader: &mut JsonReader<'_>,
     ) -> Result<bool, typecast_json::Error> {
-        match key {
-            "message" => {
-                reader.read_field(&mut self.message, &Validation::Any)?;
-            }
-            _ => {
-                return Ok(false);
-            }
+        if key == "message" {
+            reader.read_field(&mut self.message, &Validation::Any)?;
+            Ok(true)
+        } else {
+            Ok(false)
         }
-        Ok(true)
     }
 }
 
@@ -659,15 +652,12 @@ impl CodeRequestJsonFieldTable {
         key: &str,
         reader: &mut JsonReader<'_>,
     ) -> Result<bool, typecast_json::Error> {
-        match key {
-            "content" => {
-                reader.read_field(&mut self.content, &Validation::Any)?;
-            }
-            _ => {
-                return Ok(false);
-            }
+        if key == "content" {
+            reader.read_field(&mut self.content, &Validation::Any)?;
+            Ok(true)
+        } else {
+            Ok(false)
         }
-        Ok(true)
     }
 }
 
@@ -829,9 +819,7 @@ impl CodeResponseJsonFieldTable {
             "createdAt" => {
                 reader.read_field(&mut self.created_at, &Validation::Any)?;
             }
-            _ => {
-                return Ok(false);
-            }
+            _ => return Ok(false),
         }
         Ok(true)
     }
@@ -967,7 +955,7 @@ impl Validatable for ProjectDocument {
                 },
                 value: &Validation::Length {
                     min: 0,
-                    max: 4294967295,
+                    max: 4_294_967_295,
                     pattern: None,
                 },
             };
@@ -977,7 +965,7 @@ impl Validatable for ProjectDocument {
         {
             const VALIDATION: Validation = Validation::Length {
                 min: 0,
-                max: 4294967295,
+                max: 4_294_967_295,
                 pattern: Some(&__TYPEDEF_PATTERN_1),
             };
             Validatable::validate(&self.greybel, &VALIDATION)
@@ -1068,7 +1056,7 @@ impl ProjectDocumentJsonFieldTable {
                     },
                     value: &Validation::Length {
                         min: 0,
-                        max: 4294967295,
+                        max: 4_294_967_295,
                         pattern: None,
                     },
                 };
@@ -1077,7 +1065,7 @@ impl ProjectDocumentJsonFieldTable {
             "greybel" => {
                 const VALIDATION: Validation = Validation::Length {
                     min: 0,
-                    max: 4294967295,
+                    max: 4_294_967_295,
                     pattern: Some(&__TYPEDEF_PATTERN_1),
                 };
                 reader.read_field(&mut self.greybel, &VALIDATION)?;
@@ -1089,9 +1077,7 @@ impl ProjectDocumentJsonFieldTable {
                 };
                 reader.read_field(&mut self.version, &VALIDATION)?;
             }
-            _ => {
-                return Ok(false);
-            }
+            _ => return Ok(false),
         }
         Ok(true)
     }

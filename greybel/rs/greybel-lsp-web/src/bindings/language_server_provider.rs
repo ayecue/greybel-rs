@@ -38,11 +38,11 @@ impl Metadata for LanguageServer {
 
 impl Protocol for LanguageServer {
     const CHANNEL: &'static str = "greybel-language-server";
-    const CHANNEL_ID: u32 = 2162246282;
+    const CHANNEL_ID: u32 = 2_162_246_282;
     const VERSION: Version = Version { major: 1, minor: 0 };
     const VERSIONS: &'static [VersionInfo] = &[
         VersionInfo {
-            fingerprint: 299153429,
+            fingerprint: 299_153_429,
             status: VersionStatus::Current,
         },
     ];
@@ -93,13 +93,13 @@ pub struct ClientMessage<'a> {
     pub json: Cow<'a, str>,
 }
 
-impl<'a> Validatable for ClientMessage<'a> {
+impl Validatable for ClientMessage<'_> {
     fn validate(&self, _: &Validation) -> Result<(), ValidationError> {
         Ok(())
     }
 }
 
-impl<'a> Metadata for ClientMessage<'a> {
+impl Metadata for ClientMessage<'_> {
     const TAGS: &'static [Tag] = &[];
     const FIELDS: &'static [FieldMetadata] = &[
         FieldMetadata {
@@ -109,7 +109,7 @@ impl<'a> Metadata for ClientMessage<'a> {
     ];
 }
 
-impl<'a> FieldAccess for ClientMessage<'a> {
+impl FieldAccess for ClientMessage<'_> {
     fn fields(&self) -> &'static [FieldMetadata] {
         Self::FIELDS
     }
@@ -121,13 +121,13 @@ impl<'a> FieldAccess for ClientMessage<'a> {
     }
 }
 
-impl<'a> AsValueRef for ClientMessage<'a> {
+impl AsValueRef for ClientMessage<'_> {
     fn as_value_ref(&self) -> ValueRef<'_> {
         ValueRef::Struct(self)
     }
 }
 
-impl<'a> Encode<Binary> for ClientMessage<'a> {
+impl Encode<Binary> for ClientMessage<'_> {
     fn encode(&self, writer: &mut BinaryWriter) -> Result<(), typecast_binary::Error> {
         Encode::<Binary>::encode(&self.json, writer)?;
         Ok(())
@@ -136,12 +136,12 @@ impl<'a> Encode<Binary> for ClientMessage<'a> {
 
 impl<'a> Decode<Binary> for ClientMessage<'a> {
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let json: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
-        Ok(Self { json })
+        let field_json: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
+        Ok(Self { json: field_json })
     }
 }
 
-impl<'a> ValidatedDecode<Binary> for ClientMessage<'a> {
+impl ValidatedDecode<Binary> for ClientMessage<'_> {
     fn decode_with_validation(
         reader: &mut BinaryReader<'_>,
         _: &Validation,
@@ -159,8 +159,8 @@ impl<'a> BorrowDecode<'a, Binary> for ClientMessageRef<'a> {
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
-        let json: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        Ok(Self { json })
+        let field_json: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        Ok(Self { json: field_json })
     }
     fn decode_ref_with_validation(
         reader: &mut BinaryReader<'a>,
@@ -170,7 +170,7 @@ impl<'a> BorrowDecode<'a, Binary> for ClientMessageRef<'a> {
     }
 }
 
-impl<'a> ClientMessageRef<'a> {
+impl ClientMessageRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> ClientMessage<'static> {
         ClientMessage {
@@ -187,7 +187,7 @@ impl Message for ClientMessage<'_> {
     const ID: u32 = 0;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
-        limit: 16777216,
+        limit: 16_777_216,
         message_item_size: None,
         response_item_size: None,
         message_items: Validation::Any,
@@ -208,13 +208,13 @@ pub struct ServerMessage<'a> {
     pub json: Cow<'a, str>,
 }
 
-impl<'a> Validatable for ServerMessage<'a> {
+impl Validatable for ServerMessage<'_> {
     fn validate(&self, _: &Validation) -> Result<(), ValidationError> {
         Ok(())
     }
 }
 
-impl<'a> Metadata for ServerMessage<'a> {
+impl Metadata for ServerMessage<'_> {
     const TAGS: &'static [Tag] = &[];
     const FIELDS: &'static [FieldMetadata] = &[
         FieldMetadata {
@@ -224,7 +224,7 @@ impl<'a> Metadata for ServerMessage<'a> {
     ];
 }
 
-impl<'a> FieldAccess for ServerMessage<'a> {
+impl FieldAccess for ServerMessage<'_> {
     fn fields(&self) -> &'static [FieldMetadata] {
         Self::FIELDS
     }
@@ -236,13 +236,13 @@ impl<'a> FieldAccess for ServerMessage<'a> {
     }
 }
 
-impl<'a> AsValueRef for ServerMessage<'a> {
+impl AsValueRef for ServerMessage<'_> {
     fn as_value_ref(&self) -> ValueRef<'_> {
         ValueRef::Struct(self)
     }
 }
 
-impl<'a> Encode<Binary> for ServerMessage<'a> {
+impl Encode<Binary> for ServerMessage<'_> {
     fn encode(&self, writer: &mut BinaryWriter) -> Result<(), typecast_binary::Error> {
         Encode::<Binary>::encode(&self.json, writer)?;
         Ok(())
@@ -251,12 +251,12 @@ impl<'a> Encode<Binary> for ServerMessage<'a> {
 
 impl<'a> Decode<Binary> for ServerMessage<'a> {
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let json: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
-        Ok(Self { json })
+        let field_json: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
+        Ok(Self { json: field_json })
     }
 }
 
-impl<'a> ValidatedDecode<Binary> for ServerMessage<'a> {
+impl ValidatedDecode<Binary> for ServerMessage<'_> {
     fn decode_with_validation(
         reader: &mut BinaryReader<'_>,
         _: &Validation,
@@ -274,8 +274,8 @@ impl<'a> BorrowDecode<'a, Binary> for ServerMessageRef<'a> {
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
-        let json: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        Ok(Self { json })
+        let field_json: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        Ok(Self { json: field_json })
     }
     fn decode_ref_with_validation(
         reader: &mut BinaryReader<'a>,
@@ -285,7 +285,7 @@ impl<'a> BorrowDecode<'a, Binary> for ServerMessageRef<'a> {
     }
 }
 
-impl<'a> ServerMessageRef<'a> {
+impl ServerMessageRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> ServerMessage<'static> {
         ServerMessage {
@@ -333,7 +333,7 @@ pub trait ServerRouter: 'static {
 
 pub fn attach_dispatch<D: Driver, T: Dispatch, C: Codec>(
     channel: &Channel<Server, D, C>,
-    dispatch: Rc<T>,
+    dispatch: &Rc<T>,
 )
 where
     ClientMessage<
@@ -341,7 +341,7 @@ where
     >: Message<Sender = Client, Exchange = NoResponse> + InboundNotification<C>,
 {
     {
-        let dispatch = Rc::clone(&dispatch);
+        let dispatch = Rc::clone(dispatch);
         channel
             .subscribe::<
                 ClientMessage<'static>,
@@ -351,7 +351,15 @@ where
     }
 }
 
+#[allow(
+    clippy::trivially_copy_pass_by_ref,
+    reason = "every message is sent by reference, whatever its size"
+)]
 pub trait ServerChannel {
+    /// # Errors
+    ///
+    /// Fails when the channel doesn't take the message: it is closed or at a limit, or the message
+    /// doesn't encode.
     fn send_server_message(
         &self,
         message: &ServerMessage<'_>,

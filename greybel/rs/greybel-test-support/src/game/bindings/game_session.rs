@@ -92,9 +92,7 @@ impl GameConnectionJsonFieldTable {
             "log" => {
                 reader.read_field(&mut self.log, &Validation::Any)?;
             }
-            _ => {
-                return Ok(false);
-            }
+            _ => return Ok(false),
         }
         Ok(true)
     }
@@ -261,15 +259,12 @@ impl ProxyConnectionJsonFieldTable {
         key: &str,
         reader: &mut JsonReader<'_>,
     ) -> Result<bool, typecast_json::Error> {
-        match key {
-            "port" => {
-                reader.read_field(&mut self.port, &Validation::Any)?;
-            }
-            _ => {
-                return Ok(false);
-            }
+        if key == "port" {
+            reader.read_field(&mut self.port, &Validation::Any)?;
+            Ok(true)
+        } else {
+            Ok(false)
         }
-        Ok(true)
     }
 }
 
@@ -431,9 +426,7 @@ impl SessionRecordJsonFieldTable {
             "sourceHash" => {
                 reader.read_field(&mut self.source_hash, &Validation::Any)?;
             }
-            _ => {
-                return Ok(false);
-            }
+            _ => return Ok(false),
         }
         Ok(true)
     }
@@ -614,6 +607,7 @@ impl AsValueRef for SessionExit {
 pub struct SessionExitJsonFieldTable {
     time: Option<String>,
     reason: Option<String>,
+    #[allow(clippy::option_option, reason = "an optional field that may be null")]
     game_exit_code: Option<Option<i32>>,
     log_tail: Option<Vec<String>>,
 }
@@ -637,9 +631,7 @@ impl SessionExitJsonFieldTable {
             "logTail" => {
                 reader.read_field(&mut self.log_tail, &Validation::Any)?;
             }
-            _ => {
-                return Ok(false);
-            }
+            _ => return Ok(false),
         }
         Ok(true)
     }

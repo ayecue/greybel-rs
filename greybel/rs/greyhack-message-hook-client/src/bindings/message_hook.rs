@@ -77,9 +77,7 @@ impl BreakpointJsonFieldTable {
             "lineNum" => {
                 reader.read_field(&mut self.line_num, &Validation::Any)?;
             }
-            _ => {
-                return Ok(false);
-            }
+            _ => return Ok(false),
         }
         Ok(true)
     }
@@ -276,9 +274,7 @@ impl StackItemJsonFieldTable {
             "isExternal" => {
                 reader.read_field(&mut self.is_external, &Validation::Any)?;
             }
-            _ => {
-                return Ok(false);
-            }
+            _ => return Ok(false),
         }
         Ok(true)
     }
@@ -461,9 +457,7 @@ impl DebugFrameJsonFieldTable {
             "locals" => {
                 reader.read_field(&mut self.locals, &Validation::Any)?;
             }
-            _ => {
-                return Ok(false);
-            }
+            _ => return Ok(false),
         }
         Ok(true)
     }
@@ -567,7 +561,7 @@ impl Default for DebugEntry {
         Self {
             name: "".into(),
             accessor: None,
-            value: Default::default(),
+            value: DebugValue::default(),
         }
     }
 }
@@ -614,6 +608,7 @@ impl AsValueRef for DebugEntry {
 #[derive(Default)]
 pub struct DebugEntryJsonFieldTable {
     name: Option<String>,
+    #[allow(clippy::option_option, reason = "an optional field that may be null")]
     accessor: Option<Option<String>>,
     value: Option<DebugValue>,
 }
@@ -634,9 +629,7 @@ impl DebugEntryJsonFieldTable {
             "value" => {
                 reader.read_field(&mut self.value, &Validation::Any)?;
             }
-            _ => {
-                return Ok(false);
-            }
+            _ => return Ok(false),
         }
         Ok(true)
     }
@@ -815,9 +808,7 @@ impl DebugValueJsonFieldTable {
             "truncated" => {
                 reader.read_field(&mut self.truncated, &Validation::Any)?;
             }
-            _ => {
-                return Ok(false);
-            }
+            _ => return Ok(false),
         }
         Ok(true)
     }
@@ -1021,7 +1012,9 @@ impl AsValueRef for ProfileEntry {
 pub struct ProfileEntryJsonFieldTable {
     line_num: Option<i32>,
     column_num: Option<i32>,
+    #[allow(clippy::option_option, reason = "an optional field that may be null")]
     source: Option<Option<String>>,
+    #[allow(clippy::option_option, reason = "an optional field that may be null")]
     native_name: Option<Option<String>>,
     calls: Option<u32>,
     total_microseconds: Option<u64>,
@@ -1064,9 +1057,7 @@ impl ProfileEntryJsonFieldTable {
             "lastCallMicroseconds" => {
                 reader.read_field(&mut self.last_call_microseconds, &Validation::Any)?;
             }
-            _ => {
-                return Ok(false);
-            }
+            _ => return Ok(false),
         }
         Ok(true)
     }
@@ -1266,9 +1257,7 @@ impl LineProfileEntryJsonFieldTable {
             "selfMicroseconds" => {
                 reader.read_field(&mut self.self_microseconds, &Validation::Any)?;
             }
-            _ => {
-                return Ok(false);
-            }
+            _ => return Ok(false),
         }
         Ok(true)
     }

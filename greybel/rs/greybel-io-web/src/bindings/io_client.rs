@@ -38,11 +38,11 @@ impl Metadata for Io {
 
 impl Protocol for Io {
     const CHANNEL: &'static str = "greybel-io";
-    const CHANNEL_ID: u32 = 3626150436;
+    const CHANNEL_ID: u32 = 3_626_150_436;
     const VERSION: Version = Version { major: 2, minor: 0 };
     const VERSIONS: &'static [VersionInfo] = &[
         VersionInfo {
-            fingerprint: 2771364814,
+            fingerprint: 2_771_364_814,
             status: VersionStatus::Current,
         },
     ];
@@ -117,13 +117,13 @@ pub struct OutputBatch<'a> {
     pub update: Option<super::io::TerminalUpdate>,
 }
 
-impl<'a> Validatable for OutputBatch<'a> {
+impl Validatable for OutputBatch<'_> {
     fn validate(&self, _: &Validation) -> Result<(), ValidationError> {
         Ok(())
     }
 }
 
-impl<'a> Metadata for OutputBatch<'a> {
+impl Metadata for OutputBatch<'_> {
     const TAGS: &'static [Tag] = &[];
     const FIELDS: &'static [FieldMetadata] = &[
         FieldMetadata {
@@ -137,7 +137,7 @@ impl<'a> Metadata for OutputBatch<'a> {
     ];
 }
 
-impl<'a> FieldAccess for OutputBatch<'a> {
+impl FieldAccess for OutputBatch<'_> {
     fn fields(&self) -> &'static [FieldMetadata] {
         Self::FIELDS
     }
@@ -150,13 +150,13 @@ impl<'a> FieldAccess for OutputBatch<'a> {
     }
 }
 
-impl<'a> AsValueRef for OutputBatch<'a> {
+impl AsValueRef for OutputBatch<'_> {
     fn as_value_ref(&self) -> ValueRef<'_> {
         ValueRef::Struct(self)
     }
 }
 
-impl<'a> Encode<Binary> for OutputBatch<'a> {
+impl Encode<Binary> for OutputBatch<'_> {
     fn encode(&self, writer: &mut BinaryWriter) -> Result<(), typecast_binary::Error> {
         let mut flags = [0; 1];
         if self.update.is_some() {
@@ -172,19 +172,28 @@ impl<'a> Encode<Binary> for OutputBatch<'a> {
 }
 
 impl<'a> Decode<Binary> for OutputBatch<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(1)?];
-        let entries: Cow<'a, [super::io::Output]> = Decode::<Binary>::decode(reader)?;
-        let update: Option<super::io::TerminalUpdate> = if flags[0] & 1 != 0 {
+        let field_entries: Cow<'a, [super::io::Output]> = Decode::<
+            Binary,
+        >::decode(reader)?;
+        let field_update: Option<super::io::TerminalUpdate> = if flags[0] & 1 != 0 {
             Some(Decode::<Binary>::decode(reader)?)
         } else {
             None
         };
-        Ok(Self { entries, update })
+        Ok(Self {
+            entries: field_entries,
+            update: field_update,
+        })
     }
 }
 
-impl<'a> ValidatedDecode<Binary> for OutputBatch<'a> {
+impl ValidatedDecode<Binary> for OutputBatch<'_> {
     fn decode_with_validation(
         reader: &mut BinaryReader<'_>,
         _: &Validation,
@@ -200,19 +209,27 @@ pub struct OutputBatchRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for OutputBatchRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(1)?];
-        let entries: Vec<super::io::OutputRef<'a>> = BorrowDecode::<
+        let field_entries: Vec<super::io::OutputRef<'a>> = BorrowDecode::<
             Binary,
         >::decode_ref(reader)?;
-        let update: Option<super::io::TerminalUpdateRef<'a>> = if flags[0] & 1 != 0 {
+        let field_update: Option<super::io::TerminalUpdateRef<'a>> = if flags[0] & 1 != 0
+        {
             Some(BorrowDecode::<Binary>::decode_ref(reader)?)
         } else {
             None
         };
-        Ok(Self { entries, update })
+        Ok(Self {
+            entries: field_entries,
+            update: field_update,
+        })
     }
     fn decode_ref_with_validation(
         reader: &mut BinaryReader<'a>,
@@ -222,14 +239,14 @@ impl<'a> BorrowDecode<'a, Binary> for OutputBatchRef<'a> {
     }
 }
 
-impl<'a> OutputBatchRef<'a> {
+impl OutputBatchRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> OutputBatch<'static> {
         OutputBatch {
             entries: Cow::Owned(
-                self.entries.into_iter().map(|item| item.into_owned()).collect(),
+                self.entries.into_iter().map(super::io::OutputRef::into_owned).collect(),
             ),
-            update: self.update.map(|value| value.into_owned()),
+            update: self.update.map(super::io::TerminalUpdateRef::into_owned),
         }
     }
 }
@@ -242,7 +259,7 @@ impl Message for OutputBatch<'_> {
     const ID: u32 = 0;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
-        limit: 16777216,
+        limit: 16_777_216,
         message_item_size: None,
         response_item_size: None,
         message_items: Validation::Any,
@@ -264,13 +281,13 @@ pub struct ReadLine<'a> {
     pub echo: super::io::Echo,
 }
 
-impl<'a> Validatable for ReadLine<'a> {
+impl Validatable for ReadLine<'_> {
     fn validate(&self, _: &Validation) -> Result<(), ValidationError> {
         Ok(())
     }
 }
 
-impl<'a> Metadata for ReadLine<'a> {
+impl Metadata for ReadLine<'_> {
     const TAGS: &'static [Tag] = &[];
     const FIELDS: &'static [FieldMetadata] = &[
         FieldMetadata {
@@ -284,7 +301,7 @@ impl<'a> Metadata for ReadLine<'a> {
     ];
 }
 
-impl<'a> FieldAccess for ReadLine<'a> {
+impl FieldAccess for ReadLine<'_> {
     fn fields(&self) -> &'static [FieldMetadata] {
         Self::FIELDS
     }
@@ -297,13 +314,13 @@ impl<'a> FieldAccess for ReadLine<'a> {
     }
 }
 
-impl<'a> AsValueRef for ReadLine<'a> {
+impl AsValueRef for ReadLine<'_> {
     fn as_value_ref(&self) -> ValueRef<'_> {
         ValueRef::Struct(self)
     }
 }
 
-impl<'a> Encode<Binary> for ReadLine<'a> {
+impl Encode<Binary> for ReadLine<'_> {
     fn encode(&self, writer: &mut BinaryWriter) -> Result<(), typecast_binary::Error> {
         Encode::<Binary>::encode(&self.prompt, writer)?;
         Encode::<Binary>::encode(&self.echo, writer)?;
@@ -312,14 +329,21 @@ impl<'a> Encode<Binary> for ReadLine<'a> {
 }
 
 impl<'a> Decode<Binary> for ReadLine<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let prompt: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
-        let echo: super::io::Echo = Decode::<Binary>::decode(reader)?;
-        Ok(Self { prompt, echo })
+        let field_prompt: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
+        let field_echo: super::io::Echo = Decode::<Binary>::decode(reader)?;
+        Ok(Self {
+            prompt: field_prompt,
+            echo: field_echo,
+        })
     }
 }
 
-impl<'a> ValidatedDecode<Binary> for ReadLine<'a> {
+impl ValidatedDecode<Binary> for ReadLine<'_> {
     fn decode_with_validation(
         reader: &mut BinaryReader<'_>,
         _: &Validation,
@@ -340,13 +364,13 @@ pub struct ReadKey<'a> {
     pub prompt: Cow<'a, str>,
 }
 
-impl<'a> Validatable for ReadKey<'a> {
+impl Validatable for ReadKey<'_> {
     fn validate(&self, _: &Validation) -> Result<(), ValidationError> {
         Ok(())
     }
 }
 
-impl<'a> Metadata for ReadKey<'a> {
+impl Metadata for ReadKey<'_> {
     const TAGS: &'static [Tag] = &[];
     const FIELDS: &'static [FieldMetadata] = &[
         FieldMetadata {
@@ -356,7 +380,7 @@ impl<'a> Metadata for ReadKey<'a> {
     ];
 }
 
-impl<'a> FieldAccess for ReadKey<'a> {
+impl FieldAccess for ReadKey<'_> {
     fn fields(&self) -> &'static [FieldMetadata] {
         Self::FIELDS
     }
@@ -368,13 +392,13 @@ impl<'a> FieldAccess for ReadKey<'a> {
     }
 }
 
-impl<'a> AsValueRef for ReadKey<'a> {
+impl AsValueRef for ReadKey<'_> {
     fn as_value_ref(&self) -> ValueRef<'_> {
         ValueRef::Struct(self)
     }
 }
 
-impl<'a> Encode<Binary> for ReadKey<'a> {
+impl Encode<Binary> for ReadKey<'_> {
     fn encode(&self, writer: &mut BinaryWriter) -> Result<(), typecast_binary::Error> {
         Encode::<Binary>::encode(&self.prompt, writer)?;
         Ok(())
@@ -383,12 +407,12 @@ impl<'a> Encode<Binary> for ReadKey<'a> {
 
 impl<'a> Decode<Binary> for ReadKey<'a> {
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let prompt: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
-        Ok(Self { prompt })
+        let field_prompt: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
+        Ok(Self { prompt: field_prompt })
     }
 }
 
-impl<'a> ValidatedDecode<Binary> for ReadKey<'a> {
+impl ValidatedDecode<Binary> for ReadKey<'_> {
     fn decode_with_validation(
         reader: &mut BinaryReader<'_>,
         _: &Validation,
@@ -466,8 +490,10 @@ impl Encode<Binary> for PollKey {
 impl Decode<Binary> for PollKey {
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(1)?];
-        let has_key_capture: bool = flags[0] & 1 != 0;
-        Ok(Self { has_key_capture })
+        let field_has_key_capture: bool = flags[0] & 1 != 0;
+        Ok(Self {
+            has_key_capture: field_has_key_capture,
+        })
     }
 }
 
@@ -536,8 +562,10 @@ impl Encode<Binary> for OutputLimit {
 
 impl Decode<Binary> for OutputLimit {
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let excess_units: u64 = Decode::<Binary>::decode(reader)?;
-        Ok(Self { excess_units })
+        let field_excess_units: u64 = Decode::<Binary>::decode(reader)?;
+        Ok(Self {
+            excess_units: field_excess_units,
+        })
     }
 }
 
@@ -658,13 +686,13 @@ pub struct ShowScreen<'a> {
     pub entries: Cow<'a, [super::io::Output]>,
 }
 
-impl<'a> Validatable for ShowScreen<'a> {
+impl Validatable for ShowScreen<'_> {
     fn validate(&self, _: &Validation) -> Result<(), ValidationError> {
         Ok(())
     }
 }
 
-impl<'a> Metadata for ShowScreen<'a> {
+impl Metadata for ShowScreen<'_> {
     const TAGS: &'static [Tag] = &[];
     const FIELDS: &'static [FieldMetadata] = &[
         FieldMetadata {
@@ -674,7 +702,7 @@ impl<'a> Metadata for ShowScreen<'a> {
     ];
 }
 
-impl<'a> FieldAccess for ShowScreen<'a> {
+impl FieldAccess for ShowScreen<'_> {
     fn fields(&self) -> &'static [FieldMetadata] {
         Self::FIELDS
     }
@@ -686,13 +714,13 @@ impl<'a> FieldAccess for ShowScreen<'a> {
     }
 }
 
-impl<'a> AsValueRef for ShowScreen<'a> {
+impl AsValueRef for ShowScreen<'_> {
     fn as_value_ref(&self) -> ValueRef<'_> {
         ValueRef::Struct(self)
     }
 }
 
-impl<'a> Encode<Binary> for ShowScreen<'a> {
+impl Encode<Binary> for ShowScreen<'_> {
     fn encode(&self, writer: &mut BinaryWriter) -> Result<(), typecast_binary::Error> {
         Encode::<Binary>::encode(&self.entries, writer)?;
         Ok(())
@@ -701,12 +729,14 @@ impl<'a> Encode<Binary> for ShowScreen<'a> {
 
 impl<'a> Decode<Binary> for ShowScreen<'a> {
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let entries: Cow<'a, [super::io::Output]> = Decode::<Binary>::decode(reader)?;
-        Ok(Self { entries })
+        let field_entries: Cow<'a, [super::io::Output]> = Decode::<
+            Binary,
+        >::decode(reader)?;
+        Ok(Self { entries: field_entries })
     }
 }
 
-impl<'a> ValidatedDecode<Binary> for ShowScreen<'a> {
+impl ValidatedDecode<Binary> for ShowScreen<'_> {
     fn decode_with_validation(
         reader: &mut BinaryReader<'_>,
         _: &Validation,
@@ -724,10 +754,10 @@ impl<'a> BorrowDecode<'a, Binary> for ShowScreenRef<'a> {
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
-        let entries: Vec<super::io::OutputRef<'a>> = BorrowDecode::<
+        let field_entries: Vec<super::io::OutputRef<'a>> = BorrowDecode::<
             Binary,
         >::decode_ref(reader)?;
-        Ok(Self { entries })
+        Ok(Self { entries: field_entries })
     }
     fn decode_ref_with_validation(
         reader: &mut BinaryReader<'a>,
@@ -737,12 +767,12 @@ impl<'a> BorrowDecode<'a, Binary> for ShowScreenRef<'a> {
     }
 }
 
-impl<'a> ShowScreenRef<'a> {
+impl ShowScreenRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> ShowScreen<'static> {
         ShowScreen {
             entries: Cow::Owned(
-                self.entries.into_iter().map(|item| item.into_owned()).collect(),
+                self.entries.into_iter().map(super::io::OutputRef::into_owned).collect(),
             ),
         }
     }
@@ -756,7 +786,7 @@ impl Message for ShowScreen<'_> {
     const ID: u32 = 6;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
-        limit: 67108864,
+        limit: 67_108_864,
         message_item_size: None,
         response_item_size: None,
         message_items: Validation::Any,
@@ -783,13 +813,13 @@ pub struct TransactionEnd<'a> {
     pub failures: Cow<'a, [u32]>,
 }
 
-impl<'a> Validatable for TransactionEnd<'a> {
+impl Validatable for TransactionEnd<'_> {
     fn validate(&self, _: &Validation) -> Result<(), ValidationError> {
         Ok(())
     }
 }
 
-impl<'a> Metadata for TransactionEnd<'a> {
+impl Metadata for TransactionEnd<'_> {
     const TAGS: &'static [Tag] = &[];
     const FIELDS: &'static [FieldMetadata] = &[
         FieldMetadata {
@@ -811,7 +841,7 @@ impl<'a> Metadata for TransactionEnd<'a> {
     ];
 }
 
-impl<'a> FieldAccess for TransactionEnd<'a> {
+impl FieldAccess for TransactionEnd<'_> {
     fn fields(&self) -> &'static [FieldMetadata] {
         Self::FIELDS
     }
@@ -826,13 +856,13 @@ impl<'a> FieldAccess for TransactionEnd<'a> {
     }
 }
 
-impl<'a> AsValueRef for TransactionEnd<'a> {
+impl AsValueRef for TransactionEnd<'_> {
     fn as_value_ref(&self) -> ValueRef<'_> {
         ValueRef::Struct(self)
     }
 }
 
-impl<'a> Encode<Binary> for TransactionEnd<'a> {
+impl Encode<Binary> for TransactionEnd<'_> {
     fn encode(&self, writer: &mut BinaryWriter) -> Result<(), typecast_binary::Error> {
         Encode::<Binary>::encode(&self.transaction, writer)?;
         Encode::<Binary>::encode(&self.status, writer)?;
@@ -843,21 +873,25 @@ impl<'a> Encode<Binary> for TransactionEnd<'a> {
 }
 
 impl<'a> Decode<Binary> for TransactionEnd<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let transaction: u32 = Decode::<Binary>::decode(reader)?;
-        let status: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
-        let arrival_count: u32 = Decode::<Binary>::decode(reader)?;
-        let failures: Cow<'a, [u32]> = Decode::<Binary>::decode(reader)?;
+        let field_transaction: u32 = Decode::<Binary>::decode(reader)?;
+        let field_status: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
+        let field_arrival_count: u32 = Decode::<Binary>::decode(reader)?;
+        let field_failures: Cow<'a, [u32]> = Decode::<Binary>::decode(reader)?;
         Ok(Self {
-            transaction,
-            status,
-            arrival_count,
-            failures,
+            transaction: field_transaction,
+            status: field_status,
+            arrival_count: field_arrival_count,
+            failures: field_failures,
         })
     }
 }
 
-impl<'a> ValidatedDecode<Binary> for TransactionEnd<'a> {
+impl ValidatedDecode<Binary> for TransactionEnd<'_> {
     fn decode_with_validation(
         reader: &mut BinaryReader<'_>,
         _: &Validation,
@@ -877,18 +911,22 @@ pub struct TransactionEndRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for TransactionEndRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
-        let transaction: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let status: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let arrival_count: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let failures: Vec<u32> = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_transaction: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_status: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_arrival_count: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_failures: Vec<u32> = BorrowDecode::<Binary>::decode_ref(reader)?;
         Ok(Self {
-            transaction,
-            status,
-            arrival_count,
-            failures,
+            transaction: field_transaction,
+            status: field_status,
+            arrival_count: field_arrival_count,
+            failures: field_failures,
         })
     }
     fn decode_ref_with_validation(
@@ -899,7 +937,7 @@ impl<'a> BorrowDecode<'a, Binary> for TransactionEndRef<'a> {
     }
 }
 
-impl<'a> TransactionEndRef<'a> {
+impl TransactionEndRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> TransactionEnd<'static> {
         TransactionEnd {
@@ -931,13 +969,13 @@ pub struct ApplyGuiOps<'a> {
     pub censor: Option<Cow<'a, [super::io::CensorMode]>>,
 }
 
-impl<'a> Validatable for ApplyGuiOps<'a> {
+impl Validatable for ApplyGuiOps<'_> {
     fn validate(&self, _: &Validation) -> Result<(), ValidationError> {
         Ok(())
     }
 }
 
-impl<'a> Metadata for ApplyGuiOps<'a> {
+impl Metadata for ApplyGuiOps<'_> {
     const TAGS: &'static [Tag] = &[];
     const FIELDS: &'static [FieldMetadata] = &[
         FieldMetadata {
@@ -951,7 +989,7 @@ impl<'a> Metadata for ApplyGuiOps<'a> {
     ];
 }
 
-impl<'a> FieldAccess for ApplyGuiOps<'a> {
+impl FieldAccess for ApplyGuiOps<'_> {
     fn fields(&self) -> &'static [FieldMetadata] {
         Self::FIELDS
     }
@@ -964,13 +1002,13 @@ impl<'a> FieldAccess for ApplyGuiOps<'a> {
     }
 }
 
-impl<'a> AsValueRef for ApplyGuiOps<'a> {
+impl AsValueRef for ApplyGuiOps<'_> {
     fn as_value_ref(&self) -> ValueRef<'_> {
         ValueRef::Struct(self)
     }
 }
 
-impl<'a> Encode<Binary> for ApplyGuiOps<'a> {
+impl Encode<Binary> for ApplyGuiOps<'_> {
     fn encode(&self, writer: &mut BinaryWriter) -> Result<(), typecast_binary::Error> {
         let mut flags = [0; 1];
         if self.censor.is_some() {
@@ -986,19 +1024,27 @@ impl<'a> Encode<Binary> for ApplyGuiOps<'a> {
 }
 
 impl<'a> Decode<Binary> for ApplyGuiOps<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(1)?];
-        let ops: Cow<'a, [super::io::GuiOp]> = Decode::<Binary>::decode(reader)?;
-        let censor: Option<Cow<'a, [super::io::CensorMode]>> = if flags[0] & 1 != 0 {
+        let field_ops: Cow<'a, [super::io::GuiOp]> = Decode::<Binary>::decode(reader)?;
+        let field_censor: Option<Cow<'a, [super::io::CensorMode]>> = if flags[0] & 1 != 0
+        {
             Some(Decode::<Binary>::decode(reader)?)
         } else {
             None
         };
-        Ok(Self { ops, censor })
+        Ok(Self {
+            ops: field_ops,
+            censor: field_censor,
+        })
     }
 }
 
-impl<'a> ValidatedDecode<Binary> for ApplyGuiOps<'a> {
+impl ValidatedDecode<Binary> for ApplyGuiOps<'_> {
     fn decode_with_validation(
         reader: &mut BinaryReader<'_>,
         _: &Validation,
@@ -1015,19 +1061,26 @@ pub struct ApplyGuiOpsRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for ApplyGuiOpsRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(1)?];
-        let ops: Vec<super::io::GuiOpRef<'a>> = BorrowDecode::<
+        let field_ops: Vec<super::io::GuiOpRef<'a>> = BorrowDecode::<
             Binary,
         >::decode_ref(reader)?;
-        let censor: Option<Vec<super::io::CensorMode>> = if flags[0] & 1 != 0 {
+        let field_censor: Option<Vec<super::io::CensorMode>> = if flags[0] & 1 != 0 {
             Some(BorrowDecode::<Binary>::decode_ref(reader)?)
         } else {
             None
         };
-        Ok(Self { ops, censor })
+        Ok(Self {
+            ops: field_ops,
+            censor: field_censor,
+        })
     }
     fn decode_ref_with_validation(
         reader: &mut BinaryReader<'a>,
@@ -1037,12 +1090,12 @@ impl<'a> BorrowDecode<'a, Binary> for ApplyGuiOpsRef<'a> {
     }
 }
 
-impl<'a> ApplyGuiOpsRef<'a> {
+impl ApplyGuiOpsRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> ApplyGuiOps<'static> {
         ApplyGuiOps {
             ops: Cow::Owned(
-                self.ops.into_iter().map(|item| item.into_owned()).collect(),
+                self.ops.into_iter().map(super::io::GuiOpRef::into_owned).collect(),
             ),
             censor: self.censor.map(|value| Cow::Owned(value)),
         }
@@ -1057,7 +1110,7 @@ impl Message for ApplyGuiOps<'_> {
     const ID: u32 = 8;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
-        limit: 1048576,
+        limit: 1_048_576,
         message_item_size: None,
         response_item_size: None,
         message_items: Validation::Any,
@@ -1125,8 +1178,8 @@ impl Encode<Binary> for ReadGuiEvents {
 
 impl Decode<Binary> for ReadGuiEvents {
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let count: u32 = Decode::<Binary>::decode(reader)?;
-        Ok(Self { count })
+        let field_count: u32 = Decode::<Binary>::decode(reader)?;
+        Ok(Self { count: field_count })
     }
 }
 
@@ -1159,13 +1212,13 @@ pub struct GuiEventReport<'a> {
     pub drop: Option<super::io::GuiEventDrop>,
 }
 
-impl<'a> Validatable for GuiEventReport<'a> {
+impl Validatable for GuiEventReport<'_> {
     fn validate(&self, _: &Validation) -> Result<(), ValidationError> {
         Ok(())
     }
 }
 
-impl<'a> Metadata for GuiEventReport<'a> {
+impl Metadata for GuiEventReport<'_> {
     const TAGS: &'static [Tag] = &[];
     const FIELDS: &'static [FieldMetadata] = &[
         FieldMetadata {
@@ -1191,7 +1244,7 @@ impl<'a> Metadata for GuiEventReport<'a> {
     ];
 }
 
-impl<'a> FieldAccess for GuiEventReport<'a> {
+impl FieldAccess for GuiEventReport<'_> {
     fn fields(&self) -> &'static [FieldMetadata] {
         Self::FIELDS
     }
@@ -1207,13 +1260,13 @@ impl<'a> FieldAccess for GuiEventReport<'a> {
     }
 }
 
-impl<'a> AsValueRef for GuiEventReport<'a> {
+impl AsValueRef for GuiEventReport<'_> {
     fn as_value_ref(&self) -> ValueRef<'_> {
         ValueRef::Struct(self)
     }
 }
 
-impl<'a> Encode<Binary> for GuiEventReport<'a> {
+impl Encode<Binary> for GuiEventReport<'_> {
     fn encode(&self, writer: &mut BinaryWriter) -> Result<(), typecast_binary::Error> {
         let mut flags = [0; 1];
         if self.id.is_some() {
@@ -1242,36 +1295,40 @@ impl<'a> Encode<Binary> for GuiEventReport<'a> {
 }
 
 impl<'a> Decode<Binary> for GuiEventReport<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(7)?];
-        let window: u32 = Decode::<Binary>::decode(reader)?;
-        let id: Option<Cow<'a, str>> = if flags[0] & 1 != 0 {
+        let field_window: u32 = Decode::<Binary>::decode(reader)?;
+        let field_id: Option<Cow<'a, str>> = if flags[0] & 1 != 0 {
             Some(Decode::<Binary>::decode(reader)?)
         } else {
             None
         };
-        let kind: super::io::GuiEventKind = Decode::<Binary>::decode(reader)?;
-        let values: Option<Cow<'a, str>> = if flags[0] & 2 != 0 {
+        let field_kind: super::io::GuiEventKind = Decode::<Binary>::decode(reader)?;
+        let field_values: Option<Cow<'a, str>> = if flags[0] & 2 != 0 {
             Some(Decode::<Binary>::decode(reader)?)
         } else {
             None
         };
-        let drop: Option<super::io::GuiEventDrop> = if flags[0] & 4 != 0 {
+        let field_drop: Option<super::io::GuiEventDrop> = if flags[0] & 4 != 0 {
             Some(Decode::<Binary>::decode(reader)?)
         } else {
             None
         };
         Ok(Self {
-            window,
-            id,
-            kind,
-            values,
-            drop,
+            window: field_window,
+            id: field_id,
+            kind: field_kind,
+            values: field_values,
+            drop: field_drop,
         })
     }
 }
 
-impl<'a> ValidatedDecode<Binary> for GuiEventReport<'a> {
+impl ValidatedDecode<Binary> for GuiEventReport<'_> {
     fn decode_with_validation(
         reader: &mut BinaryReader<'_>,
         _: &Validation,
@@ -1292,33 +1349,39 @@ pub struct GuiEventReportRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for GuiEventReportRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(7)?];
-        let window: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let id: Option<&'a str> = if flags[0] & 1 != 0 {
+        let field_window: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_id: Option<&'a str> = if flags[0] & 1 != 0 {
             Some(BorrowDecode::<Binary>::decode_ref(reader)?)
         } else {
             None
         };
-        let kind: super::io::GuiEventKind = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let values: Option<&'a str> = if flags[0] & 2 != 0 {
+        let field_kind: super::io::GuiEventKind = BorrowDecode::<
+            Binary,
+        >::decode_ref(reader)?;
+        let field_values: Option<&'a str> = if flags[0] & 2 != 0 {
             Some(BorrowDecode::<Binary>::decode_ref(reader)?)
         } else {
             None
         };
-        let drop: Option<super::io::GuiEventDrop> = if flags[0] & 4 != 0 {
+        let field_drop: Option<super::io::GuiEventDrop> = if flags[0] & 4 != 0 {
             Some(BorrowDecode::<Binary>::decode_ref(reader)?)
         } else {
             None
         };
         Ok(Self {
-            window,
-            id,
-            kind,
-            values,
-            drop,
+            window: field_window,
+            id: field_id,
+            kind: field_kind,
+            values: field_values,
+            drop: field_drop,
         })
     }
     fn decode_ref_with_validation(
@@ -1329,7 +1392,7 @@ impl<'a> BorrowDecode<'a, Binary> for GuiEventReportRef<'a> {
     }
 }
 
-impl<'a> GuiEventReportRef<'a> {
+impl GuiEventReportRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> GuiEventReport<'static> {
         GuiEventReport {
@@ -1364,13 +1427,13 @@ pub struct GuiEvent<'a> {
     pub values: BTreeMap<String, String>,
 }
 
-impl<'a> Validatable for GuiEvent<'a> {
+impl Validatable for GuiEvent<'_> {
     fn validate(&self, _: &Validation) -> Result<(), ValidationError> {
         Ok(())
     }
 }
 
-impl<'a> Metadata for GuiEvent<'a> {
+impl Metadata for GuiEvent<'_> {
     const TAGS: &'static [Tag] = &[];
     const FIELDS: &'static [FieldMetadata] = &[
         FieldMetadata {
@@ -1392,7 +1455,7 @@ impl<'a> Metadata for GuiEvent<'a> {
     ];
 }
 
-impl<'a> FieldAccess for GuiEvent<'a> {
+impl FieldAccess for GuiEvent<'_> {
     fn fields(&self) -> &'static [FieldMetadata] {
         Self::FIELDS
     }
@@ -1407,13 +1470,13 @@ impl<'a> FieldAccess for GuiEvent<'a> {
     }
 }
 
-impl<'a> AsValueRef for GuiEvent<'a> {
+impl AsValueRef for GuiEvent<'_> {
     fn as_value_ref(&self) -> ValueRef<'_> {
         ValueRef::Struct(self)
     }
 }
 
-impl<'a> Encode<Binary> for GuiEvent<'a> {
+impl Encode<Binary> for GuiEvent<'_> {
     fn encode(&self, writer: &mut BinaryWriter) -> Result<(), typecast_binary::Error> {
         let mut flags = [0; 1];
         if self.id.is_some() {
@@ -1431,21 +1494,30 @@ impl<'a> Encode<Binary> for GuiEvent<'a> {
 }
 
 impl<'a> Decode<Binary> for GuiEvent<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(1)?];
-        let window: u32 = Decode::<Binary>::decode(reader)?;
-        let id: Option<Cow<'a, str>> = if flags[0] & 1 != 0 {
+        let field_window: u32 = Decode::<Binary>::decode(reader)?;
+        let field_id: Option<Cow<'a, str>> = if flags[0] & 1 != 0 {
             Some(Decode::<Binary>::decode(reader)?)
         } else {
             None
         };
-        let kind: super::io::GuiEventKind = Decode::<Binary>::decode(reader)?;
-        let values: BTreeMap<String, String> = Decode::<Binary>::decode(reader)?;
-        Ok(Self { window, id, kind, values })
+        let field_kind: super::io::GuiEventKind = Decode::<Binary>::decode(reader)?;
+        let field_values: BTreeMap<String, String> = Decode::<Binary>::decode(reader)?;
+        Ok(Self {
+            window: field_window,
+            id: field_id,
+            kind: field_kind,
+            values: field_values,
+        })
     }
 }
 
-impl<'a> ValidatedDecode<Binary> for GuiEvent<'a> {
+impl ValidatedDecode<Binary> for GuiEvent<'_> {
     fn decode_with_validation(
         reader: &mut BinaryReader<'_>,
         _: &Validation,
@@ -1464,21 +1536,32 @@ pub struct GuiEventRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for GuiEventRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(1)?];
-        let window: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let id: Option<&'a str> = if flags[0] & 1 != 0 {
+        let field_window: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_id: Option<&'a str> = if flags[0] & 1 != 0 {
             Some(BorrowDecode::<Binary>::decode_ref(reader)?)
         } else {
             None
         };
-        let kind: super::io::GuiEventKind = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let values: BTreeMap<&'a str, &'a str> = BorrowDecode::<
+        let field_kind: super::io::GuiEventKind = BorrowDecode::<
             Binary,
         >::decode_ref(reader)?;
-        Ok(Self { window, id, kind, values })
+        let field_values: BTreeMap<&'a str, &'a str> = BorrowDecode::<
+            Binary,
+        >::decode_ref(reader)?;
+        Ok(Self {
+            window: field_window,
+            id: field_id,
+            kind: field_kind,
+            values: field_values,
+        })
     }
     fn decode_ref_with_validation(
         reader: &mut BinaryReader<'a>,
@@ -1488,7 +1571,7 @@ impl<'a> BorrowDecode<'a, Binary> for GuiEventRef<'a> {
     }
 }
 
-impl<'a> GuiEventRef<'a> {
+impl GuiEventRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> GuiEvent<'static> {
         GuiEvent {
@@ -1543,7 +1626,7 @@ pub trait ProgramRouter: 'static {
 
 pub fn attach_dispatch<D: Driver, T: Dispatch, C: Codec>(
     channel: &Channel<Program, D, C>,
-    dispatch: Rc<T>,
+    dispatch: &Rc<T>,
 )
 where
     GuiEvent<
@@ -1551,7 +1634,7 @@ where
     >: Message<Sender = Page, Exchange = NoResponse> + InboundNotification<C>,
 {
     {
-        let dispatch = Rc::clone(&dispatch);
+        let dispatch = Rc::clone(dispatch);
         channel
             .subscribe::<
                 GuiEvent<'static>,
@@ -1561,7 +1644,15 @@ where
     }
 }
 
+#[allow(
+    clippy::trivially_copy_pass_by_ref,
+    reason = "every message is sent by reference, whatever its size"
+)]
 pub trait ProgramChannel {
+    /// # Errors
+    ///
+    /// Fails when the channel doesn't take the message: it is closed or at a limit, or the message
+    /// doesn't encode.
     fn send_output_batch(
         &self,
         message: &OutputBatch<'_>,
@@ -1569,6 +1660,10 @@ pub trait ProgramChannel {
         <<OutputBatch<'static> as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     >;
+    /// # Errors
+    ///
+    /// Fails when the channel doesn't take the message: it is closed or at a limit, or the message
+    /// doesn't encode.
     fn send_read_line(
         &self,
         message: &ReadLine<'_>,
@@ -1576,6 +1671,10 @@ pub trait ProgramChannel {
         <<ReadLine<'static> as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     >;
+    /// # Errors
+    ///
+    /// Fails when the channel doesn't take the message: it is closed or at a limit, or the message
+    /// doesn't encode.
     fn send_read_key(
         &self,
         message: &ReadKey<'_>,
@@ -1583,6 +1682,10 @@ pub trait ProgramChannel {
         <<ReadKey<'static> as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     >;
+    /// # Errors
+    ///
+    /// Fails when the channel doesn't take the message: it is closed or at a limit, or the message
+    /// doesn't encode.
     fn send_poll_key(
         &self,
         message: &PollKey,
@@ -1590,6 +1693,10 @@ pub trait ProgramChannel {
         <<PollKey as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     >;
+    /// # Errors
+    ///
+    /// Fails when the channel doesn't take the message: it is closed or at a limit, or the message
+    /// doesn't encode.
     fn send_output_limit(
         &self,
         message: &OutputLimit,
@@ -1597,6 +1704,10 @@ pub trait ProgramChannel {
         <<OutputLimit as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     >;
+    /// # Errors
+    ///
+    /// Fails when the channel doesn't take the message: it is closed or at a limit, or the message
+    /// doesn't encode.
     fn send_program_start(
         &self,
         message: &ProgramStart,
@@ -1604,6 +1715,10 @@ pub trait ProgramChannel {
         <<ProgramStart as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     >;
+    /// # Errors
+    ///
+    /// Fails when the channel doesn't take the message: it is closed or at a limit, or the message
+    /// doesn't encode.
     fn send_show_screen(
         &self,
         message: &ShowScreen<'_>,
@@ -1611,6 +1726,10 @@ pub trait ProgramChannel {
         <<ShowScreen<'static> as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     >;
+    /// # Errors
+    ///
+    /// Fails when the channel doesn't take the message: it is closed or at a limit, or the message
+    /// doesn't encode.
     fn send_transaction_end(
         &self,
         message: &TransactionEnd<'_>,
@@ -1618,6 +1737,10 @@ pub trait ProgramChannel {
         <<TransactionEnd<'static> as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     >;
+    /// # Errors
+    ///
+    /// Fails when the channel doesn't take the message: it is closed or at a limit, or the message
+    /// doesn't encode.
     fn send_apply_gui_ops(
         &self,
         message: &ApplyGuiOps<'_>,
@@ -1625,6 +1748,10 @@ pub trait ProgramChannel {
         <<ApplyGuiOps<'static> as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     >;
+    /// # Errors
+    ///
+    /// Fails when the channel doesn't take the message: it is closed or at a limit, or the message
+    /// doesn't encode.
     fn send_read_gui_events(
         &self,
         message: &ReadGuiEvents,
@@ -1632,6 +1759,10 @@ pub trait ProgramChannel {
         <<ReadGuiEvents as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     >;
+    /// # Errors
+    ///
+    /// Fails when the channel doesn't take the message: it is closed or at a limit, or the message
+    /// doesn't encode.
     fn send_gui_event_report(
         &self,
         message: &GuiEventReport<'_>,

@@ -77,6 +77,7 @@ impl Metadata for Reply {
 }
 
 impl AsValueRef for Reply {
+    #[allow(clippy::too_many_lines, reason = "one part per item of the schema")]
     fn as_value_ref(&self) -> ValueRef<'_> {
         match self {
             Self::NetworkConnection(value) => {
@@ -372,6 +373,7 @@ impl AsValueRef for Reply {
 }
 
 impl Encode<Binary> for Reply {
+    #[allow(clippy::too_many_lines, reason = "one part per item of the schema")]
     fn encode(&self, writer: &mut BinaryWriter) -> Result<(), typecast_binary::Error> {
         match self {
             Self::NetworkConnection(value) => {
@@ -694,7 +696,7 @@ impl<'a> BorrowDecode<'a, Binary> for ReplyRef<'a> {
     }
 }
 
-impl<'a> ReplyRef<'a> {
+impl ReplyRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> Reply {
         match self {
@@ -794,8 +796,8 @@ impl Encode<Binary> for PlayerTerminalReply {
 
 impl Decode<Binary> for PlayerTerminalReply {
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let pid: i32 = Decode::<Binary>::decode(reader)?;
-        Ok(Self { pid })
+        let field_pid: i32 = Decode::<Binary>::decode(reader)?;
+        Ok(Self { pid: field_pid })
     }
 }
 
@@ -895,16 +897,20 @@ impl Encode<Binary> for MemoryReply {
 }
 
 impl Decode<Binary> for MemoryReply {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let allocated: u64 = Decode::<Binary>::decode(reader)?;
-        let reserved: u64 = Decode::<Binary>::decode(reader)?;
-        let managed: u64 = Decode::<Binary>::decode(reader)?;
-        let resident: u64 = Decode::<Binary>::decode(reader)?;
+        let field_allocated: u64 = Decode::<Binary>::decode(reader)?;
+        let field_reserved: u64 = Decode::<Binary>::decode(reader)?;
+        let field_managed: u64 = Decode::<Binary>::decode(reader)?;
+        let field_resident: u64 = Decode::<Binary>::decode(reader)?;
         Ok(Self {
-            allocated,
-            reserved,
-            managed,
-            resident,
+            allocated: field_allocated,
+            reserved: field_reserved,
+            managed: field_managed,
+            resident: field_resident,
         })
     }
 }
@@ -1033,23 +1039,27 @@ impl Encode<Binary> for HookStateReply {
 }
 
 impl Decode<Binary> for HookStateReply {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(1)?];
-        let has_tray: bool = flags[0] & 1 != 0;
-        let badge: String = Decode::<Binary>::decode(reader)?;
-        let panel: Vec<String> = Decode::<Binary>::decode(reader)?;
-        let jobs: Vec<String> = Decode::<Binary>::decode(reader)?;
-        let windows: Vec<HookWindowState> = Decode::<Binary>::decode(reader)?;
-        let taskbar: Vec<String> = Decode::<Binary>::decode(reader)?;
-        let render_frame_interval: u32 = Decode::<Binary>::decode(reader)?;
+        let field_has_tray: bool = flags[0] & 1 != 0;
+        let field_badge: String = Decode::<Binary>::decode(reader)?;
+        let field_panel: Vec<String> = Decode::<Binary>::decode(reader)?;
+        let field_jobs: Vec<String> = Decode::<Binary>::decode(reader)?;
+        let field_windows: Vec<HookWindowState> = Decode::<Binary>::decode(reader)?;
+        let field_taskbar: Vec<String> = Decode::<Binary>::decode(reader)?;
+        let field_render_frame_interval: u32 = Decode::<Binary>::decode(reader)?;
         Ok(Self {
-            has_tray,
-            badge,
-            panel,
-            jobs,
-            windows,
-            taskbar,
-            render_frame_interval,
+            has_tray: field_has_tray,
+            badge: field_badge,
+            panel: field_panel,
+            jobs: field_jobs,
+            windows: field_windows,
+            taskbar: field_taskbar,
+            render_frame_interval: field_render_frame_interval,
         })
     }
 }
@@ -1080,27 +1090,33 @@ pub struct HookStateReplyRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for HookStateReplyRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(1)?];
-        let has_tray: bool = flags[0] & 1 != 0;
-        let badge: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let panel: Vec<&'a str> = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let jobs: Vec<&'a str> = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let windows: Vec<HookWindowStateRef<'a>> = BorrowDecode::<
+        let field_has_tray: bool = flags[0] & 1 != 0;
+        let field_badge: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_panel: Vec<&'a str> = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_jobs: Vec<&'a str> = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_windows: Vec<HookWindowStateRef<'a>> = BorrowDecode::<
             Binary,
         >::decode_ref(reader)?;
-        let taskbar: Vec<&'a str> = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let render_frame_interval: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_taskbar: Vec<&'a str> = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_render_frame_interval: u32 = BorrowDecode::<
+            Binary,
+        >::decode_ref(reader)?;
         Ok(Self {
-            has_tray,
-            badge,
-            panel,
-            jobs,
-            windows,
-            taskbar,
-            render_frame_interval,
+            has_tray: field_has_tray,
+            badge: field_badge,
+            panel: field_panel,
+            jobs: field_jobs,
+            windows: field_windows,
+            taskbar: field_taskbar,
+            render_frame_interval: field_render_frame_interval,
         })
     }
     fn decode_ref_with_validation(
@@ -1111,7 +1127,7 @@ impl<'a> BorrowDecode<'a, Binary> for HookStateReplyRef<'a> {
     }
 }
 
-impl<'a> HookStateReplyRef<'a> {
+impl HookStateReplyRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> HookStateReply {
         HookStateReply {
@@ -1119,7 +1135,11 @@ impl<'a> HookStateReplyRef<'a> {
             badge: String::from(self.badge),
             panel: self.panel.into_iter().map(String::from).collect(),
             jobs: self.jobs.into_iter().map(String::from).collect(),
-            windows: self.windows.into_iter().map(|item| item.into_owned()).collect(),
+            windows: self
+                .windows
+                .into_iter()
+                .map(HookWindowStateRef::into_owned)
+                .collect(),
             taskbar: self.taskbar.into_iter().map(String::from).collect(),
             render_frame_interval: self.render_frame_interval,
         }
@@ -1240,27 +1260,31 @@ impl Encode<Binary> for HookWindowState {
 }
 
 impl Decode<Binary> for HookWindowState {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(3)?];
-        let id: String = Decode::<Binary>::decode(reader)?;
-        let title: String = Decode::<Binary>::decode(reader)?;
-        let lines: Vec<String> = Decode::<Binary>::decode(reader)?;
-        let buttons: Vec<String> = Decode::<Binary>::decode(reader)?;
-        let is_collapsed: bool = flags[0] & 1 != 0;
-        let scale: f32 = Decode::<Binary>::decode(reader)?;
-        let alpha: f32 = Decode::<Binary>::decode(reader)?;
-        let is_closing: bool = flags[0] & 2 != 0;
-        let animation: String = Decode::<Binary>::decode(reader)?;
+        let field_id: String = Decode::<Binary>::decode(reader)?;
+        let field_title: String = Decode::<Binary>::decode(reader)?;
+        let field_lines: Vec<String> = Decode::<Binary>::decode(reader)?;
+        let field_buttons: Vec<String> = Decode::<Binary>::decode(reader)?;
+        let field_is_collapsed: bool = flags[0] & 1 != 0;
+        let field_scale: f32 = Decode::<Binary>::decode(reader)?;
+        let field_alpha: f32 = Decode::<Binary>::decode(reader)?;
+        let field_is_closing: bool = flags[0] & 2 != 0;
+        let field_animation: String = Decode::<Binary>::decode(reader)?;
         Ok(Self {
-            id,
-            title,
-            lines,
-            buttons,
-            is_collapsed,
-            scale,
-            alpha,
-            is_closing,
-            animation,
+            id: field_id,
+            title: field_title,
+            lines: field_lines,
+            buttons: field_buttons,
+            is_collapsed: field_is_collapsed,
+            scale: field_scale,
+            alpha: field_alpha,
+            is_closing: field_is_closing,
+            animation: field_animation,
         })
     }
 }
@@ -1293,29 +1317,33 @@ pub struct HookWindowStateRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for HookWindowStateRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(3)?];
-        let id: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let title: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let lines: Vec<&'a str> = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let buttons: Vec<&'a str> = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let is_collapsed: bool = flags[0] & 1 != 0;
-        let scale: f32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let alpha: f32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let is_closing: bool = flags[0] & 2 != 0;
-        let animation: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_id: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_title: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_lines: Vec<&'a str> = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_buttons: Vec<&'a str> = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_is_collapsed: bool = flags[0] & 1 != 0;
+        let field_scale: f32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_alpha: f32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_is_closing: bool = flags[0] & 2 != 0;
+        let field_animation: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
         Ok(Self {
-            id,
-            title,
-            lines,
-            buttons,
-            is_collapsed,
-            scale,
-            alpha,
-            is_closing,
-            animation,
+            id: field_id,
+            title: field_title,
+            lines: field_lines,
+            buttons: field_buttons,
+            is_collapsed: field_is_collapsed,
+            scale: field_scale,
+            alpha: field_alpha,
+            is_closing: field_is_closing,
+            animation: field_animation,
         })
     }
     fn decode_ref_with_validation(
@@ -1326,7 +1354,7 @@ impl<'a> BorrowDecode<'a, Binary> for HookWindowStateRef<'a> {
     }
 }
 
-impl<'a> HookWindowStateRef<'a> {
+impl HookWindowStateRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> HookWindowState {
         HookWindowState {
@@ -1406,11 +1434,19 @@ impl Encode<Binary> for WindowImageReply {
 }
 
 impl Decode<Binary> for WindowImageReply {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let png: Bytes = Decode::<Binary>::decode(reader)?;
-        let title: String = Decode::<Binary>::decode(reader)?;
-        let content: ImageArea = Decode::<Binary>::decode(reader)?;
-        Ok(Self { png, title, content })
+        let field_png: Bytes = Decode::<Binary>::decode(reader)?;
+        let field_title: String = Decode::<Binary>::decode(reader)?;
+        let field_content: ImageArea = Decode::<Binary>::decode(reader)?;
+        Ok(Self {
+            png: field_png,
+            title: field_title,
+            content: field_content,
+        })
     }
 }
 
@@ -1432,13 +1468,21 @@ pub struct WindowImageReplyRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for WindowImageReplyRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
-        let png: &'a [u8] = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let title: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let content: ImageArea = BorrowDecode::<Binary>::decode_ref(reader)?;
-        Ok(Self { png, title, content })
+        let field_png: &'a [u8] = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_title: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_content: ImageArea = BorrowDecode::<Binary>::decode_ref(reader)?;
+        Ok(Self {
+            png: field_png,
+            title: field_title,
+            content: field_content,
+        })
     }
     fn decode_ref_with_validation(
         reader: &mut BinaryReader<'a>,
@@ -1448,7 +1492,7 @@ impl<'a> BorrowDecode<'a, Binary> for WindowImageReplyRef<'a> {
     }
 }
 
-impl<'a> WindowImageReplyRef<'a> {
+impl WindowImageReplyRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> WindowImageReply {
         WindowImageReply {
@@ -1547,20 +1591,24 @@ impl Encode<Binary> for ScriptWindowImageReply {
 }
 
 impl Decode<Binary> for ScriptWindowImageReply {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let png: Bytes = Decode::<Binary>::decode(reader)?;
-        let title: String = Decode::<Binary>::decode(reader)?;
-        let screen: ImageArea = Decode::<Binary>::decode(reader)?;
-        let dialog: ImageArea = Decode::<Binary>::decode(reader)?;
-        let content: ImageArea = Decode::<Binary>::decode(reader)?;
-        let widgets: Vec<ScriptWidgetArea> = Decode::<Binary>::decode(reader)?;
+        let field_png: Bytes = Decode::<Binary>::decode(reader)?;
+        let field_title: String = Decode::<Binary>::decode(reader)?;
+        let field_screen: ImageArea = Decode::<Binary>::decode(reader)?;
+        let field_dialog: ImageArea = Decode::<Binary>::decode(reader)?;
+        let field_content: ImageArea = Decode::<Binary>::decode(reader)?;
+        let field_widgets: Vec<ScriptWidgetArea> = Decode::<Binary>::decode(reader)?;
         Ok(Self {
-            png,
-            title,
-            screen,
-            dialog,
-            content,
-            widgets,
+            png: field_png,
+            title: field_title,
+            screen: field_screen,
+            dialog: field_dialog,
+            content: field_content,
+            widgets: field_widgets,
         })
     }
 }
@@ -1589,24 +1637,28 @@ pub struct ScriptWindowImageReplyRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for ScriptWindowImageReplyRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
-        let png: &'a [u8] = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let title: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let screen: ImageArea = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let dialog: ImageArea = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let content: ImageArea = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let widgets: Vec<ScriptWidgetAreaRef<'a>> = BorrowDecode::<
+        let field_png: &'a [u8] = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_title: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_screen: ImageArea = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_dialog: ImageArea = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_content: ImageArea = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_widgets: Vec<ScriptWidgetAreaRef<'a>> = BorrowDecode::<
             Binary,
         >::decode_ref(reader)?;
         Ok(Self {
-            png,
-            title,
-            screen,
-            dialog,
-            content,
-            widgets,
+            png: field_png,
+            title: field_title,
+            screen: field_screen,
+            dialog: field_dialog,
+            content: field_content,
+            widgets: field_widgets,
         })
     }
     fn decode_ref_with_validation(
@@ -1617,7 +1669,7 @@ impl<'a> BorrowDecode<'a, Binary> for ScriptWindowImageReplyRef<'a> {
     }
 }
 
-impl<'a> ScriptWindowImageReplyRef<'a> {
+impl ScriptWindowImageReplyRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> ScriptWindowImageReply {
         ScriptWindowImageReply {
@@ -1626,7 +1678,11 @@ impl<'a> ScriptWindowImageReplyRef<'a> {
             screen: self.screen,
             dialog: self.dialog,
             content: self.content,
-            widgets: self.widgets.into_iter().map(|item| item.into_owned()).collect(),
+            widgets: self
+                .widgets
+                .into_iter()
+                .map(ScriptWidgetAreaRef::into_owned)
+                .collect(),
         }
     }
 }
@@ -1732,23 +1788,27 @@ impl Encode<Binary> for ScriptWidgetArea {
 }
 
 impl Decode<Binary> for ScriptWidgetArea {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(7)?];
-        let id: String = Decode::<Binary>::decode(reader)?;
-        let kind: String = Decode::<Binary>::decode(reader)?;
-        let parent: String = Decode::<Binary>::decode(reader)?;
-        let area: ImageArea = Decode::<Binary>::decode(reader)?;
-        let is_visible: bool = flags[0] & 1 != 0;
-        let is_enabled: bool = flags[0] & 2 != 0;
-        let is_focused: bool = flags[0] & 4 != 0;
+        let field_id: String = Decode::<Binary>::decode(reader)?;
+        let field_kind: String = Decode::<Binary>::decode(reader)?;
+        let field_parent: String = Decode::<Binary>::decode(reader)?;
+        let field_area: ImageArea = Decode::<Binary>::decode(reader)?;
+        let field_is_visible: bool = flags[0] & 1 != 0;
+        let field_is_enabled: bool = flags[0] & 2 != 0;
+        let field_is_focused: bool = flags[0] & 4 != 0;
         Ok(Self {
-            id,
-            kind,
-            parent,
-            area,
-            is_visible,
-            is_enabled,
-            is_focused,
+            id: field_id,
+            kind: field_kind,
+            parent: field_parent,
+            area: field_area,
+            is_visible: field_is_visible,
+            is_enabled: field_is_enabled,
+            is_focused: field_is_focused,
         })
     }
 }
@@ -1778,25 +1838,29 @@ pub struct ScriptWidgetAreaRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for ScriptWidgetAreaRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(7)?];
-        let id: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let kind: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let parent: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let area: ImageArea = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let is_visible: bool = flags[0] & 1 != 0;
-        let is_enabled: bool = flags[0] & 2 != 0;
-        let is_focused: bool = flags[0] & 4 != 0;
+        let field_id: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_kind: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_parent: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_area: ImageArea = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_is_visible: bool = flags[0] & 1 != 0;
+        let field_is_enabled: bool = flags[0] & 2 != 0;
+        let field_is_focused: bool = flags[0] & 4 != 0;
         Ok(Self {
-            id,
-            kind,
-            parent,
-            area,
-            is_visible,
-            is_enabled,
-            is_focused,
+            id: field_id,
+            kind: field_kind,
+            parent: field_parent,
+            area: field_area,
+            is_visible: field_is_visible,
+            is_enabled: field_is_enabled,
+            is_focused: field_is_focused,
         })
     }
     fn decode_ref_with_validation(
@@ -1807,7 +1871,7 @@ impl<'a> BorrowDecode<'a, Binary> for ScriptWidgetAreaRef<'a> {
     }
 }
 
-impl<'a> ScriptWidgetAreaRef<'a> {
+impl ScriptWidgetAreaRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> ScriptWidgetArea {
         ScriptWidgetArea {
@@ -1891,12 +1955,21 @@ impl Encode<Binary> for ImageArea {
 }
 
 impl Decode<Binary> for ImageArea {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let x: u32 = Decode::<Binary>::decode(reader)?;
-        let y: u32 = Decode::<Binary>::decode(reader)?;
-        let width: u32 = Decode::<Binary>::decode(reader)?;
-        let height: u32 = Decode::<Binary>::decode(reader)?;
-        Ok(Self { x, y, width, height })
+        let field_x: u32 = Decode::<Binary>::decode(reader)?;
+        let field_y: u32 = Decode::<Binary>::decode(reader)?;
+        let field_width: u32 = Decode::<Binary>::decode(reader)?;
+        let field_height: u32 = Decode::<Binary>::decode(reader)?;
+        Ok(Self {
+            x: field_x,
+            y: field_y,
+            width: field_width,
+            height: field_height,
+        })
     }
 }
 
@@ -1995,17 +2068,21 @@ impl Encode<Binary> for NetworkConnectionReply {
 }
 
 impl Decode<Binary> for NetworkConnectionReply {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(1)?];
-        let is_connected: bool = flags[0] & 1 != 0;
-        let public_ip: String = Decode::<Binary>::decode(reader)?;
-        let local_ip: String = Decode::<Binary>::decode(reader)?;
-        let error: String = Decode::<Binary>::decode(reader)?;
+        let field_is_connected: bool = flags[0] & 1 != 0;
+        let field_public_ip: String = Decode::<Binary>::decode(reader)?;
+        let field_local_ip: String = Decode::<Binary>::decode(reader)?;
+        let field_error: String = Decode::<Binary>::decode(reader)?;
         Ok(Self {
-            is_connected,
-            public_ip,
-            local_ip,
-            error,
+            is_connected: field_is_connected,
+            public_ip: field_public_ip,
+            local_ip: field_local_ip,
+            error: field_error,
         })
     }
 }
@@ -2028,19 +2105,23 @@ pub struct NetworkConnectionReplyRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for NetworkConnectionReplyRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(1)?];
-        let is_connected: bool = flags[0] & 1 != 0;
-        let public_ip: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let local_ip: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let error: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_is_connected: bool = flags[0] & 1 != 0;
+        let field_public_ip: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_local_ip: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_error: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
         Ok(Self {
-            is_connected,
-            public_ip,
-            local_ip,
-            error,
+            is_connected: field_is_connected,
+            public_ip: field_public_ip,
+            local_ip: field_local_ip,
+            error: field_error,
         })
     }
     fn decode_ref_with_validation(
@@ -2051,7 +2132,7 @@ impl<'a> BorrowDecode<'a, Binary> for NetworkConnectionReplyRef<'a> {
     }
 }
 
-impl<'a> NetworkConnectionReplyRef<'a> {
+impl NetworkConnectionReplyRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> NetworkConnectionReply {
         NetworkConnectionReply {
@@ -2124,11 +2205,19 @@ impl Encode<Binary> for PlayerReadyReply {
 }
 
 impl Decode<Binary> for PlayerReadyReply {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let id: String = Decode::<Binary>::decode(reader)?;
-        let user: String = Decode::<Binary>::decode(reader)?;
-        let machine: String = Decode::<Binary>::decode(reader)?;
-        Ok(Self { id, user, machine })
+        let field_id: String = Decode::<Binary>::decode(reader)?;
+        let field_user: String = Decode::<Binary>::decode(reader)?;
+        let field_machine: String = Decode::<Binary>::decode(reader)?;
+        Ok(Self {
+            id: field_id,
+            user: field_user,
+            machine: field_machine,
+        })
     }
 }
 
@@ -2149,13 +2238,21 @@ pub struct PlayerReadyReplyRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for PlayerReadyReplyRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
-        let id: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let user: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let machine: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        Ok(Self { id, user, machine })
+        let field_id: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_user: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_machine: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        Ok(Self {
+            id: field_id,
+            user: field_user,
+            machine: field_machine,
+        })
     }
     fn decode_ref_with_validation(
         reader: &mut BinaryReader<'a>,
@@ -2165,7 +2262,7 @@ impl<'a> BorrowDecode<'a, Binary> for PlayerReadyReplyRef<'a> {
     }
 }
 
-impl<'a> PlayerReadyReplyRef<'a> {
+impl PlayerReadyReplyRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> PlayerReadyReply {
         PlayerReadyReply {
@@ -2230,10 +2327,17 @@ impl Encode<Binary> for DebugReadyReply {
 }
 
 impl Decode<Binary> for DebugReadyReply {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let user: String = Decode::<Binary>::decode(reader)?;
-        let password: String = Decode::<Binary>::decode(reader)?;
-        Ok(Self { user, password })
+        let field_user: String = Decode::<Binary>::decode(reader)?;
+        let field_password: String = Decode::<Binary>::decode(reader)?;
+        Ok(Self {
+            user: field_user,
+            password: field_password,
+        })
     }
 }
 
@@ -2253,12 +2357,19 @@ pub struct DebugReadyReplyRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for DebugReadyReplyRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
-        let user: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let password: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        Ok(Self { user, password })
+        let field_user: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_password: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        Ok(Self {
+            user: field_user,
+            password: field_password,
+        })
     }
     fn decode_ref_with_validation(
         reader: &mut BinaryReader<'a>,
@@ -2268,7 +2379,7 @@ impl<'a> BorrowDecode<'a, Binary> for DebugReadyReplyRef<'a> {
     }
 }
 
-impl<'a> DebugReadyReplyRef<'a> {
+impl DebugReadyReplyRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> DebugReadyReply {
         DebugReadyReply {
@@ -2326,8 +2437,8 @@ impl Encode<Binary> for FileWriteReply {
 
 impl Decode<Binary> for FileWriteReply {
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let path: String = Decode::<Binary>::decode(reader)?;
-        Ok(Self { path })
+        let field_path: String = Decode::<Binary>::decode(reader)?;
+        Ok(Self { path: field_path })
     }
 }
 
@@ -2349,8 +2460,8 @@ impl<'a> BorrowDecode<'a, Binary> for FileWriteReplyRef<'a> {
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
-        let path: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        Ok(Self { path })
+        let field_path: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        Ok(Self { path: field_path })
     }
     fn decode_ref_with_validation(
         reader: &mut BinaryReader<'a>,
@@ -2360,7 +2471,7 @@ impl<'a> BorrowDecode<'a, Binary> for FileWriteReplyRef<'a> {
     }
 }
 
-impl<'a> FileWriteReplyRef<'a> {
+impl FileWriteReplyRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> FileWriteReply {
         FileWriteReply {
@@ -2423,10 +2534,17 @@ impl Encode<Binary> for NetworkCreationReply {
 }
 
 impl Decode<Binary> for NetworkCreationReply {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let public_ip: String = Decode::<Binary>::decode(reader)?;
-        let local_ip: String = Decode::<Binary>::decode(reader)?;
-        Ok(Self { public_ip, local_ip })
+        let field_public_ip: String = Decode::<Binary>::decode(reader)?;
+        let field_local_ip: String = Decode::<Binary>::decode(reader)?;
+        Ok(Self {
+            public_ip: field_public_ip,
+            local_ip: field_local_ip,
+        })
     }
 }
 
@@ -2446,12 +2564,19 @@ pub struct NetworkCreationReplyRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for NetworkCreationReplyRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
-        let public_ip: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let local_ip: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        Ok(Self { public_ip, local_ip })
+        let field_public_ip: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_local_ip: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        Ok(Self {
+            public_ip: field_public_ip,
+            local_ip: field_local_ip,
+        })
     }
     fn decode_ref_with_validation(
         reader: &mut BinaryReader<'a>,
@@ -2461,7 +2586,7 @@ impl<'a> BorrowDecode<'a, Binary> for NetworkCreationReplyRef<'a> {
     }
 }
 
-impl<'a> NetworkCreationReplyRef<'a> {
+impl NetworkCreationReplyRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> NetworkCreationReply {
         NetworkCreationReply {
@@ -2557,25 +2682,29 @@ impl Encode<Binary> for ExecutionResultReply {
 }
 
 impl Decode<Binary> for ExecutionResultReply {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(7)?];
-        let output: String = Decode::<Binary>::decode(reader)?;
-        let is_failed: bool = flags[0] & 1 != 0;
-        let png: Option<Bytes> = if flags[0] & 2 != 0 {
+        let field_output: String = Decode::<Binary>::decode(reader)?;
+        let field_is_failed: bool = flags[0] & 1 != 0;
+        let field_png: Option<Bytes> = if flags[0] & 2 != 0 {
             Some(Decode::<Binary>::decode(reader)?)
         } else {
             None
         };
-        let capture_microseconds: Option<Vec<u64>> = if flags[0] & 4 != 0 {
+        let field_capture_microseconds: Option<Vec<u64>> = if flags[0] & 4 != 0 {
             Some(Decode::<Binary>::decode(reader)?)
         } else {
             None
         };
         Ok(Self {
-            output,
-            is_failed,
-            png,
-            capture_microseconds,
+            output: field_output,
+            is_failed: field_is_failed,
+            png: field_png,
+            capture_microseconds: field_capture_microseconds,
         })
     }
 }
@@ -2600,27 +2729,31 @@ pub struct ExecutionResultReplyRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for ExecutionResultReplyRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(7)?];
-        let output: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let is_failed: bool = flags[0] & 1 != 0;
-        let png: Option<&'a [u8]> = if flags[0] & 2 != 0 {
+        let field_output: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_is_failed: bool = flags[0] & 1 != 0;
+        let field_png: Option<&'a [u8]> = if flags[0] & 2 != 0 {
             Some(BorrowDecode::<Binary>::decode_ref(reader)?)
         } else {
             None
         };
-        let capture_microseconds: Option<Vec<u64>> = if flags[0] & 4 != 0 {
+        let field_capture_microseconds: Option<Vec<u64>> = if flags[0] & 4 != 0 {
             Some(BorrowDecode::<Binary>::decode_ref(reader)?)
         } else {
             None
         };
         Ok(Self {
-            output,
-            is_failed,
-            png,
-            capture_microseconds,
+            output: field_output,
+            is_failed: field_is_failed,
+            png: field_png,
+            capture_microseconds: field_capture_microseconds,
         })
     }
     fn decode_ref_with_validation(
@@ -2631,7 +2764,7 @@ impl<'a> BorrowDecode<'a, Binary> for ExecutionResultReplyRef<'a> {
     }
 }
 
-impl<'a> ExecutionResultReplyRef<'a> {
+impl ExecutionResultReplyRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> ExecutionResultReply {
         ExecutionResultReply {
@@ -2718,17 +2851,21 @@ impl Encode<Binary> for PairExecutionResultReply {
 }
 
 impl Decode<Binary> for PairExecutionResultReply {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(3)?];
-        let first_output: String = Decode::<Binary>::decode(reader)?;
-        let is_first_failed: bool = flags[0] & 1 != 0;
-        let second_output: String = Decode::<Binary>::decode(reader)?;
-        let is_second_failed: bool = flags[0] & 2 != 0;
+        let field_first_output: String = Decode::<Binary>::decode(reader)?;
+        let field_is_first_failed: bool = flags[0] & 1 != 0;
+        let field_second_output: String = Decode::<Binary>::decode(reader)?;
+        let field_is_second_failed: bool = flags[0] & 2 != 0;
         Ok(Self {
-            first_output,
-            is_first_failed,
-            second_output,
-            is_second_failed,
+            first_output: field_first_output,
+            is_first_failed: field_is_first_failed,
+            second_output: field_second_output,
+            is_second_failed: field_is_second_failed,
         })
     }
 }
@@ -2751,19 +2888,23 @@ pub struct PairExecutionResultReplyRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for PairExecutionResultReplyRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(3)?];
-        let first_output: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let is_first_failed: bool = flags[0] & 1 != 0;
-        let second_output: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let is_second_failed: bool = flags[0] & 2 != 0;
+        let field_first_output: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_is_first_failed: bool = flags[0] & 1 != 0;
+        let field_second_output: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_is_second_failed: bool = flags[0] & 2 != 0;
         Ok(Self {
-            first_output,
-            is_first_failed,
-            second_output,
-            is_second_failed,
+            first_output: field_first_output,
+            is_first_failed: field_is_first_failed,
+            second_output: field_second_output,
+            is_second_failed: field_is_second_failed,
         })
     }
     fn decode_ref_with_validation(
@@ -2774,7 +2915,7 @@ impl<'a> BorrowDecode<'a, Binary> for PairExecutionResultReplyRef<'a> {
     }
 }
 
-impl<'a> PairExecutionResultReplyRef<'a> {
+impl PairExecutionResultReplyRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> PairExecutionResultReply {
         PairExecutionResultReply {
@@ -2868,20 +3009,24 @@ impl Encode<Binary> for PlayerStateReply {
 }
 
 impl Decode<Binary> for PlayerStateReply {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let id: String = Decode::<Binary>::decode(reader)?;
-        let public_ip: String = Decode::<Binary>::decode(reader)?;
-        let local_ip: String = Decode::<Binary>::decode(reader)?;
-        let users: Vec<String> = Decode::<Binary>::decode(reader)?;
-        let ram: u32 = Decode::<Binary>::decode(reader)?;
-        let processes: u32 = Decode::<Binary>::decode(reader)?;
+        let field_id: String = Decode::<Binary>::decode(reader)?;
+        let field_public_ip: String = Decode::<Binary>::decode(reader)?;
+        let field_local_ip: String = Decode::<Binary>::decode(reader)?;
+        let field_users: Vec<String> = Decode::<Binary>::decode(reader)?;
+        let field_ram: u32 = Decode::<Binary>::decode(reader)?;
+        let field_processes: u32 = Decode::<Binary>::decode(reader)?;
         Ok(Self {
-            id,
-            public_ip,
-            local_ip,
-            users,
-            ram,
-            processes,
+            id: field_id,
+            public_ip: field_public_ip,
+            local_ip: field_local_ip,
+            users: field_users,
+            ram: field_ram,
+            processes: field_processes,
         })
     }
 }
@@ -2906,22 +3051,26 @@ pub struct PlayerStateReplyRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for PlayerStateReplyRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
-        let id: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let public_ip: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let local_ip: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let users: Vec<&'a str> = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let ram: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let processes: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_id: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_public_ip: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_local_ip: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_users: Vec<&'a str> = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_ram: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_processes: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
         Ok(Self {
-            id,
-            public_ip,
-            local_ip,
-            users,
-            ram,
-            processes,
+            id: field_id,
+            public_ip: field_public_ip,
+            local_ip: field_local_ip,
+            users: field_users,
+            ram: field_ram,
+            processes: field_processes,
         })
     }
     fn decode_ref_with_validation(
@@ -2932,7 +3081,7 @@ impl<'a> BorrowDecode<'a, Binary> for PlayerStateReplyRef<'a> {
     }
 }
 
-impl<'a> PlayerStateReplyRef<'a> {
+impl PlayerStateReplyRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> PlayerStateReply {
         PlayerStateReply {
@@ -2994,8 +3143,8 @@ impl Encode<Binary> for TrafficReadyReply {
 
 impl Decode<Binary> for TrafficReadyReply {
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let plate: String = Decode::<Binary>::decode(reader)?;
-        Ok(Self { plate })
+        let field_plate: String = Decode::<Binary>::decode(reader)?;
+        Ok(Self { plate: field_plate })
     }
 }
 
@@ -3017,8 +3166,8 @@ impl<'a> BorrowDecode<'a, Binary> for TrafficReadyReplyRef<'a> {
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
-        let plate: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        Ok(Self { plate })
+        let field_plate: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        Ok(Self { plate: field_plate })
     }
     fn decode_ref_with_validation(
         reader: &mut BinaryReader<'a>,
@@ -3028,7 +3177,7 @@ impl<'a> BorrowDecode<'a, Binary> for TrafficReadyReplyRef<'a> {
     }
 }
 
-impl<'a> TrafficReadyReplyRef<'a> {
+impl TrafficReadyReplyRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> TrafficReadyReply {
         TrafficReadyReply {
@@ -3086,8 +3235,8 @@ impl Encode<Binary> for KernelReplacementReply {
 
 impl Decode<Binary> for KernelReplacementReply {
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let original: String = Decode::<Binary>::decode(reader)?;
-        Ok(Self { original })
+        let field_original: String = Decode::<Binary>::decode(reader)?;
+        Ok(Self { original: field_original })
     }
 }
 
@@ -3109,8 +3258,8 @@ impl<'a> BorrowDecode<'a, Binary> for KernelReplacementReplyRef<'a> {
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
-        let original: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        Ok(Self { original })
+        let field_original: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        Ok(Self { original: field_original })
     }
     fn decode_ref_with_validation(
         reader: &mut BinaryReader<'a>,
@@ -3120,7 +3269,7 @@ impl<'a> BorrowDecode<'a, Binary> for KernelReplacementReplyRef<'a> {
     }
 }
 
-impl<'a> KernelReplacementReplyRef<'a> {
+impl KernelReplacementReplyRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> KernelReplacementReply {
         KernelReplacementReply {
@@ -3177,8 +3326,8 @@ impl Encode<Binary> for ExploitsReply {
 
 impl Decode<Binary> for ExploitsReply {
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let exploits: Vec<ExploitSnapshot> = Decode::<Binary>::decode(reader)?;
-        Ok(Self { exploits })
+        let field_exploits: Vec<ExploitSnapshot> = Decode::<Binary>::decode(reader)?;
+        Ok(Self { exploits: field_exploits })
     }
 }
 
@@ -3200,10 +3349,10 @@ impl<'a> BorrowDecode<'a, Binary> for ExploitsReplyRef<'a> {
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
-        let exploits: Vec<ExploitSnapshotRef<'a>> = BorrowDecode::<
+        let field_exploits: Vec<ExploitSnapshotRef<'a>> = BorrowDecode::<
             Binary,
         >::decode_ref(reader)?;
-        Ok(Self { exploits })
+        Ok(Self { exploits: field_exploits })
     }
     fn decode_ref_with_validation(
         reader: &mut BinaryReader<'a>,
@@ -3213,11 +3362,15 @@ impl<'a> BorrowDecode<'a, Binary> for ExploitsReplyRef<'a> {
     }
 }
 
-impl<'a> ExploitsReplyRef<'a> {
+impl ExploitsReplyRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> ExploitsReply {
         ExploitsReply {
-            exploits: self.exploits.into_iter().map(|item| item.into_owned()).collect(),
+            exploits: self
+                .exploits
+                .into_iter()
+                .map(ExploitSnapshotRef::into_owned)
+                .collect(),
         }
     }
 }
@@ -3334,27 +3487,31 @@ impl Encode<Binary> for ExploitSnapshot {
 }
 
 impl Decode<Binary> for ExploitSnapshot {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(3)?];
-        let name: String = Decode::<Binary>::decode(reader)?;
-        let is_hidden: bool = flags[0] & 1 != 0;
-        let is_patched: bool = flags[0] & 2 != 0;
-        let zone_address: String = Decode::<Binary>::decode(reader)?;
-        let unsec_value: String = Decode::<Binary>::decode(reader)?;
-        let part: String = Decode::<Binary>::decode(reader)?;
-        let description: String = Decode::<Binary>::decode(reader)?;
-        let price: i32 = Decode::<Binary>::decode(reader)?;
-        let source: String = Decode::<Binary>::decode(reader)?;
+        let field_name: String = Decode::<Binary>::decode(reader)?;
+        let field_is_hidden: bool = flags[0] & 1 != 0;
+        let field_is_patched: bool = flags[0] & 2 != 0;
+        let field_zone_address: String = Decode::<Binary>::decode(reader)?;
+        let field_unsec_value: String = Decode::<Binary>::decode(reader)?;
+        let field_part: String = Decode::<Binary>::decode(reader)?;
+        let field_description: String = Decode::<Binary>::decode(reader)?;
+        let field_price: i32 = Decode::<Binary>::decode(reader)?;
+        let field_source: String = Decode::<Binary>::decode(reader)?;
         Ok(Self {
-            name,
-            is_hidden,
-            is_patched,
-            zone_address,
-            unsec_value,
-            part,
-            description,
-            price,
-            source,
+            name: field_name,
+            is_hidden: field_is_hidden,
+            is_patched: field_is_patched,
+            zone_address: field_zone_address,
+            unsec_value: field_unsec_value,
+            part: field_part,
+            description: field_description,
+            price: field_price,
+            source: field_source,
         })
     }
 }
@@ -3385,29 +3542,33 @@ pub struct ExploitSnapshotRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for ExploitSnapshotRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(3)?];
-        let name: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let is_hidden: bool = flags[0] & 1 != 0;
-        let is_patched: bool = flags[0] & 2 != 0;
-        let zone_address: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let unsec_value: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let part: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let description: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let price: i32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let source: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_name: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_is_hidden: bool = flags[0] & 1 != 0;
+        let field_is_patched: bool = flags[0] & 2 != 0;
+        let field_zone_address: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_unsec_value: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_part: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_description: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_price: i32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_source: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
         Ok(Self {
-            name,
-            is_hidden,
-            is_patched,
-            zone_address,
-            unsec_value,
-            part,
-            description,
-            price,
-            source,
+            name: field_name,
+            is_hidden: field_is_hidden,
+            is_patched: field_is_patched,
+            zone_address: field_zone_address,
+            unsec_value: field_unsec_value,
+            part: field_part,
+            description: field_description,
+            price: field_price,
+            source: field_source,
         })
     }
     fn decode_ref_with_validation(
@@ -3418,7 +3579,7 @@ impl<'a> BorrowDecode<'a, Binary> for ExploitSnapshotRef<'a> {
     }
 }
 
-impl<'a> ExploitSnapshotRef<'a> {
+impl ExploitSnapshotRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> ExploitSnapshot {
         ExploitSnapshot {
@@ -3490,10 +3651,17 @@ impl Encode<Binary> for ExploitPurchaseReply {
 }
 
 impl Decode<Binary> for ExploitPurchaseReply {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let error: String = Decode::<Binary>::decode(reader)?;
-        let coupons: u32 = Decode::<Binary>::decode(reader)?;
-        Ok(Self { error, coupons })
+        let field_error: String = Decode::<Binary>::decode(reader)?;
+        let field_coupons: u32 = Decode::<Binary>::decode(reader)?;
+        Ok(Self {
+            error: field_error,
+            coupons: field_coupons,
+        })
     }
 }
 
@@ -3513,12 +3681,19 @@ pub struct ExploitPurchaseReplyRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for ExploitPurchaseReplyRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
-        let error: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let coupons: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        Ok(Self { error, coupons })
+        let field_error: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_coupons: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        Ok(Self {
+            error: field_error,
+            coupons: field_coupons,
+        })
     }
     fn decode_ref_with_validation(
         reader: &mut BinaryReader<'a>,
@@ -3528,7 +3703,7 @@ impl<'a> BorrowDecode<'a, Binary> for ExploitPurchaseReplyRef<'a> {
     }
 }
 
-impl<'a> ExploitPurchaseReplyRef<'a> {
+impl ExploitPurchaseReplyRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> ExploitPurchaseReply {
         ExploitPurchaseReply {
@@ -3588,8 +3763,8 @@ impl Encode<Binary> for LibraryReportReply {
 
 impl Decode<Binary> for LibraryReportReply {
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let content: String = Decode::<Binary>::decode(reader)?;
-        Ok(Self { content })
+        let field_content: String = Decode::<Binary>::decode(reader)?;
+        Ok(Self { content: field_content })
     }
 }
 
@@ -3611,8 +3786,8 @@ impl<'a> BorrowDecode<'a, Binary> for LibraryReportReplyRef<'a> {
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
-        let content: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        Ok(Self { content })
+        let field_content: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        Ok(Self { content: field_content })
     }
     fn decode_ref_with_validation(
         reader: &mut BinaryReader<'a>,
@@ -3622,7 +3797,7 @@ impl<'a> BorrowDecode<'a, Binary> for LibraryReportReplyRef<'a> {
     }
 }
 
-impl<'a> LibraryReportReplyRef<'a> {
+impl LibraryReportReplyRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> LibraryReportReply {
         LibraryReportReply {
@@ -3702,16 +3877,20 @@ impl Encode<Binary> for LibraryReleaseReply {
 }
 
 impl Decode<Binary> for LibraryReleaseReply {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let before: String = Decode::<Binary>::decode(reader)?;
-        let after: String = Decode::<Binary>::decode(reader)?;
-        let metaxploit_before: String = Decode::<Binary>::decode(reader)?;
-        let metaxploit_after: String = Decode::<Binary>::decode(reader)?;
+        let field_before: String = Decode::<Binary>::decode(reader)?;
+        let field_after: String = Decode::<Binary>::decode(reader)?;
+        let field_metaxploit_before: String = Decode::<Binary>::decode(reader)?;
+        let field_metaxploit_after: String = Decode::<Binary>::decode(reader)?;
         Ok(Self {
-            before,
-            after,
-            metaxploit_before,
-            metaxploit_after,
+            before: field_before,
+            after: field_after,
+            metaxploit_before: field_metaxploit_before,
+            metaxploit_after: field_metaxploit_after,
         })
     }
 }
@@ -3735,18 +3914,26 @@ pub struct LibraryReleaseReplyRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for LibraryReleaseReplyRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
-        let before: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let after: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let metaxploit_before: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let metaxploit_after: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_before: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_after: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_metaxploit_before: &'a str = BorrowDecode::<
+            Binary,
+        >::decode_ref(reader)?;
+        let field_metaxploit_after: &'a str = BorrowDecode::<
+            Binary,
+        >::decode_ref(reader)?;
         Ok(Self {
-            before,
-            after,
-            metaxploit_before,
-            metaxploit_after,
+            before: field_before,
+            after: field_after,
+            metaxploit_before: field_metaxploit_before,
+            metaxploit_after: field_metaxploit_after,
         })
     }
     fn decode_ref_with_validation(
@@ -3757,7 +3944,7 @@ impl<'a> BorrowDecode<'a, Binary> for LibraryReleaseReplyRef<'a> {
     }
 }
 
-impl<'a> LibraryReleaseReplyRef<'a> {
+impl LibraryReleaseReplyRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> LibraryReleaseReply {
         LibraryReleaseReply {
@@ -3831,11 +4018,19 @@ impl Encode<Binary> for TracesReply {
 }
 
 impl Decode<Binary> for TracesReply {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let active: Vec<TraceComputer> = Decode::<Binary>::decode(reader)?;
-        let passive: Vec<TraceComputer> = Decode::<Binary>::decode(reader)?;
-        let strikes: u32 = Decode::<Binary>::decode(reader)?;
-        Ok(Self { active, passive, strikes })
+        let field_active: Vec<TraceComputer> = Decode::<Binary>::decode(reader)?;
+        let field_passive: Vec<TraceComputer> = Decode::<Binary>::decode(reader)?;
+        let field_strikes: u32 = Decode::<Binary>::decode(reader)?;
+        Ok(Self {
+            active: field_active,
+            passive: field_passive,
+            strikes: field_strikes,
+        })
     }
 }
 
@@ -3857,17 +4052,25 @@ pub struct TracesReplyRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for TracesReplyRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
-        let active: Vec<TraceComputerRef<'a>> = BorrowDecode::<
+        let field_active: Vec<TraceComputerRef<'a>> = BorrowDecode::<
             Binary,
         >::decode_ref(reader)?;
-        let passive: Vec<TraceComputerRef<'a>> = BorrowDecode::<
+        let field_passive: Vec<TraceComputerRef<'a>> = BorrowDecode::<
             Binary,
         >::decode_ref(reader)?;
-        let strikes: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        Ok(Self { active, passive, strikes })
+        let field_strikes: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        Ok(Self {
+            active: field_active,
+            passive: field_passive,
+            strikes: field_strikes,
+        })
     }
     fn decode_ref_with_validation(
         reader: &mut BinaryReader<'a>,
@@ -3877,12 +4080,16 @@ impl<'a> BorrowDecode<'a, Binary> for TracesReplyRef<'a> {
     }
 }
 
-impl<'a> TracesReplyRef<'a> {
+impl TracesReplyRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> TracesReply {
         TracesReply {
-            active: self.active.into_iter().map(|item| item.into_owned()).collect(),
-            passive: self.passive.into_iter().map(|item| item.into_owned()).collect(),
+            active: self.active.into_iter().map(TraceComputerRef::into_owned).collect(),
+            passive: self
+                .passive
+                .into_iter()
+                .map(TraceComputerRef::into_owned)
+                .collect(),
             strikes: self.strikes,
         }
     }
@@ -3974,19 +4181,25 @@ impl Encode<Binary> for GameEndReply {
 }
 
 impl Decode<Binary> for GameEndReply {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(7)?];
-        let computer_exists: bool = flags[0] & 1 != 0;
-        let subscriptions: Vec<SubscriptionSnapshot> = Decode::<Binary>::decode(reader)?;
-        let is_network_disabled: bool = flags[0] & 2 != 0;
-        let network_home: bool = flags[0] & 4 != 0;
-        let rentals: Vec<RentalStateSnapshot> = Decode::<Binary>::decode(reader)?;
+        let field_computer_exists: bool = flags[0] & 1 != 0;
+        let field_subscriptions: Vec<SubscriptionSnapshot> = Decode::<
+            Binary,
+        >::decode(reader)?;
+        let field_is_network_disabled: bool = flags[0] & 2 != 0;
+        let field_network_home: bool = flags[0] & 4 != 0;
+        let field_rentals: Vec<RentalStateSnapshot> = Decode::<Binary>::decode(reader)?;
         Ok(Self {
-            computer_exists,
-            subscriptions,
-            is_network_disabled,
-            network_home,
-            rentals,
+            computer_exists: field_computer_exists,
+            subscriptions: field_subscriptions,
+            is_network_disabled: field_is_network_disabled,
+            network_home: field_network_home,
+            rentals: field_rentals,
         })
     }
 }
@@ -4011,25 +4224,29 @@ pub struct GameEndReplyRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for GameEndReplyRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(7)?];
-        let computer_exists: bool = flags[0] & 1 != 0;
-        let subscriptions: Vec<SubscriptionSnapshotRef<'a>> = BorrowDecode::<
+        let field_computer_exists: bool = flags[0] & 1 != 0;
+        let field_subscriptions: Vec<SubscriptionSnapshotRef<'a>> = BorrowDecode::<
             Binary,
         >::decode_ref(reader)?;
-        let is_network_disabled: bool = flags[0] & 2 != 0;
-        let network_home: bool = flags[0] & 4 != 0;
-        let rentals: Vec<RentalStateSnapshotRef<'a>> = BorrowDecode::<
+        let field_is_network_disabled: bool = flags[0] & 2 != 0;
+        let field_network_home: bool = flags[0] & 4 != 0;
+        let field_rentals: Vec<RentalStateSnapshotRef<'a>> = BorrowDecode::<
             Binary,
         >::decode_ref(reader)?;
         Ok(Self {
-            computer_exists,
-            subscriptions,
-            is_network_disabled,
-            network_home,
-            rentals,
+            computer_exists: field_computer_exists,
+            subscriptions: field_subscriptions,
+            is_network_disabled: field_is_network_disabled,
+            network_home: field_network_home,
+            rentals: field_rentals,
         })
     }
     fn decode_ref_with_validation(
@@ -4040,7 +4257,7 @@ impl<'a> BorrowDecode<'a, Binary> for GameEndReplyRef<'a> {
     }
 }
 
-impl<'a> GameEndReplyRef<'a> {
+impl GameEndReplyRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> GameEndReply {
         GameEndReply {
@@ -4048,11 +4265,15 @@ impl<'a> GameEndReplyRef<'a> {
             subscriptions: self
                 .subscriptions
                 .into_iter()
-                .map(|item| item.into_owned())
+                .map(SubscriptionSnapshotRef::into_owned)
                 .collect(),
             is_network_disabled: self.is_network_disabled,
             network_home: self.network_home,
-            rentals: self.rentals.into_iter().map(|item| item.into_owned()).collect(),
+            rentals: self
+                .rentals
+                .into_iter()
+                .map(RentalStateSnapshotRef::into_owned)
+                .collect(),
         }
     }
 }
@@ -4115,11 +4336,18 @@ impl Encode<Binary> for RentalStateSnapshot {
 }
 
 impl Decode<Binary> for RentalStateSnapshot {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(1)?];
-        let public_ip: String = Decode::<Binary>::decode(reader)?;
-        let home: bool = flags[0] & 1 != 0;
-        Ok(Self { public_ip, home })
+        let field_public_ip: String = Decode::<Binary>::decode(reader)?;
+        let field_home: bool = flags[0] & 1 != 0;
+        Ok(Self {
+            public_ip: field_public_ip,
+            home: field_home,
+        })
     }
 }
 
@@ -4139,13 +4367,20 @@ pub struct RentalStateSnapshotRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for RentalStateSnapshotRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(1)?];
-        let public_ip: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let home: bool = flags[0] & 1 != 0;
-        Ok(Self { public_ip, home })
+        let field_public_ip: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_home: bool = flags[0] & 1 != 0;
+        Ok(Self {
+            public_ip: field_public_ip,
+            home: field_home,
+        })
     }
     fn decode_ref_with_validation(
         reader: &mut BinaryReader<'a>,
@@ -4155,7 +4390,7 @@ impl<'a> BorrowDecode<'a, Binary> for RentalStateSnapshotRef<'a> {
     }
 }
 
-impl<'a> RentalStateSnapshotRef<'a> {
+impl RentalStateSnapshotRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> RentalStateSnapshot {
         RentalStateSnapshot {
@@ -4219,10 +4454,17 @@ impl Encode<Binary> for TraceComputer {
 }
 
 impl Decode<Binary> for TraceComputer {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let public_ip: String = Decode::<Binary>::decode(reader)?;
-        let local_ip: String = Decode::<Binary>::decode(reader)?;
-        Ok(Self { public_ip, local_ip })
+        let field_public_ip: String = Decode::<Binary>::decode(reader)?;
+        let field_local_ip: String = Decode::<Binary>::decode(reader)?;
+        Ok(Self {
+            public_ip: field_public_ip,
+            local_ip: field_local_ip,
+        })
     }
 }
 
@@ -4242,12 +4484,19 @@ pub struct TraceComputerRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for TraceComputerRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
-        let public_ip: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let local_ip: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        Ok(Self { public_ip, local_ip })
+        let field_public_ip: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_local_ip: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        Ok(Self {
+            public_ip: field_public_ip,
+            local_ip: field_local_ip,
+        })
     }
     fn decode_ref_with_validation(
         reader: &mut BinaryReader<'a>,
@@ -4257,7 +4506,7 @@ impl<'a> BorrowDecode<'a, Binary> for TraceComputerRef<'a> {
     }
 }
 
-impl<'a> TraceComputerRef<'a> {
+impl TraceComputerRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> TraceComputer {
         TraceComputer {
@@ -4328,11 +4577,19 @@ impl Encode<Binary> for GuildsReply {
 }
 
 impl Decode<Binary> for GuildsReply {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let guilds: Vec<GuildSnapshot> = Decode::<Binary>::decode(reader)?;
-        let companies: Vec<CompanySnapshot> = Decode::<Binary>::decode(reader)?;
-        let shields: Vec<ShieldSnapshot> = Decode::<Binary>::decode(reader)?;
-        Ok(Self { guilds, companies, shields })
+        let field_guilds: Vec<GuildSnapshot> = Decode::<Binary>::decode(reader)?;
+        let field_companies: Vec<CompanySnapshot> = Decode::<Binary>::decode(reader)?;
+        let field_shields: Vec<ShieldSnapshot> = Decode::<Binary>::decode(reader)?;
+        Ok(Self {
+            guilds: field_guilds,
+            companies: field_companies,
+            shields: field_shields,
+        })
     }
 }
 
@@ -4353,19 +4610,27 @@ pub struct GuildsReplyRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for GuildsReplyRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
-        let guilds: Vec<GuildSnapshotRef<'a>> = BorrowDecode::<
+        let field_guilds: Vec<GuildSnapshotRef<'a>> = BorrowDecode::<
             Binary,
         >::decode_ref(reader)?;
-        let companies: Vec<CompanySnapshotRef<'a>> = BorrowDecode::<
+        let field_companies: Vec<CompanySnapshotRef<'a>> = BorrowDecode::<
             Binary,
         >::decode_ref(reader)?;
-        let shields: Vec<ShieldSnapshotRef<'a>> = BorrowDecode::<
+        let field_shields: Vec<ShieldSnapshotRef<'a>> = BorrowDecode::<
             Binary,
         >::decode_ref(reader)?;
-        Ok(Self { guilds, companies, shields })
+        Ok(Self {
+            guilds: field_guilds,
+            companies: field_companies,
+            shields: field_shields,
+        })
     }
     fn decode_ref_with_validation(
         reader: &mut BinaryReader<'a>,
@@ -4375,17 +4640,21 @@ impl<'a> BorrowDecode<'a, Binary> for GuildsReplyRef<'a> {
     }
 }
 
-impl<'a> GuildsReplyRef<'a> {
+impl GuildsReplyRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> GuildsReply {
         GuildsReply {
-            guilds: self.guilds.into_iter().map(|item| item.into_owned()).collect(),
+            guilds: self.guilds.into_iter().map(GuildSnapshotRef::into_owned).collect(),
             companies: self
                 .companies
                 .into_iter()
-                .map(|item| item.into_owned())
+                .map(CompanySnapshotRef::into_owned)
                 .collect(),
-            shields: self.shields.into_iter().map(|item| item.into_owned()).collect(),
+            shields: self
+                .shields
+                .into_iter()
+                .map(ShieldSnapshotRef::into_owned)
+                .collect(),
         }
     }
 }
@@ -4514,29 +4783,35 @@ impl Encode<Binary> for GuildSnapshot {
 }
 
 impl Decode<Binary> for GuildSnapshot {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(7)?];
-        let name: String = Decode::<Binary>::decode(reader)?;
-        let bank_account: String = Decode::<Binary>::decode(reader)?;
-        let total_exp: u32 = Decode::<Binary>::decode(reader)?;
-        let investment_perks: u32 = Decode::<Binary>::decode(reader)?;
-        let has_crown: bool = flags[0] & 1 != 0;
-        let crown_shield_public_ip: String = Decode::<Binary>::decode(reader)?;
-        let player_member: bool = flags[0] & 2 != 0;
-        let player_owner: bool = flags[0] & 4 != 0;
-        let admin_restore_perks: u32 = Decode::<Binary>::decode(reader)?;
-        let admin_restore_exclusions: Vec<String> = Decode::<Binary>::decode(reader)?;
+        let field_name: String = Decode::<Binary>::decode(reader)?;
+        let field_bank_account: String = Decode::<Binary>::decode(reader)?;
+        let field_total_exp: u32 = Decode::<Binary>::decode(reader)?;
+        let field_investment_perks: u32 = Decode::<Binary>::decode(reader)?;
+        let field_has_crown: bool = flags[0] & 1 != 0;
+        let field_crown_shield_public_ip: String = Decode::<Binary>::decode(reader)?;
+        let field_player_member: bool = flags[0] & 2 != 0;
+        let field_player_owner: bool = flags[0] & 4 != 0;
+        let field_admin_restore_perks: u32 = Decode::<Binary>::decode(reader)?;
+        let field_admin_restore_exclusions: Vec<String> = Decode::<
+            Binary,
+        >::decode(reader)?;
         Ok(Self {
-            name,
-            bank_account,
-            total_exp,
-            investment_perks,
-            has_crown,
-            crown_shield_public_ip,
-            player_member,
-            player_owner,
-            admin_restore_perks,
-            admin_restore_exclusions,
+            name: field_name,
+            bank_account: field_bank_account,
+            total_exp: field_total_exp,
+            investment_perks: field_investment_perks,
+            has_crown: field_has_crown,
+            crown_shield_public_ip: field_crown_shield_public_ip,
+            player_member: field_player_member,
+            player_owner: field_player_owner,
+            admin_restore_perks: field_admin_restore_perks,
+            admin_restore_exclusions: field_admin_restore_exclusions,
         })
     }
 }
@@ -4565,35 +4840,39 @@ pub struct GuildSnapshotRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for GuildSnapshotRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(7)?];
-        let name: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let bank_account: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let total_exp: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let investment_perks: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let has_crown: bool = flags[0] & 1 != 0;
-        let crown_shield_public_ip: &'a str = BorrowDecode::<
+        let field_name: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_bank_account: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_total_exp: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_investment_perks: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_has_crown: bool = flags[0] & 1 != 0;
+        let field_crown_shield_public_ip: &'a str = BorrowDecode::<
             Binary,
         >::decode_ref(reader)?;
-        let player_member: bool = flags[0] & 2 != 0;
-        let player_owner: bool = flags[0] & 4 != 0;
-        let admin_restore_perks: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let admin_restore_exclusions: Vec<&'a str> = BorrowDecode::<
+        let field_player_member: bool = flags[0] & 2 != 0;
+        let field_player_owner: bool = flags[0] & 4 != 0;
+        let field_admin_restore_perks: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_admin_restore_exclusions: Vec<&'a str> = BorrowDecode::<
             Binary,
         >::decode_ref(reader)?;
         Ok(Self {
-            name,
-            bank_account,
-            total_exp,
-            investment_perks,
-            has_crown,
-            crown_shield_public_ip,
-            player_member,
-            player_owner,
-            admin_restore_perks,
-            admin_restore_exclusions,
+            name: field_name,
+            bank_account: field_bank_account,
+            total_exp: field_total_exp,
+            investment_perks: field_investment_perks,
+            has_crown: field_has_crown,
+            crown_shield_public_ip: field_crown_shield_public_ip,
+            player_member: field_player_member,
+            player_owner: field_player_owner,
+            admin_restore_perks: field_admin_restore_perks,
+            admin_restore_exclusions: field_admin_restore_exclusions,
         })
     }
     fn decode_ref_with_validation(
@@ -4604,7 +4883,7 @@ impl<'a> BorrowDecode<'a, Binary> for GuildSnapshotRef<'a> {
     }
 }
 
-impl<'a> GuildSnapshotRef<'a> {
+impl GuildSnapshotRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> GuildSnapshot {
         GuildSnapshot {
@@ -4699,17 +4978,21 @@ impl Encode<Binary> for CompanySnapshot {
 }
 
 impl Decode<Binary> for CompanySnapshot {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(1)?];
-        let public_ip: String = Decode::<Binary>::decode(reader)?;
-        let seed: i32 = Decode::<Binary>::decode(reader)?;
-        let holders: Vec<HolderSnapshot> = Decode::<Binary>::decode(reader)?;
-        let ddos_penalty: bool = flags[0] & 1 != 0;
+        let field_public_ip: String = Decode::<Binary>::decode(reader)?;
+        let field_seed: i32 = Decode::<Binary>::decode(reader)?;
+        let field_holders: Vec<HolderSnapshot> = Decode::<Binary>::decode(reader)?;
+        let field_ddos_penalty: bool = flags[0] & 1 != 0;
         Ok(Self {
-            public_ip,
-            seed,
-            holders,
-            ddos_penalty,
+            public_ip: field_public_ip,
+            seed: field_seed,
+            holders: field_holders,
+            ddos_penalty: field_ddos_penalty,
         })
     }
 }
@@ -4732,21 +5015,25 @@ pub struct CompanySnapshotRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for CompanySnapshotRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(1)?];
-        let public_ip: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let seed: i32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let holders: Vec<HolderSnapshotRef<'a>> = BorrowDecode::<
+        let field_public_ip: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_seed: i32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_holders: Vec<HolderSnapshotRef<'a>> = BorrowDecode::<
             Binary,
         >::decode_ref(reader)?;
-        let ddos_penalty: bool = flags[0] & 1 != 0;
+        let field_ddos_penalty: bool = flags[0] & 1 != 0;
         Ok(Self {
-            public_ip,
-            seed,
-            holders,
-            ddos_penalty,
+            public_ip: field_public_ip,
+            seed: field_seed,
+            holders: field_holders,
+            ddos_penalty: field_ddos_penalty,
         })
     }
     fn decode_ref_with_validation(
@@ -4757,13 +5044,17 @@ impl<'a> BorrowDecode<'a, Binary> for CompanySnapshotRef<'a> {
     }
 }
 
-impl<'a> CompanySnapshotRef<'a> {
+impl CompanySnapshotRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> CompanySnapshot {
         CompanySnapshot {
             public_ip: String::from(self.public_ip),
             seed: self.seed,
-            holders: self.holders.into_iter().map(|item| item.into_owned()).collect(),
+            holders: self
+                .holders
+                .into_iter()
+                .map(HolderSnapshotRef::into_owned)
+                .collect(),
             ddos_penalty: self.ddos_penalty,
         }
     }
@@ -4823,10 +5114,17 @@ impl Encode<Binary> for HolderSnapshot {
 }
 
 impl Decode<Binary> for HolderSnapshot {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let bank_account: String = Decode::<Binary>::decode(reader)?;
-        let shares: u32 = Decode::<Binary>::decode(reader)?;
-        Ok(Self { bank_account, shares })
+        let field_bank_account: String = Decode::<Binary>::decode(reader)?;
+        let field_shares: u32 = Decode::<Binary>::decode(reader)?;
+        Ok(Self {
+            bank_account: field_bank_account,
+            shares: field_shares,
+        })
     }
 }
 
@@ -4846,12 +5144,19 @@ pub struct HolderSnapshotRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for HolderSnapshotRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
-        let bank_account: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let shares: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        Ok(Self { bank_account, shares })
+        let field_bank_account: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_shares: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        Ok(Self {
+            bank_account: field_bank_account,
+            shares: field_shares,
+        })
     }
     fn decode_ref_with_validation(
         reader: &mut BinaryReader<'a>,
@@ -4861,7 +5166,7 @@ impl<'a> BorrowDecode<'a, Binary> for HolderSnapshotRef<'a> {
     }
 }
 
-impl<'a> HolderSnapshotRef<'a> {
+impl HolderSnapshotRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> HolderSnapshot {
         HolderSnapshot {
@@ -4925,10 +5230,17 @@ impl Encode<Binary> for ShieldSnapshot {
 }
 
 impl Decode<Binary> for ShieldSnapshot {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let public_ip: String = Decode::<Binary>::decode(reader)?;
-        let guild_name: String = Decode::<Binary>::decode(reader)?;
-        Ok(Self { public_ip, guild_name })
+        let field_public_ip: String = Decode::<Binary>::decode(reader)?;
+        let field_guild_name: String = Decode::<Binary>::decode(reader)?;
+        Ok(Self {
+            public_ip: field_public_ip,
+            guild_name: field_guild_name,
+        })
     }
 }
 
@@ -4948,12 +5260,19 @@ pub struct ShieldSnapshotRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for ShieldSnapshotRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
-        let public_ip: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let guild_name: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        Ok(Self { public_ip, guild_name })
+        let field_public_ip: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_guild_name: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        Ok(Self {
+            public_ip: field_public_ip,
+            guild_name: field_guild_name,
+        })
     }
     fn decode_ref_with_validation(
         reader: &mut BinaryReader<'a>,
@@ -4963,7 +5282,7 @@ impl<'a> BorrowDecode<'a, Binary> for ShieldSnapshotRef<'a> {
     }
 }
 
-impl<'a> ShieldSnapshotRef<'a> {
+impl ShieldSnapshotRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> ShieldSnapshot {
         ShieldSnapshot {
@@ -5047,17 +5366,21 @@ impl Encode<Binary> for FileStateReply {
 }
 
 impl Decode<Binary> for FileStateReply {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(3)?];
-        let path: String = Decode::<Binary>::decode(reader)?;
-        let exists: bool = flags[0] & 1 != 0;
-        let content: String = Decode::<Binary>::decode(reader)?;
-        let binary: bool = flags[0] & 2 != 0;
+        let field_path: String = Decode::<Binary>::decode(reader)?;
+        let field_exists: bool = flags[0] & 1 != 0;
+        let field_content: String = Decode::<Binary>::decode(reader)?;
+        let field_binary: bool = flags[0] & 2 != 0;
         Ok(Self {
-            path,
-            exists,
-            content,
-            binary,
+            path: field_path,
+            exists: field_exists,
+            content: field_content,
+            binary: field_binary,
         })
     }
 }
@@ -5080,19 +5403,23 @@ pub struct FileStateReplyRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for FileStateReplyRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(3)?];
-        let path: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let exists: bool = flags[0] & 1 != 0;
-        let content: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let binary: bool = flags[0] & 2 != 0;
+        let field_path: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_exists: bool = flags[0] & 1 != 0;
+        let field_content: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_binary: bool = flags[0] & 2 != 0;
         Ok(Self {
-            path,
-            exists,
-            content,
-            binary,
+            path: field_path,
+            exists: field_exists,
+            content: field_content,
+            binary: field_binary,
         })
     }
     fn decode_ref_with_validation(
@@ -5103,7 +5430,7 @@ impl<'a> BorrowDecode<'a, Binary> for FileStateReplyRef<'a> {
     }
 }
 
-impl<'a> FileStateReplyRef<'a> {
+impl FileStateReplyRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> FileStateReply {
         FileStateReply {
@@ -5163,8 +5490,8 @@ impl Encode<Binary> for TestFailureReply {
 
 impl Decode<Binary> for TestFailureReply {
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let message: String = Decode::<Binary>::decode(reader)?;
-        Ok(Self { message })
+        let field_message: String = Decode::<Binary>::decode(reader)?;
+        Ok(Self { message: field_message })
     }
 }
 
@@ -5186,8 +5513,8 @@ impl<'a> BorrowDecode<'a, Binary> for TestFailureReplyRef<'a> {
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
-        let message: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        Ok(Self { message })
+        let field_message: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        Ok(Self { message: field_message })
     }
     fn decode_ref_with_validation(
         reader: &mut BinaryReader<'a>,
@@ -5197,7 +5524,7 @@ impl<'a> BorrowDecode<'a, Binary> for TestFailureReplyRef<'a> {
     }
 }
 
-impl<'a> TestFailureReplyRef<'a> {
+impl TestFailureReplyRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> TestFailureReply {
         TestFailureReply {
@@ -5254,8 +5581,8 @@ impl Encode<Binary> for NetworkStateReply {
 
 impl Decode<Binary> for NetworkStateReply {
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let network: NetworkSnapshot = Decode::<Binary>::decode(reader)?;
-        Ok(Self { network })
+        let field_network: NetworkSnapshot = Decode::<Binary>::decode(reader)?;
+        Ok(Self { network: field_network })
     }
 }
 
@@ -5277,10 +5604,10 @@ impl<'a> BorrowDecode<'a, Binary> for NetworkStateReplyRef<'a> {
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
-        let network: NetworkSnapshotRef<'a> = BorrowDecode::<
+        let field_network: NetworkSnapshotRef<'a> = BorrowDecode::<
             Binary,
         >::decode_ref(reader)?;
-        Ok(Self { network })
+        Ok(Self { network: field_network })
     }
     fn decode_ref_with_validation(
         reader: &mut BinaryReader<'a>,
@@ -5290,7 +5617,7 @@ impl<'a> BorrowDecode<'a, Binary> for NetworkStateReplyRef<'a> {
     }
 }
 
-impl<'a> NetworkStateReplyRef<'a> {
+impl NetworkStateReplyRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> NetworkStateReply {
         NetworkStateReply {
@@ -5347,8 +5674,10 @@ impl Encode<Binary> for BlockchainReadyReply {
 
 impl Decode<Binary> for BlockchainReadyReply {
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let bank_number: String = Decode::<Binary>::decode(reader)?;
-        Ok(Self { bank_number })
+        let field_bank_number: String = Decode::<Binary>::decode(reader)?;
+        Ok(Self {
+            bank_number: field_bank_number,
+        })
     }
 }
 
@@ -5370,8 +5699,10 @@ impl<'a> BorrowDecode<'a, Binary> for BlockchainReadyReplyRef<'a> {
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
-        let bank_number: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        Ok(Self { bank_number })
+        let field_bank_number: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        Ok(Self {
+            bank_number: field_bank_number,
+        })
     }
     fn decode_ref_with_validation(
         reader: &mut BinaryReader<'a>,
@@ -5381,7 +5712,7 @@ impl<'a> BorrowDecode<'a, Binary> for BlockchainReadyReplyRef<'a> {
     }
 }
 
-impl<'a> BlockchainReadyReplyRef<'a> {
+impl BlockchainReadyReplyRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> BlockchainReadyReply {
         BlockchainReadyReply {
@@ -5526,37 +5857,41 @@ impl Encode<Binary> for DebugSnapshot {
 }
 
 impl Decode<Binary> for DebugSnapshot {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(3)?];
-        let user: String = Decode::<Binary>::decode(reader)?;
-        let password: String = Decode::<Binary>::decode(reader)?;
-        let path: String = Decode::<Binary>::decode(reader)?;
-        let seed: i64 = Decode::<Binary>::decode(reader)?;
-        let auto_patch_at: Option<String> = if flags[0] & 1 != 0 {
+        let field_user: String = Decode::<Binary>::decode(reader)?;
+        let field_password: String = Decode::<Binary>::decode(reader)?;
+        let field_path: String = Decode::<Binary>::decode(reader)?;
+        let field_seed: i64 = Decode::<Binary>::decode(reader)?;
+        let field_auto_patch_at: Option<String> = if flags[0] & 1 != 0 {
             Some(Decode::<Binary>::decode(reader)?)
         } else {
             None
         };
-        let description: String = Decode::<Binary>::decode(reader)?;
-        let additional_descriptions: String = Decode::<Binary>::decode(reader)?;
-        let code: String = Decode::<Binary>::decode(reader)?;
-        let correct_code: String = Decode::<Binary>::decode(reader)?;
-        let error_lines: Vec<i64> = Decode::<Binary>::decode(reader)?;
-        let is_patched: bool = flags[0] & 2 != 0;
-        let memory_zone: String = Decode::<Binary>::decode(reader)?;
+        let field_description: String = Decode::<Binary>::decode(reader)?;
+        let field_additional_descriptions: String = Decode::<Binary>::decode(reader)?;
+        let field_code: String = Decode::<Binary>::decode(reader)?;
+        let field_correct_code: String = Decode::<Binary>::decode(reader)?;
+        let field_error_lines: Vec<i64> = Decode::<Binary>::decode(reader)?;
+        let field_is_patched: bool = flags[0] & 2 != 0;
+        let field_memory_zone: String = Decode::<Binary>::decode(reader)?;
         Ok(Self {
-            user,
-            password,
-            path,
-            seed,
-            auto_patch_at,
-            description,
-            additional_descriptions,
-            code,
-            correct_code,
-            error_lines,
-            is_patched,
-            memory_zone,
+            user: field_user,
+            password: field_password,
+            path: field_path,
+            seed: field_seed,
+            auto_patch_at: field_auto_patch_at,
+            description: field_description,
+            additional_descriptions: field_additional_descriptions,
+            code: field_code,
+            correct_code: field_correct_code,
+            error_lines: field_error_lines,
+            is_patched: field_is_patched,
+            memory_zone: field_memory_zone,
         })
     }
 }
@@ -5588,41 +5923,45 @@ pub struct DebugSnapshotRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for DebugSnapshotRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(3)?];
-        let user: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let password: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let path: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let seed: i64 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let auto_patch_at: Option<&'a str> = if flags[0] & 1 != 0 {
+        let field_user: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_password: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_path: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_seed: i64 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_auto_patch_at: Option<&'a str> = if flags[0] & 1 != 0 {
             Some(BorrowDecode::<Binary>::decode_ref(reader)?)
         } else {
             None
         };
-        let description: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let additional_descriptions: &'a str = BorrowDecode::<
+        let field_description: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_additional_descriptions: &'a str = BorrowDecode::<
             Binary,
         >::decode_ref(reader)?;
-        let code: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let correct_code: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let error_lines: Vec<i64> = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let is_patched: bool = flags[0] & 2 != 0;
-        let memory_zone: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_code: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_correct_code: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_error_lines: Vec<i64> = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_is_patched: bool = flags[0] & 2 != 0;
+        let field_memory_zone: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
         Ok(Self {
-            user,
-            password,
-            path,
-            seed,
-            auto_patch_at,
-            description,
-            additional_descriptions,
-            code,
-            correct_code,
-            error_lines,
-            is_patched,
-            memory_zone,
+            user: field_user,
+            password: field_password,
+            path: field_path,
+            seed: field_seed,
+            auto_patch_at: field_auto_patch_at,
+            description: field_description,
+            additional_descriptions: field_additional_descriptions,
+            code: field_code,
+            correct_code: field_correct_code,
+            error_lines: field_error_lines,
+            is_patched: field_is_patched,
+            memory_zone: field_memory_zone,
         })
     }
     fn decode_ref_with_validation(
@@ -5633,7 +5972,7 @@ impl<'a> BorrowDecode<'a, Binary> for DebugSnapshotRef<'a> {
     }
 }
 
-impl<'a> DebugSnapshotRef<'a> {
+impl DebugSnapshotRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> DebugSnapshot {
         DebugSnapshot {
@@ -5753,25 +6092,29 @@ impl Encode<Binary> for CtfSnapshot {
 }
 
 impl Decode<Binary> for CtfSnapshot {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(1)?];
-        let name: String = Decode::<Binary>::decode(reader)?;
-        let user: String = Decode::<Binary>::decode(reader)?;
-        let password: String = Decode::<Binary>::decode(reader)?;
-        let description: String = Decode::<Binary>::decode(reader)?;
-        let public_address: String = Decode::<Binary>::decode(reader)?;
-        let creator_name: String = Decode::<Binary>::decode(reader)?;
-        let mail_content: String = Decode::<Binary>::decode(reader)?;
-        let is_completed: bool = flags[0] & 1 != 0;
+        let field_name: String = Decode::<Binary>::decode(reader)?;
+        let field_user: String = Decode::<Binary>::decode(reader)?;
+        let field_password: String = Decode::<Binary>::decode(reader)?;
+        let field_description: String = Decode::<Binary>::decode(reader)?;
+        let field_public_address: String = Decode::<Binary>::decode(reader)?;
+        let field_creator_name: String = Decode::<Binary>::decode(reader)?;
+        let field_mail_content: String = Decode::<Binary>::decode(reader)?;
+        let field_is_completed: bool = flags[0] & 1 != 0;
         Ok(Self {
-            name,
-            user,
-            password,
-            description,
-            public_address,
-            creator_name,
-            mail_content,
-            is_completed,
+            name: field_name,
+            user: field_user,
+            password: field_password,
+            description: field_description,
+            public_address: field_public_address,
+            creator_name: field_creator_name,
+            mail_content: field_mail_content,
+            is_completed: field_is_completed,
         })
     }
 }
@@ -5798,27 +6141,31 @@ pub struct CtfSnapshotRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for CtfSnapshotRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(1)?];
-        let name: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let user: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let password: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let description: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let public_address: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let creator_name: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let mail_content: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let is_completed: bool = flags[0] & 1 != 0;
+        let field_name: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_user: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_password: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_description: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_public_address: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_creator_name: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_mail_content: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_is_completed: bool = flags[0] & 1 != 0;
         Ok(Self {
-            name,
-            user,
-            password,
-            description,
-            public_address,
-            creator_name,
-            mail_content,
-            is_completed,
+            name: field_name,
+            user: field_user,
+            password: field_password,
+            description: field_description,
+            public_address: field_public_address,
+            creator_name: field_creator_name,
+            mail_content: field_mail_content,
+            is_completed: field_is_completed,
         })
     }
     fn decode_ref_with_validation(
@@ -5829,7 +6176,7 @@ impl<'a> BorrowDecode<'a, Binary> for CtfSnapshotRef<'a> {
     }
 }
 
-impl<'a> CtfSnapshotRef<'a> {
+impl CtfSnapshotRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> CtfSnapshot {
         CtfSnapshot {
@@ -5936,21 +6283,25 @@ impl Encode<Binary> for AdminSnapshot {
 }
 
 impl Decode<Binary> for AdminSnapshot {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(3)?];
-        let intelligence: u8 = Decode::<Binary>::decode(reader)?;
-        let pc_experience: u8 = Decode::<Binary>::decode(reader)?;
-        let work_performance: u8 = Decode::<Binary>::decode(reader)?;
-        let is_dead_or_fired: bool = flags[0] & 1 != 0;
-        let persona_exists: bool = flags[0] & 2 != 0;
-        let user: String = Decode::<Binary>::decode(reader)?;
+        let field_intelligence: u8 = Decode::<Binary>::decode(reader)?;
+        let field_pc_experience: u8 = Decode::<Binary>::decode(reader)?;
+        let field_work_performance: u8 = Decode::<Binary>::decode(reader)?;
+        let field_is_dead_or_fired: bool = flags[0] & 1 != 0;
+        let field_persona_exists: bool = flags[0] & 2 != 0;
+        let field_user: String = Decode::<Binary>::decode(reader)?;
         Ok(Self {
-            intelligence,
-            pc_experience,
-            work_performance,
-            is_dead_or_fired,
-            persona_exists,
-            user,
+            intelligence: field_intelligence,
+            pc_experience: field_pc_experience,
+            work_performance: field_work_performance,
+            is_dead_or_fired: field_is_dead_or_fired,
+            persona_exists: field_persona_exists,
+            user: field_user,
         })
     }
 }
@@ -5978,23 +6329,27 @@ pub struct AdminSnapshotRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for AdminSnapshotRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(3)?];
-        let intelligence: u8 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let pc_experience: u8 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let work_performance: u8 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let is_dead_or_fired: bool = flags[0] & 1 != 0;
-        let persona_exists: bool = flags[0] & 2 != 0;
-        let user: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_intelligence: u8 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_pc_experience: u8 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_work_performance: u8 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_is_dead_or_fired: bool = flags[0] & 1 != 0;
+        let field_persona_exists: bool = flags[0] & 2 != 0;
+        let field_user: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
         Ok(Self {
-            intelligence,
-            pc_experience,
-            work_performance,
-            is_dead_or_fired,
-            persona_exists,
-            user,
+            intelligence: field_intelligence,
+            pc_experience: field_pc_experience,
+            work_performance: field_work_performance,
+            is_dead_or_fired: field_is_dead_or_fired,
+            persona_exists: field_persona_exists,
+            user: field_user,
         })
     }
     fn decode_ref_with_validation(
@@ -6005,7 +6360,7 @@ impl<'a> BorrowDecode<'a, Binary> for AdminSnapshotRef<'a> {
     }
 }
 
-impl<'a> AdminSnapshotRef<'a> {
+impl AdminSnapshotRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> AdminSnapshot {
         AdminSnapshot {
@@ -6020,6 +6375,7 @@ impl<'a> AdminSnapshotRef<'a> {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[allow(clippy::struct_excessive_bools, reason = "the schema declares these fields")]
 pub struct NpcSnapshot {
     pub local_ip: String,
     /// The NPC's account name (its surname).
@@ -6281,69 +6637,73 @@ impl Encode<Binary> for NpcSnapshot {
 }
 
 impl Decode<Binary> for NpcSnapshot {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(255)?, reader.read_flags(3)?];
-        let local_ip: String = Decode::<Binary>::decode(reader)?;
-        let user: String = Decode::<Binary>::decode(reader)?;
-        let name: String = Decode::<Binary>::decode(reader)?;
-        let job_role: u8 = Decode::<Binary>::decode(reader)?;
-        let license_plate: String = Decode::<Binary>::decode(reader)?;
-        let day_shift: bool = flags[0] & 1 != 0;
-        let schedule_work1_start: u64 = Decode::<Binary>::decode(reader)?;
-        let schedule_work2_start: u64 = Decode::<Binary>::decode(reader)?;
-        let walk_to_appliance: u64 = Decode::<Binary>::decode(reader)?;
-        let is_commuting: bool = flags[0] & 2 != 0;
-        let dead: bool = flags[0] & 4 != 0;
-        let is_logged: bool = flags[0] & 8 != 0;
-        let force_login_seconds: Option<u64> = if flags[0] & 16 != 0 {
+        let field_local_ip: String = Decode::<Binary>::decode(reader)?;
+        let field_user: String = Decode::<Binary>::decode(reader)?;
+        let field_name: String = Decode::<Binary>::decode(reader)?;
+        let field_job_role: u8 = Decode::<Binary>::decode(reader)?;
+        let field_license_plate: String = Decode::<Binary>::decode(reader)?;
+        let field_day_shift: bool = flags[0] & 1 != 0;
+        let field_schedule_work1_start: u64 = Decode::<Binary>::decode(reader)?;
+        let field_schedule_work2_start: u64 = Decode::<Binary>::decode(reader)?;
+        let field_walk_to_appliance: u64 = Decode::<Binary>::decode(reader)?;
+        let field_is_commuting: bool = flags[0] & 2 != 0;
+        let field_dead: bool = flags[0] & 4 != 0;
+        let field_is_logged: bool = flags[0] & 8 != 0;
+        let field_force_login_seconds: Option<u64> = if flags[0] & 16 != 0 {
             Some(Decode::<Binary>::decode(reader)?)
         } else {
             None
         };
-        let alarm_hour: u8 = Decode::<Binary>::decode(reader)?;
-        let alarm_minute: u8 = Decode::<Binary>::decode(reader)?;
-        let is_alarm_modified: bool = flags[0] & 32 != 0;
-        let is_alarm_deleted: bool = flags[0] & 64 != 0;
-        let late_until: Option<String> = if flags[0] & 128 != 0 {
+        let field_alarm_hour: u8 = Decode::<Binary>::decode(reader)?;
+        let field_alarm_minute: u8 = Decode::<Binary>::decode(reader)?;
+        let field_is_alarm_modified: bool = flags[0] & 32 != 0;
+        let field_is_alarm_deleted: bool = flags[0] & 64 != 0;
+        let field_late_until: Option<String> = if flags[0] & 128 != 0 {
             Some(Decode::<Binary>::decode(reader)?)
         } else {
             None
         };
-        let late_strikes: u8 = Decode::<Binary>::decode(reader)?;
-        let is_fired: bool = flags[1] & 1 != 0;
-        let work_performance: u8 = Decode::<Binary>::decode(reader)?;
-        let company_align: u8 = Decode::<Binary>::decode(reader)?;
-        let day_zero_contact: String = Decode::<Binary>::decode(reader)?;
-        let mail: Option<MailAccountSnapshot> = if flags[1] & 2 != 0 {
+        let field_late_strikes: u8 = Decode::<Binary>::decode(reader)?;
+        let field_is_fired: bool = flags[1] & 1 != 0;
+        let field_work_performance: u8 = Decode::<Binary>::decode(reader)?;
+        let field_company_align: u8 = Decode::<Binary>::decode(reader)?;
+        let field_day_zero_contact: String = Decode::<Binary>::decode(reader)?;
+        let field_mail: Option<MailAccountSnapshot> = if flags[1] & 2 != 0 {
             Some(Decode::<Binary>::decode(reader)?)
         } else {
             None
         };
         Ok(Self {
-            local_ip,
-            user,
-            name,
-            job_role,
-            license_plate,
-            day_shift,
-            schedule_work1_start,
-            schedule_work2_start,
-            walk_to_appliance,
-            is_commuting,
-            dead,
-            is_logged,
-            force_login_seconds,
-            alarm_hour,
-            alarm_minute,
-            is_alarm_modified,
-            is_alarm_deleted,
-            late_until,
-            late_strikes,
-            is_fired,
-            work_performance,
-            company_align,
-            day_zero_contact,
-            mail,
+            local_ip: field_local_ip,
+            user: field_user,
+            name: field_name,
+            job_role: field_job_role,
+            license_plate: field_license_plate,
+            day_shift: field_day_shift,
+            schedule_work1_start: field_schedule_work1_start,
+            schedule_work2_start: field_schedule_work2_start,
+            walk_to_appliance: field_walk_to_appliance,
+            is_commuting: field_is_commuting,
+            dead: field_dead,
+            is_logged: field_is_logged,
+            force_login_seconds: field_force_login_seconds,
+            alarm_hour: field_alarm_hour,
+            alarm_minute: field_alarm_minute,
+            is_alarm_modified: field_is_alarm_modified,
+            is_alarm_deleted: field_is_alarm_deleted,
+            late_until: field_late_until,
+            late_strikes: field_late_strikes,
+            is_fired: field_is_fired,
+            work_performance: field_work_performance,
+            company_align: field_company_align,
+            day_zero_contact: field_day_zero_contact,
+            mail: field_mail,
         })
     }
 }
@@ -6358,6 +6718,7 @@ impl ValidatedDecode<Binary> for NpcSnapshot {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[allow(clippy::struct_excessive_bools, reason = "the schema declares these fields")]
 pub struct NpcSnapshotRef<'a> {
     pub local_ip: &'a str,
     /// The NPC's account name (its surname).
@@ -6399,71 +6760,81 @@ pub struct NpcSnapshotRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for NpcSnapshotRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(255)?, reader.read_flags(3)?];
-        let local_ip: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let user: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let name: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let job_role: u8 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let license_plate: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let day_shift: bool = flags[0] & 1 != 0;
-        let schedule_work1_start: u64 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let schedule_work2_start: u64 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let walk_to_appliance: u64 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let is_commuting: bool = flags[0] & 2 != 0;
-        let dead: bool = flags[0] & 4 != 0;
-        let is_logged: bool = flags[0] & 8 != 0;
-        let force_login_seconds: Option<u64> = if flags[0] & 16 != 0 {
+        let field_local_ip: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_user: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_name: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_job_role: u8 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_license_plate: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_day_shift: bool = flags[0] & 1 != 0;
+        let field_schedule_work1_start: u64 = BorrowDecode::<
+            Binary,
+        >::decode_ref(reader)?;
+        let field_schedule_work2_start: u64 = BorrowDecode::<
+            Binary,
+        >::decode_ref(reader)?;
+        let field_walk_to_appliance: u64 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_is_commuting: bool = flags[0] & 2 != 0;
+        let field_dead: bool = flags[0] & 4 != 0;
+        let field_is_logged: bool = flags[0] & 8 != 0;
+        let field_force_login_seconds: Option<u64> = if flags[0] & 16 != 0 {
             Some(BorrowDecode::<Binary>::decode_ref(reader)?)
         } else {
             None
         };
-        let alarm_hour: u8 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let alarm_minute: u8 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let is_alarm_modified: bool = flags[0] & 32 != 0;
-        let is_alarm_deleted: bool = flags[0] & 64 != 0;
-        let late_until: Option<&'a str> = if flags[0] & 128 != 0 {
+        let field_alarm_hour: u8 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_alarm_minute: u8 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_is_alarm_modified: bool = flags[0] & 32 != 0;
+        let field_is_alarm_deleted: bool = flags[0] & 64 != 0;
+        let field_late_until: Option<&'a str> = if flags[0] & 128 != 0 {
             Some(BorrowDecode::<Binary>::decode_ref(reader)?)
         } else {
             None
         };
-        let late_strikes: u8 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let is_fired: bool = flags[1] & 1 != 0;
-        let work_performance: u8 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let company_align: u8 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let day_zero_contact: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let mail: Option<MailAccountSnapshotRef<'a>> = if flags[1] & 2 != 0 {
+        let field_late_strikes: u8 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_is_fired: bool = flags[1] & 1 != 0;
+        let field_work_performance: u8 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_company_align: u8 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_day_zero_contact: &'a str = BorrowDecode::<
+            Binary,
+        >::decode_ref(reader)?;
+        let field_mail: Option<MailAccountSnapshotRef<'a>> = if flags[1] & 2 != 0 {
             Some(BorrowDecode::<Binary>::decode_ref(reader)?)
         } else {
             None
         };
         Ok(Self {
-            local_ip,
-            user,
-            name,
-            job_role,
-            license_plate,
-            day_shift,
-            schedule_work1_start,
-            schedule_work2_start,
-            walk_to_appliance,
-            is_commuting,
-            dead,
-            is_logged,
-            force_login_seconds,
-            alarm_hour,
-            alarm_minute,
-            is_alarm_modified,
-            is_alarm_deleted,
-            late_until,
-            late_strikes,
-            is_fired,
-            work_performance,
-            company_align,
-            day_zero_contact,
-            mail,
+            local_ip: field_local_ip,
+            user: field_user,
+            name: field_name,
+            job_role: field_job_role,
+            license_plate: field_license_plate,
+            day_shift: field_day_shift,
+            schedule_work1_start: field_schedule_work1_start,
+            schedule_work2_start: field_schedule_work2_start,
+            walk_to_appliance: field_walk_to_appliance,
+            is_commuting: field_is_commuting,
+            dead: field_dead,
+            is_logged: field_is_logged,
+            force_login_seconds: field_force_login_seconds,
+            alarm_hour: field_alarm_hour,
+            alarm_minute: field_alarm_minute,
+            is_alarm_modified: field_is_alarm_modified,
+            is_alarm_deleted: field_is_alarm_deleted,
+            late_until: field_late_until,
+            late_strikes: field_late_strikes,
+            is_fired: field_is_fired,
+            work_performance: field_work_performance,
+            company_align: field_company_align,
+            day_zero_contact: field_day_zero_contact,
+            mail: field_mail,
         })
     }
     fn decode_ref_with_validation(
@@ -6474,7 +6845,7 @@ impl<'a> BorrowDecode<'a, Binary> for NpcSnapshotRef<'a> {
     }
 }
 
-impl<'a> NpcSnapshotRef<'a> {
+impl NpcSnapshotRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> NpcSnapshot {
         NpcSnapshot {
@@ -6501,7 +6872,7 @@ impl<'a> NpcSnapshotRef<'a> {
             work_performance: self.work_performance,
             company_align: self.company_align,
             day_zero_contact: String::from(self.day_zero_contact),
-            mail: self.mail.map(|value| value.into_owned()),
+            mail: self.mail.map(MailAccountSnapshotRef::into_owned),
         }
     }
 }
@@ -6600,27 +6971,31 @@ impl Encode<Binary> for TrafficSnapshot {
 }
 
 impl Decode<Binary> for TrafficSnapshot {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(15)?];
-        let credentials_user: String = Decode::<Binary>::decode(reader)?;
-        let is_override_enabled: bool = flags[0] & 1 != 0;
-        let is_override_used: bool = flags[0] & 2 != 0;
-        let accident_at: Option<String> = if flags[0] & 4 != 0 {
+        let field_credentials_user: String = Decode::<Binary>::decode(reader)?;
+        let field_is_override_enabled: bool = flags[0] & 1 != 0;
+        let field_is_override_used: bool = flags[0] & 2 != 0;
+        let field_accident_at: Option<String> = if flags[0] & 4 != 0 {
             Some(Decode::<Binary>::decode(reader)?)
         } else {
             None
         };
-        let accident_driver: Option<String> = if flags[0] & 8 != 0 {
+        let field_accident_driver: Option<String> = if flags[0] & 8 != 0 {
             Some(Decode::<Binary>::decode(reader)?)
         } else {
             None
         };
         Ok(Self {
-            credentials_user,
-            is_override_enabled,
-            is_override_used,
-            accident_at,
-            accident_driver,
+            credentials_user: field_credentials_user,
+            is_override_enabled: field_is_override_enabled,
+            is_override_used: field_is_override_used,
+            accident_at: field_accident_at,
+            accident_driver: field_accident_driver,
         })
     }
 }
@@ -6645,29 +7020,35 @@ pub struct TrafficSnapshotRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for TrafficSnapshotRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(15)?];
-        let credentials_user: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let is_override_enabled: bool = flags[0] & 1 != 0;
-        let is_override_used: bool = flags[0] & 2 != 0;
-        let accident_at: Option<&'a str> = if flags[0] & 4 != 0 {
+        let field_credentials_user: &'a str = BorrowDecode::<
+            Binary,
+        >::decode_ref(reader)?;
+        let field_is_override_enabled: bool = flags[0] & 1 != 0;
+        let field_is_override_used: bool = flags[0] & 2 != 0;
+        let field_accident_at: Option<&'a str> = if flags[0] & 4 != 0 {
             Some(BorrowDecode::<Binary>::decode_ref(reader)?)
         } else {
             None
         };
-        let accident_driver: Option<&'a str> = if flags[0] & 8 != 0 {
+        let field_accident_driver: Option<&'a str> = if flags[0] & 8 != 0 {
             Some(BorrowDecode::<Binary>::decode_ref(reader)?)
         } else {
             None
         };
         Ok(Self {
-            credentials_user,
-            is_override_enabled,
-            is_override_used,
-            accident_at,
-            accident_driver,
+            credentials_user: field_credentials_user,
+            is_override_enabled: field_is_override_enabled,
+            is_override_used: field_is_override_used,
+            accident_at: field_accident_at,
+            accident_driver: field_accident_driver,
         })
     }
     fn decode_ref_with_validation(
@@ -6678,7 +7059,7 @@ impl<'a> BorrowDecode<'a, Binary> for TrafficSnapshotRef<'a> {
     }
 }
 
-impl<'a> TrafficSnapshotRef<'a> {
+impl TrafficSnapshotRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> TrafficSnapshot {
         TrafficSnapshot {
@@ -6752,11 +7133,19 @@ impl Encode<Binary> for ContactSnapshot {
 }
 
 impl Decode<Binary> for ContactSnapshot {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let name: String = Decode::<Binary>::decode(reader)?;
-        let mail: String = Decode::<Binary>::decode(reader)?;
-        let phone: String = Decode::<Binary>::decode(reader)?;
-        Ok(Self { name, mail, phone })
+        let field_name: String = Decode::<Binary>::decode(reader)?;
+        let field_mail: String = Decode::<Binary>::decode(reader)?;
+        let field_phone: String = Decode::<Binary>::decode(reader)?;
+        Ok(Self {
+            name: field_name,
+            mail: field_mail,
+            phone: field_phone,
+        })
     }
 }
 
@@ -6777,13 +7166,21 @@ pub struct ContactSnapshotRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for ContactSnapshotRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
-        let name: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let mail: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let phone: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        Ok(Self { name, mail, phone })
+        let field_name: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_mail: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_phone: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        Ok(Self {
+            name: field_name,
+            mail: field_mail,
+            phone: field_phone,
+        })
     }
     fn decode_ref_with_validation(
         reader: &mut BinaryReader<'a>,
@@ -6793,7 +7190,7 @@ impl<'a> BorrowDecode<'a, Binary> for ContactSnapshotRef<'a> {
     }
 }
 
-impl<'a> ContactSnapshotRef<'a> {
+impl ContactSnapshotRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> ContactSnapshot {
         ContactSnapshot {
@@ -7114,107 +7511,114 @@ impl Encode<Binary> for NetworkSnapshot {
 }
 
 impl Decode<Binary> for NetworkSnapshot {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
+    #[allow(clippy::too_many_lines, reason = "one part per item of the schema")]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(255)?, reader.read_flags(15)?];
-        let public_ip: String = Decode::<Binary>::decode(reader)?;
-        let kind: String = Decode::<Binary>::decode(reader)?;
-        let domain: String = Decode::<Binary>::decode(reader)?;
-        let nodes: Vec<LanNodeSnapshot> = Decode::<Binary>::decode(reader)?;
-        let admin: Option<AdminSnapshot> = if flags[0] & 1 != 0 {
+        let field_public_ip: String = Decode::<Binary>::decode(reader)?;
+        let field_kind: String = Decode::<Binary>::decode(reader)?;
+        let field_domain: String = Decode::<Binary>::decode(reader)?;
+        let field_nodes: Vec<LanNodeSnapshot> = Decode::<Binary>::decode(reader)?;
+        let field_admin: Option<AdminSnapshot> = if flags[0] & 1 != 0 {
             Some(Decode::<Binary>::decode(reader)?)
         } else {
             None
         };
-        let contact: Option<ContactSnapshot> = if flags[0] & 2 != 0 {
+        let field_contact: Option<ContactSnapshot> = if flags[0] & 2 != 0 {
             Some(Decode::<Binary>::decode(reader)?)
         } else {
             None
         };
-        let rental_contact: Option<ContactSnapshot> = if flags[0] & 4 != 0 {
+        let field_rental_contact: Option<ContactSnapshot> = if flags[0] & 4 != 0 {
             Some(Decode::<Binary>::decode(reader)?)
         } else {
             None
         };
-        let npcs: Vec<NpcSnapshot> = Decode::<Binary>::decode(reader)?;
-        let traffic: Option<TrafficSnapshot> = if flags[0] & 8 != 0 {
+        let field_npcs: Vec<NpcSnapshot> = Decode::<Binary>::decode(reader)?;
+        let field_traffic: Option<TrafficSnapshot> = if flags[0] & 8 != 0 {
             Some(Decode::<Binary>::decode(reader)?)
         } else {
             None
         };
-        let player_bank: Option<String> = if flags[0] & 16 != 0 {
+        let field_player_bank: Option<String> = if flags[0] & 16 != 0 {
             Some(Decode::<Binary>::decode(reader)?)
         } else {
             None
         };
-        let player_mail: Option<MailAccountSnapshot> = if flags[0] & 32 != 0 {
+        let field_player_mail: Option<MailAccountSnapshot> = if flags[0] & 32 != 0 {
             Some(Decode::<Binary>::decode(reader)?)
         } else {
             None
         };
-        let recipient_mail: Option<MailAccountSnapshot> = if flags[0] & 64 != 0 {
+        let field_recipient_mail: Option<MailAccountSnapshot> = if flags[0] & 64 != 0 {
             Some(Decode::<Binary>::decode(reader)?)
         } else {
             None
         };
-        let current_date: String = Decode::<Binary>::decode(reader)?;
-        let debug: Option<DebugSnapshot> = if flags[0] & 128 != 0 {
+        let field_current_date: String = Decode::<Binary>::decode(reader)?;
+        let field_debug: Option<DebugSnapshot> = if flags[0] & 128 != 0 {
             Some(Decode::<Binary>::decode(reader)?)
         } else {
             None
         };
-        let ctf: Option<CtfSnapshot> = if flags[1] & 1 != 0 {
+        let field_ctf: Option<CtfSnapshot> = if flags[1] & 1 != 0 {
             Some(Decode::<Binary>::decode(reader)?)
         } else {
             None
         };
-        let banks: Vec<BankSnapshot> = Decode::<Binary>::decode(reader)?;
-        let coins: Vec<CoinSnapshot> = Decode::<Binary>::decode(reader)?;
-        let wallets: Vec<WalletSnapshot> = Decode::<Binary>::decode(reader)?;
-        let offers: Vec<OfferSnapshot> = Decode::<Binary>::decode(reader)?;
-        let is_disabled: bool = flags[1] & 2 != 0;
-        let home: bool = flags[1] & 4 != 0;
-        let rental_admin: bool = flags[1] & 8 != 0;
-        let net_speed: u8 = Decode::<Binary>::decode(reader)?;
-        let position: Vec<f32> = Decode::<Binary>::decode(reader)?;
-        let world_secret: Bytes = Decode::<Binary>::decode(reader)?;
-        let subscriptions: Vec<SubscriptionSnapshot> = Decode::<Binary>::decode(reader)?;
-        let latest_libraries: Vec<String> = Decode::<Binary>::decode(reader)?;
-        let library_history: Vec<LibraryHistorySnapshot> = Decode::<
+        let field_banks: Vec<BankSnapshot> = Decode::<Binary>::decode(reader)?;
+        let field_coins: Vec<CoinSnapshot> = Decode::<Binary>::decode(reader)?;
+        let field_wallets: Vec<WalletSnapshot> = Decode::<Binary>::decode(reader)?;
+        let field_offers: Vec<OfferSnapshot> = Decode::<Binary>::decode(reader)?;
+        let field_is_disabled: bool = flags[1] & 2 != 0;
+        let field_home: bool = flags[1] & 4 != 0;
+        let field_rental_admin: bool = flags[1] & 8 != 0;
+        let field_net_speed: u8 = Decode::<Binary>::decode(reader)?;
+        let field_position: Vec<f32> = Decode::<Binary>::decode(reader)?;
+        let field_world_secret: Bytes = Decode::<Binary>::decode(reader)?;
+        let field_subscriptions: Vec<SubscriptionSnapshot> = Decode::<
             Binary,
         >::decode(reader)?;
-        let library_choices: Vec<LibraryChoiceSnapshot> = Decode::<
+        let field_latest_libraries: Vec<String> = Decode::<Binary>::decode(reader)?;
+        let field_library_history: Vec<LibraryHistorySnapshot> = Decode::<
+            Binary,
+        >::decode(reader)?;
+        let field_library_choices: Vec<LibraryChoiceSnapshot> = Decode::<
             Binary,
         >::decode(reader)?;
         Ok(Self {
-            public_ip,
-            kind,
-            domain,
-            nodes,
-            admin,
-            contact,
-            rental_contact,
-            npcs,
-            traffic,
-            player_bank,
-            player_mail,
-            recipient_mail,
-            current_date,
-            debug,
-            ctf,
-            banks,
-            coins,
-            wallets,
-            offers,
-            is_disabled,
-            home,
-            rental_admin,
-            net_speed,
-            position,
-            world_secret,
-            subscriptions,
-            latest_libraries,
-            library_history,
-            library_choices,
+            public_ip: field_public_ip,
+            kind: field_kind,
+            domain: field_domain,
+            nodes: field_nodes,
+            admin: field_admin,
+            contact: field_contact,
+            rental_contact: field_rental_contact,
+            npcs: field_npcs,
+            traffic: field_traffic,
+            player_bank: field_player_bank,
+            player_mail: field_player_mail,
+            recipient_mail: field_recipient_mail,
+            current_date: field_current_date,
+            debug: field_debug,
+            ctf: field_ctf,
+            banks: field_banks,
+            coins: field_coins,
+            wallets: field_wallets,
+            offers: field_offers,
+            is_disabled: field_is_disabled,
+            home: field_home,
+            rental_admin: field_rental_admin,
+            net_speed: field_net_speed,
+            position: field_position,
+            world_secret: field_world_secret,
+            subscriptions: field_subscriptions,
+            latest_libraries: field_latest_libraries,
+            library_history: field_library_history,
+            library_choices: field_library_choices,
         })
     }
 }
@@ -7276,121 +7680,133 @@ pub struct NetworkSnapshotRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for NetworkSnapshotRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
+    #[allow(clippy::too_many_lines, reason = "one part per item of the schema")]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(255)?, reader.read_flags(15)?];
-        let public_ip: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let kind: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let domain: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let nodes: Vec<LanNodeSnapshotRef<'a>> = BorrowDecode::<
+        let field_public_ip: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_kind: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_domain: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_nodes: Vec<LanNodeSnapshotRef<'a>> = BorrowDecode::<
             Binary,
         >::decode_ref(reader)?;
-        let admin: Option<AdminSnapshotRef<'a>> = if flags[0] & 1 != 0 {
+        let field_admin: Option<AdminSnapshotRef<'a>> = if flags[0] & 1 != 0 {
             Some(BorrowDecode::<Binary>::decode_ref(reader)?)
         } else {
             None
         };
-        let contact: Option<ContactSnapshotRef<'a>> = if flags[0] & 2 != 0 {
+        let field_contact: Option<ContactSnapshotRef<'a>> = if flags[0] & 2 != 0 {
             Some(BorrowDecode::<Binary>::decode_ref(reader)?)
         } else {
             None
         };
-        let rental_contact: Option<ContactSnapshotRef<'a>> = if flags[0] & 4 != 0 {
+        let field_rental_contact: Option<ContactSnapshotRef<'a>> = if flags[0] & 4 != 0 {
             Some(BorrowDecode::<Binary>::decode_ref(reader)?)
         } else {
             None
         };
-        let npcs: Vec<NpcSnapshotRef<'a>> = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let traffic: Option<TrafficSnapshotRef<'a>> = if flags[0] & 8 != 0 {
-            Some(BorrowDecode::<Binary>::decode_ref(reader)?)
-        } else {
-            None
-        };
-        let player_bank: Option<&'a str> = if flags[0] & 16 != 0 {
-            Some(BorrowDecode::<Binary>::decode_ref(reader)?)
-        } else {
-            None
-        };
-        let player_mail: Option<MailAccountSnapshotRef<'a>> = if flags[0] & 32 != 0 {
-            Some(BorrowDecode::<Binary>::decode_ref(reader)?)
-        } else {
-            None
-        };
-        let recipient_mail: Option<MailAccountSnapshotRef<'a>> = if flags[0] & 64 != 0 {
-            Some(BorrowDecode::<Binary>::decode_ref(reader)?)
-        } else {
-            None
-        };
-        let current_date: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let debug: Option<DebugSnapshotRef<'a>> = if flags[0] & 128 != 0 {
-            Some(BorrowDecode::<Binary>::decode_ref(reader)?)
-        } else {
-            None
-        };
-        let ctf: Option<CtfSnapshotRef<'a>> = if flags[1] & 1 != 0 {
-            Some(BorrowDecode::<Binary>::decode_ref(reader)?)
-        } else {
-            None
-        };
-        let banks: Vec<BankSnapshotRef<'a>> = BorrowDecode::<
+        let field_npcs: Vec<NpcSnapshotRef<'a>> = BorrowDecode::<
             Binary,
         >::decode_ref(reader)?;
-        let coins: Vec<CoinSnapshotRef<'a>> = BorrowDecode::<
+        let field_traffic: Option<TrafficSnapshotRef<'a>> = if flags[0] & 8 != 0 {
+            Some(BorrowDecode::<Binary>::decode_ref(reader)?)
+        } else {
+            None
+        };
+        let field_player_bank: Option<&'a str> = if flags[0] & 16 != 0 {
+            Some(BorrowDecode::<Binary>::decode_ref(reader)?)
+        } else {
+            None
+        };
+        let field_player_mail: Option<MailAccountSnapshotRef<'a>> = if flags[0] & 32 != 0
+        {
+            Some(BorrowDecode::<Binary>::decode_ref(reader)?)
+        } else {
+            None
+        };
+        let field_recipient_mail: Option<MailAccountSnapshotRef<'a>> = if flags[0] & 64
+            != 0
+        {
+            Some(BorrowDecode::<Binary>::decode_ref(reader)?)
+        } else {
+            None
+        };
+        let field_current_date: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_debug: Option<DebugSnapshotRef<'a>> = if flags[0] & 128 != 0 {
+            Some(BorrowDecode::<Binary>::decode_ref(reader)?)
+        } else {
+            None
+        };
+        let field_ctf: Option<CtfSnapshotRef<'a>> = if flags[1] & 1 != 0 {
+            Some(BorrowDecode::<Binary>::decode_ref(reader)?)
+        } else {
+            None
+        };
+        let field_banks: Vec<BankSnapshotRef<'a>> = BorrowDecode::<
             Binary,
         >::decode_ref(reader)?;
-        let wallets: Vec<WalletSnapshotRef<'a>> = BorrowDecode::<
+        let field_coins: Vec<CoinSnapshotRef<'a>> = BorrowDecode::<
             Binary,
         >::decode_ref(reader)?;
-        let offers: Vec<OfferSnapshotRef<'a>> = BorrowDecode::<
+        let field_wallets: Vec<WalletSnapshotRef<'a>> = BorrowDecode::<
             Binary,
         >::decode_ref(reader)?;
-        let is_disabled: bool = flags[1] & 2 != 0;
-        let home: bool = flags[1] & 4 != 0;
-        let rental_admin: bool = flags[1] & 8 != 0;
-        let net_speed: u8 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let position: Vec<f32> = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let world_secret: &'a [u8] = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let subscriptions: Vec<SubscriptionSnapshotRef<'a>> = BorrowDecode::<
+        let field_offers: Vec<OfferSnapshotRef<'a>> = BorrowDecode::<
             Binary,
         >::decode_ref(reader)?;
-        let latest_libraries: Vec<&'a str> = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let library_history: Vec<LibraryHistorySnapshotRef<'a>> = BorrowDecode::<
+        let field_is_disabled: bool = flags[1] & 2 != 0;
+        let field_home: bool = flags[1] & 4 != 0;
+        let field_rental_admin: bool = flags[1] & 8 != 0;
+        let field_net_speed: u8 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_position: Vec<f32> = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_world_secret: &'a [u8] = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_subscriptions: Vec<SubscriptionSnapshotRef<'a>> = BorrowDecode::<
             Binary,
         >::decode_ref(reader)?;
-        let library_choices: Vec<LibraryChoiceSnapshotRef<'a>> = BorrowDecode::<
+        let field_latest_libraries: Vec<&'a str> = BorrowDecode::<
+            Binary,
+        >::decode_ref(reader)?;
+        let field_library_history: Vec<LibraryHistorySnapshotRef<'a>> = BorrowDecode::<
+            Binary,
+        >::decode_ref(reader)?;
+        let field_library_choices: Vec<LibraryChoiceSnapshotRef<'a>> = BorrowDecode::<
             Binary,
         >::decode_ref(reader)?;
         Ok(Self {
-            public_ip,
-            kind,
-            domain,
-            nodes,
-            admin,
-            contact,
-            rental_contact,
-            npcs,
-            traffic,
-            player_bank,
-            player_mail,
-            recipient_mail,
-            current_date,
-            debug,
-            ctf,
-            banks,
-            coins,
-            wallets,
-            offers,
-            is_disabled,
-            home,
-            rental_admin,
-            net_speed,
-            position,
-            world_secret,
-            subscriptions,
-            latest_libraries,
-            library_history,
-            library_choices,
+            public_ip: field_public_ip,
+            kind: field_kind,
+            domain: field_domain,
+            nodes: field_nodes,
+            admin: field_admin,
+            contact: field_contact,
+            rental_contact: field_rental_contact,
+            npcs: field_npcs,
+            traffic: field_traffic,
+            player_bank: field_player_bank,
+            player_mail: field_player_mail,
+            recipient_mail: field_recipient_mail,
+            current_date: field_current_date,
+            debug: field_debug,
+            ctf: field_ctf,
+            banks: field_banks,
+            coins: field_coins,
+            wallets: field_wallets,
+            offers: field_offers,
+            is_disabled: field_is_disabled,
+            home: field_home,
+            rental_admin: field_rental_admin,
+            net_speed: field_net_speed,
+            position: field_position,
+            world_secret: field_world_secret,
+            subscriptions: field_subscriptions,
+            latest_libraries: field_latest_libraries,
+            library_history: field_library_history,
+            library_choices: field_library_choices,
         })
     }
     fn decode_ref_with_validation(
@@ -7401,29 +7817,33 @@ impl<'a> BorrowDecode<'a, Binary> for NetworkSnapshotRef<'a> {
     }
 }
 
-impl<'a> NetworkSnapshotRef<'a> {
+impl NetworkSnapshotRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> NetworkSnapshot {
         NetworkSnapshot {
             public_ip: String::from(self.public_ip),
             kind: String::from(self.kind),
             domain: String::from(self.domain),
-            nodes: self.nodes.into_iter().map(|item| item.into_owned()).collect(),
-            admin: self.admin.map(|value| value.into_owned()),
-            contact: self.contact.map(|value| value.into_owned()),
-            rental_contact: self.rental_contact.map(|value| value.into_owned()),
-            npcs: self.npcs.into_iter().map(|item| item.into_owned()).collect(),
-            traffic: self.traffic.map(|value| value.into_owned()),
+            nodes: self.nodes.into_iter().map(LanNodeSnapshotRef::into_owned).collect(),
+            admin: self.admin.map(AdminSnapshotRef::into_owned),
+            contact: self.contact.map(ContactSnapshotRef::into_owned),
+            rental_contact: self.rental_contact.map(ContactSnapshotRef::into_owned),
+            npcs: self.npcs.into_iter().map(NpcSnapshotRef::into_owned).collect(),
+            traffic: self.traffic.map(TrafficSnapshotRef::into_owned),
             player_bank: self.player_bank.map(String::from),
-            player_mail: self.player_mail.map(|value| value.into_owned()),
-            recipient_mail: self.recipient_mail.map(|value| value.into_owned()),
+            player_mail: self.player_mail.map(MailAccountSnapshotRef::into_owned),
+            recipient_mail: self.recipient_mail.map(MailAccountSnapshotRef::into_owned),
             current_date: String::from(self.current_date),
-            debug: self.debug.map(|value| value.into_owned()),
-            ctf: self.ctf.map(|value| value.into_owned()),
-            banks: self.banks.into_iter().map(|item| item.into_owned()).collect(),
-            coins: self.coins.into_iter().map(|item| item.into_owned()).collect(),
-            wallets: self.wallets.into_iter().map(|item| item.into_owned()).collect(),
-            offers: self.offers.into_iter().map(|item| item.into_owned()).collect(),
+            debug: self.debug.map(DebugSnapshotRef::into_owned),
+            ctf: self.ctf.map(CtfSnapshotRef::into_owned),
+            banks: self.banks.into_iter().map(BankSnapshotRef::into_owned).collect(),
+            coins: self.coins.into_iter().map(CoinSnapshotRef::into_owned).collect(),
+            wallets: self
+                .wallets
+                .into_iter()
+                .map(WalletSnapshotRef::into_owned)
+                .collect(),
+            offers: self.offers.into_iter().map(OfferSnapshotRef::into_owned).collect(),
             is_disabled: self.is_disabled,
             home: self.home,
             rental_admin: self.rental_admin,
@@ -7433,7 +7853,7 @@ impl<'a> NetworkSnapshotRef<'a> {
             subscriptions: self
                 .subscriptions
                 .into_iter()
-                .map(|item| item.into_owned())
+                .map(SubscriptionSnapshotRef::into_owned)
                 .collect(),
             latest_libraries: self
                 .latest_libraries
@@ -7443,12 +7863,12 @@ impl<'a> NetworkSnapshotRef<'a> {
             library_history: self
                 .library_history
                 .into_iter()
-                .map(|item| item.into_owned())
+                .map(LibraryHistorySnapshotRef::into_owned)
                 .collect(),
             library_choices: self
                 .library_choices
                 .into_iter()
-                .map(|item| item.into_owned())
+                .map(LibraryChoiceSnapshotRef::into_owned)
                 .collect(),
         }
     }
@@ -7508,10 +7928,17 @@ impl Encode<Binary> for LibraryHistorySnapshot {
 }
 
 impl Decode<Binary> for LibraryHistorySnapshot {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let kind: String = Decode::<Binary>::decode(reader)?;
-        let contents: Vec<String> = Decode::<Binary>::decode(reader)?;
-        Ok(Self { kind, contents })
+        let field_kind: String = Decode::<Binary>::decode(reader)?;
+        let field_contents: Vec<String> = Decode::<Binary>::decode(reader)?;
+        Ok(Self {
+            kind: field_kind,
+            contents: field_contents,
+        })
     }
 }
 
@@ -7531,12 +7958,19 @@ pub struct LibraryHistorySnapshotRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for LibraryHistorySnapshotRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
-        let kind: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let contents: Vec<&'a str> = BorrowDecode::<Binary>::decode_ref(reader)?;
-        Ok(Self { kind, contents })
+        let field_kind: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_contents: Vec<&'a str> = BorrowDecode::<Binary>::decode_ref(reader)?;
+        Ok(Self {
+            kind: field_kind,
+            contents: field_contents,
+        })
     }
     fn decode_ref_with_validation(
         reader: &mut BinaryReader<'a>,
@@ -7546,7 +7980,7 @@ impl<'a> BorrowDecode<'a, Binary> for LibraryHistorySnapshotRef<'a> {
     }
 }
 
-impl<'a> LibraryHistorySnapshotRef<'a> {
+impl LibraryHistorySnapshotRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> LibraryHistorySnapshot {
         LibraryHistorySnapshot {
@@ -7610,10 +8044,17 @@ impl Encode<Binary> for LibraryChoiceSnapshot {
 }
 
 impl Decode<Binary> for LibraryChoiceSnapshot {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let kind: String = Decode::<Binary>::decode(reader)?;
-        let version: String = Decode::<Binary>::decode(reader)?;
-        Ok(Self { kind, version })
+        let field_kind: String = Decode::<Binary>::decode(reader)?;
+        let field_version: String = Decode::<Binary>::decode(reader)?;
+        Ok(Self {
+            kind: field_kind,
+            version: field_version,
+        })
     }
 }
 
@@ -7633,12 +8074,19 @@ pub struct LibraryChoiceSnapshotRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for LibraryChoiceSnapshotRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
-        let kind: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let version: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        Ok(Self { kind, version })
+        let field_kind: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_version: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        Ok(Self {
+            kind: field_kind,
+            version: field_version,
+        })
     }
     fn decode_ref_with_validation(
         reader: &mut BinaryReader<'a>,
@@ -7648,7 +8096,7 @@ impl<'a> BorrowDecode<'a, Binary> for LibraryChoiceSnapshotRef<'a> {
     }
 }
 
-impl<'a> LibraryChoiceSnapshotRef<'a> {
+impl LibraryChoiceSnapshotRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> LibraryChoiceSnapshot {
         LibraryChoiceSnapshot {
@@ -7735,18 +8183,22 @@ impl Encode<Binary> for SubscriptionSnapshot {
 }
 
 impl Decode<Binary> for SubscriptionSnapshot {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let kind: String = Decode::<Binary>::decode(reader)?;
-        let bank: String = Decode::<Binary>::decode(reader)?;
-        let amount: i64 = Decode::<Binary>::decode(reader)?;
-        let next_date: String = Decode::<Binary>::decode(reader)?;
-        let public_ips: Vec<String> = Decode::<Binary>::decode(reader)?;
+        let field_kind: String = Decode::<Binary>::decode(reader)?;
+        let field_bank: String = Decode::<Binary>::decode(reader)?;
+        let field_amount: i64 = Decode::<Binary>::decode(reader)?;
+        let field_next_date: String = Decode::<Binary>::decode(reader)?;
+        let field_public_ips: Vec<String> = Decode::<Binary>::decode(reader)?;
         Ok(Self {
-            kind,
-            bank,
-            amount,
-            next_date,
-            public_ips,
+            kind: field_kind,
+            bank: field_bank,
+            amount: field_amount,
+            next_date: field_next_date,
+            public_ips: field_public_ips,
         })
     }
 }
@@ -7772,20 +8224,24 @@ pub struct SubscriptionSnapshotRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for SubscriptionSnapshotRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
-        let kind: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let bank: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let amount: i64 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let next_date: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let public_ips: Vec<&'a str> = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_kind: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_bank: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_amount: i64 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_next_date: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_public_ips: Vec<&'a str> = BorrowDecode::<Binary>::decode_ref(reader)?;
         Ok(Self {
-            kind,
-            bank,
-            amount,
-            next_date,
-            public_ips,
+            kind: field_kind,
+            bank: field_bank,
+            amount: field_amount,
+            next_date: field_next_date,
+            public_ips: field_public_ips,
         })
     }
     fn decode_ref_with_validation(
@@ -7796,7 +8252,7 @@ impl<'a> BorrowDecode<'a, Binary> for SubscriptionSnapshotRef<'a> {
     }
 }
 
-impl<'a> SubscriptionSnapshotRef<'a> {
+impl SubscriptionSnapshotRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> SubscriptionSnapshot {
         SubscriptionSnapshot {
@@ -7905,23 +8361,27 @@ impl Encode<Binary> for MailAccountSnapshot {
 }
 
 impl Decode<Binary> for MailAccountSnapshot {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(1)?];
-        let address: String = Decode::<Binary>::decode(reader)?;
-        let password: String = Decode::<Binary>::decode(reader)?;
-        let emails: Vec<MailSnapshot> = Decode::<Binary>::decode(reader)?;
-        let is_generated: bool = flags[0] & 1 != 0;
-        let player_pc_id: String = Decode::<Binary>::decode(reader)?;
-        let spam_filter: u8 = Decode::<Binary>::decode(reader)?;
-        let blacklist: Vec<String> = Decode::<Binary>::decode(reader)?;
+        let field_address: String = Decode::<Binary>::decode(reader)?;
+        let field_password: String = Decode::<Binary>::decode(reader)?;
+        let field_emails: Vec<MailSnapshot> = Decode::<Binary>::decode(reader)?;
+        let field_is_generated: bool = flags[0] & 1 != 0;
+        let field_player_pc_id: String = Decode::<Binary>::decode(reader)?;
+        let field_spam_filter: u8 = Decode::<Binary>::decode(reader)?;
+        let field_blacklist: Vec<String> = Decode::<Binary>::decode(reader)?;
         Ok(Self {
-            address,
-            password,
-            emails,
-            is_generated,
-            player_pc_id,
-            spam_filter,
-            blacklist,
+            address: field_address,
+            password: field_password,
+            emails: field_emails,
+            is_generated: field_is_generated,
+            player_pc_id: field_player_pc_id,
+            spam_filter: field_spam_filter,
+            blacklist: field_blacklist,
         })
     }
 }
@@ -7950,27 +8410,31 @@ pub struct MailAccountSnapshotRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for MailAccountSnapshotRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(1)?];
-        let address: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let password: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let emails: Vec<MailSnapshotRef<'a>> = BorrowDecode::<
+        let field_address: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_password: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_emails: Vec<MailSnapshotRef<'a>> = BorrowDecode::<
             Binary,
         >::decode_ref(reader)?;
-        let is_generated: bool = flags[0] & 1 != 0;
-        let player_pc_id: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let spam_filter: u8 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let blacklist: Vec<&'a str> = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_is_generated: bool = flags[0] & 1 != 0;
+        let field_player_pc_id: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_spam_filter: u8 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_blacklist: Vec<&'a str> = BorrowDecode::<Binary>::decode_ref(reader)?;
         Ok(Self {
-            address,
-            password,
-            emails,
-            is_generated,
-            player_pc_id,
-            spam_filter,
-            blacklist,
+            address: field_address,
+            password: field_password,
+            emails: field_emails,
+            is_generated: field_is_generated,
+            player_pc_id: field_player_pc_id,
+            spam_filter: field_spam_filter,
+            blacklist: field_blacklist,
         })
     }
     fn decode_ref_with_validation(
@@ -7981,13 +8445,13 @@ impl<'a> BorrowDecode<'a, Binary> for MailAccountSnapshotRef<'a> {
     }
 }
 
-impl<'a> MailAccountSnapshotRef<'a> {
+impl MailAccountSnapshotRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> MailAccountSnapshot {
         MailAccountSnapshot {
             address: String::from(self.address),
             password: String::from(self.password),
-            emails: self.emails.into_iter().map(|item| item.into_owned()).collect(),
+            emails: self.emails.into_iter().map(MailSnapshotRef::into_owned).collect(),
             is_generated: self.is_generated,
             player_pc_id: String::from(self.player_pc_id),
             spam_filter: self.spam_filter,
@@ -8071,18 +8535,22 @@ impl Encode<Binary> for MailSnapshot {
 }
 
 impl Decode<Binary> for MailSnapshot {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let id: String = Decode::<Binary>::decode(reader)?;
-        let from: String = Decode::<Binary>::decode(reader)?;
-        let subject: String = Decode::<Binary>::decode(reader)?;
-        let body: String = Decode::<Binary>::decode(reader)?;
-        let replies: Vec<String> = Decode::<Binary>::decode(reader)?;
+        let field_id: String = Decode::<Binary>::decode(reader)?;
+        let field_from: String = Decode::<Binary>::decode(reader)?;
+        let field_subject: String = Decode::<Binary>::decode(reader)?;
+        let field_body: String = Decode::<Binary>::decode(reader)?;
+        let field_replies: Vec<String> = Decode::<Binary>::decode(reader)?;
         Ok(Self {
-            id,
-            from,
-            subject,
-            body,
-            replies,
+            id: field_id,
+            from: field_from,
+            subject: field_subject,
+            body: field_body,
+            replies: field_replies,
         })
     }
 }
@@ -8106,20 +8574,24 @@ pub struct MailSnapshotRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for MailSnapshotRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
-        let id: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let from: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let subject: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let body: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let replies: Vec<&'a str> = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_id: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_from: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_subject: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_body: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_replies: Vec<&'a str> = BorrowDecode::<Binary>::decode_ref(reader)?;
         Ok(Self {
-            id,
-            from,
-            subject,
-            body,
-            replies,
+            id: field_id,
+            from: field_from,
+            subject: field_subject,
+            body: field_body,
+            replies: field_replies,
         })
     }
     fn decode_ref_with_validation(
@@ -8130,7 +8602,7 @@ impl<'a> BorrowDecode<'a, Binary> for MailSnapshotRef<'a> {
     }
 }
 
-impl<'a> MailSnapshotRef<'a> {
+impl MailSnapshotRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> MailSnapshot {
         MailSnapshot {
@@ -8204,11 +8676,19 @@ impl Encode<Binary> for BankSnapshot {
 }
 
 impl Decode<Binary> for BankSnapshot {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let number: String = Decode::<Binary>::decode(reader)?;
-        let password: String = Decode::<Binary>::decode(reader)?;
-        let money: f64 = Decode::<Binary>::decode(reader)?;
-        Ok(Self { number, password, money })
+        let field_number: String = Decode::<Binary>::decode(reader)?;
+        let field_password: String = Decode::<Binary>::decode(reader)?;
+        let field_money: f64 = Decode::<Binary>::decode(reader)?;
+        Ok(Self {
+            number: field_number,
+            password: field_password,
+            money: field_money,
+        })
     }
 }
 
@@ -8229,13 +8709,21 @@ pub struct BankSnapshotRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for BankSnapshotRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
-        let number: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let password: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let money: f64 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        Ok(Self { number, password, money })
+        let field_number: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_password: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_money: f64 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        Ok(Self {
+            number: field_number,
+            password: field_password,
+            money: field_money,
+        })
     }
     fn decode_ref_with_validation(
         reader: &mut BinaryReader<'a>,
@@ -8245,7 +8733,7 @@ impl<'a> BorrowDecode<'a, Binary> for BankSnapshotRef<'a> {
     }
 }
 
-impl<'a> BankSnapshotRef<'a> {
+impl BankSnapshotRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> BankSnapshot {
         BankSnapshot {
@@ -8366,28 +8854,32 @@ impl Encode<Binary> for CoinSnapshot {
 }
 
 impl Decode<Binary> for CoinSnapshot {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let name: String = Decode::<Binary>::decode(reader)?;
-        let creator_user: String = Decode::<Binary>::decode(reader)?;
-        let creator_password: String = Decode::<Binary>::decode(reader)?;
-        let address: String = Decode::<Binary>::decode(reader)?;
-        let mine_cycle: f64 = Decode::<Binary>::decode(reader)?;
-        let reward: f64 = Decode::<Binary>::decode(reader)?;
-        let coin_yield: f64 = Decode::<Binary>::decode(reader)?;
-        let max_supply: f64 = Decode::<Binary>::decode(reader)?;
-        let price: f64 = Decode::<Binary>::decode(reader)?;
-        let prices: Vec<CoinPriceSnapshot> = Decode::<Binary>::decode(reader)?;
+        let field_name: String = Decode::<Binary>::decode(reader)?;
+        let field_creator_user: String = Decode::<Binary>::decode(reader)?;
+        let field_creator_password: String = Decode::<Binary>::decode(reader)?;
+        let field_address: String = Decode::<Binary>::decode(reader)?;
+        let field_mine_cycle: f64 = Decode::<Binary>::decode(reader)?;
+        let field_reward: f64 = Decode::<Binary>::decode(reader)?;
+        let field_coin_yield: f64 = Decode::<Binary>::decode(reader)?;
+        let field_max_supply: f64 = Decode::<Binary>::decode(reader)?;
+        let field_price: f64 = Decode::<Binary>::decode(reader)?;
+        let field_prices: Vec<CoinPriceSnapshot> = Decode::<Binary>::decode(reader)?;
         Ok(Self {
-            name,
-            creator_user,
-            creator_password,
-            address,
-            mine_cycle,
-            reward,
-            coin_yield,
-            max_supply,
-            price,
-            prices,
+            name: field_name,
+            creator_user: field_creator_user,
+            creator_password: field_creator_password,
+            address: field_address,
+            mine_cycle: field_mine_cycle,
+            reward: field_reward,
+            coin_yield: field_coin_yield,
+            max_supply: field_max_supply,
+            price: field_price,
+            prices: field_prices,
         })
     }
 }
@@ -8416,32 +8908,38 @@ pub struct CoinSnapshotRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for CoinSnapshotRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
-        let name: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let creator_user: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let creator_password: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let address: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let mine_cycle: f64 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let reward: f64 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let coin_yield: f64 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let max_supply: f64 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let price: f64 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let prices: Vec<CoinPriceSnapshotRef<'a>> = BorrowDecode::<
+        let field_name: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_creator_user: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_creator_password: &'a str = BorrowDecode::<
+            Binary,
+        >::decode_ref(reader)?;
+        let field_address: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_mine_cycle: f64 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_reward: f64 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_coin_yield: f64 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_max_supply: f64 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_price: f64 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_prices: Vec<CoinPriceSnapshotRef<'a>> = BorrowDecode::<
             Binary,
         >::decode_ref(reader)?;
         Ok(Self {
-            name,
-            creator_user,
-            creator_password,
-            address,
-            mine_cycle,
-            reward,
-            coin_yield,
-            max_supply,
-            price,
-            prices,
+            name: field_name,
+            creator_user: field_creator_user,
+            creator_password: field_creator_password,
+            address: field_address,
+            mine_cycle: field_mine_cycle,
+            reward: field_reward,
+            coin_yield: field_coin_yield,
+            max_supply: field_max_supply,
+            price: field_price,
+            prices: field_prices,
         })
     }
     fn decode_ref_with_validation(
@@ -8452,7 +8950,7 @@ impl<'a> BorrowDecode<'a, Binary> for CoinSnapshotRef<'a> {
     }
 }
 
-impl<'a> CoinSnapshotRef<'a> {
+impl CoinSnapshotRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> CoinSnapshot {
         CoinSnapshot {
@@ -8465,7 +8963,11 @@ impl<'a> CoinSnapshotRef<'a> {
             coin_yield: self.coin_yield,
             max_supply: self.max_supply,
             price: self.price,
-            prices: self.prices.into_iter().map(|item| item.into_owned()).collect(),
+            prices: self
+                .prices
+                .into_iter()
+                .map(CoinPriceSnapshotRef::into_owned)
+                .collect(),
         }
     }
 }
@@ -8524,10 +9026,17 @@ impl Encode<Binary> for CoinPriceSnapshot {
 }
 
 impl Decode<Binary> for CoinPriceSnapshot {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let price: f64 = Decode::<Binary>::decode(reader)?;
-        let date: String = Decode::<Binary>::decode(reader)?;
-        Ok(Self { price, date })
+        let field_price: f64 = Decode::<Binary>::decode(reader)?;
+        let field_date: String = Decode::<Binary>::decode(reader)?;
+        Ok(Self {
+            price: field_price,
+            date: field_date,
+        })
     }
 }
 
@@ -8547,12 +9056,19 @@ pub struct CoinPriceSnapshotRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for CoinPriceSnapshotRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
-        let price: f64 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let date: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        Ok(Self { price, date })
+        let field_price: f64 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_date: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        Ok(Self {
+            price: field_price,
+            date: field_date,
+        })
     }
     fn decode_ref_with_validation(
         reader: &mut BinaryReader<'a>,
@@ -8562,7 +9078,7 @@ impl<'a> BorrowDecode<'a, Binary> for CoinPriceSnapshotRef<'a> {
     }
 }
 
-impl<'a> CoinPriceSnapshotRef<'a> {
+impl CoinPriceSnapshotRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> CoinPriceSnapshot {
         CoinPriceSnapshot {
@@ -8647,18 +9163,22 @@ impl Encode<Binary> for WalletSnapshot {
 }
 
 impl Decode<Binary> for WalletSnapshot {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let user: String = Decode::<Binary>::decode(reader)?;
-        let password: String = Decode::<Binary>::decode(reader)?;
-        let pin: String = Decode::<Binary>::decode(reader)?;
-        let bank: String = Decode::<Binary>::decode(reader)?;
-        let subwallets: Vec<SubWalletSnapshot> = Decode::<Binary>::decode(reader)?;
+        let field_user: String = Decode::<Binary>::decode(reader)?;
+        let field_password: String = Decode::<Binary>::decode(reader)?;
+        let field_pin: String = Decode::<Binary>::decode(reader)?;
+        let field_bank: String = Decode::<Binary>::decode(reader)?;
+        let field_subwallets: Vec<SubWalletSnapshot> = Decode::<Binary>::decode(reader)?;
         Ok(Self {
-            user,
-            password,
-            pin,
-            bank,
-            subwallets,
+            user: field_user,
+            password: field_password,
+            pin: field_pin,
+            bank: field_bank,
+            subwallets: field_subwallets,
         })
     }
 }
@@ -8682,22 +9202,26 @@ pub struct WalletSnapshotRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for WalletSnapshotRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
-        let user: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let password: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let pin: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let bank: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let subwallets: Vec<SubWalletSnapshotRef<'a>> = BorrowDecode::<
+        let field_user: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_password: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_pin: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_bank: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_subwallets: Vec<SubWalletSnapshotRef<'a>> = BorrowDecode::<
             Binary,
         >::decode_ref(reader)?;
         Ok(Self {
-            user,
-            password,
-            pin,
-            bank,
-            subwallets,
+            user: field_user,
+            password: field_password,
+            pin: field_pin,
+            bank: field_bank,
+            subwallets: field_subwallets,
         })
     }
     fn decode_ref_with_validation(
@@ -8708,7 +9232,7 @@ impl<'a> BorrowDecode<'a, Binary> for WalletSnapshotRef<'a> {
     }
 }
 
-impl<'a> WalletSnapshotRef<'a> {
+impl WalletSnapshotRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> WalletSnapshot {
         WalletSnapshot {
@@ -8719,7 +9243,7 @@ impl<'a> WalletSnapshotRef<'a> {
             subwallets: self
                 .subwallets
                 .into_iter()
-                .map(|item| item.into_owned())
+                .map(SubWalletSnapshotRef::into_owned)
                 .collect(),
         }
     }
@@ -8800,18 +9324,22 @@ impl Encode<Binary> for SubWalletSnapshot {
 }
 
 impl Decode<Binary> for SubWalletSnapshot {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let coin: String = Decode::<Binary>::decode(reader)?;
-        let user: String = Decode::<Binary>::decode(reader)?;
-        let password: String = Decode::<Binary>::decode(reader)?;
-        let balance: f64 = Decode::<Binary>::decode(reader)?;
-        let info: String = Decode::<Binary>::decode(reader)?;
+        let field_coin: String = Decode::<Binary>::decode(reader)?;
+        let field_user: String = Decode::<Binary>::decode(reader)?;
+        let field_password: String = Decode::<Binary>::decode(reader)?;
+        let field_balance: f64 = Decode::<Binary>::decode(reader)?;
+        let field_info: String = Decode::<Binary>::decode(reader)?;
         Ok(Self {
-            coin,
-            user,
-            password,
-            balance,
-            info,
+            coin: field_coin,
+            user: field_user,
+            password: field_password,
+            balance: field_balance,
+            info: field_info,
         })
     }
 }
@@ -8835,20 +9363,24 @@ pub struct SubWalletSnapshotRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for SubWalletSnapshotRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
-        let coin: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let user: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let password: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let balance: f64 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let info: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_coin: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_user: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_password: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_balance: f64 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_info: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
         Ok(Self {
-            coin,
-            user,
-            password,
-            balance,
-            info,
+            coin: field_coin,
+            user: field_user,
+            password: field_password,
+            balance: field_balance,
+            info: field_info,
         })
     }
     fn decode_ref_with_validation(
@@ -8859,7 +9391,7 @@ impl<'a> BorrowDecode<'a, Binary> for SubWalletSnapshotRef<'a> {
     }
 }
 
-impl<'a> SubWalletSnapshotRef<'a> {
+impl SubWalletSnapshotRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> SubWalletSnapshot {
         SubWalletSnapshot {
@@ -8954,20 +9486,24 @@ impl Encode<Binary> for OfferSnapshot {
 }
 
 impl Decode<Binary> for OfferSnapshot {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let coin: String = Decode::<Binary>::decode(reader)?;
-        let wallet_user: String = Decode::<Binary>::decode(reader)?;
-        let side: String = Decode::<Binary>::decode(reader)?;
-        let price: f64 = Decode::<Binary>::decode(reader)?;
-        let amount: f64 = Decode::<Binary>::decode(reader)?;
-        let subwallet: String = Decode::<Binary>::decode(reader)?;
+        let field_coin: String = Decode::<Binary>::decode(reader)?;
+        let field_wallet_user: String = Decode::<Binary>::decode(reader)?;
+        let field_side: String = Decode::<Binary>::decode(reader)?;
+        let field_price: f64 = Decode::<Binary>::decode(reader)?;
+        let field_amount: f64 = Decode::<Binary>::decode(reader)?;
+        let field_subwallet: String = Decode::<Binary>::decode(reader)?;
         Ok(Self {
-            coin,
-            wallet_user,
-            side,
-            price,
-            amount,
-            subwallet,
+            coin: field_coin,
+            wallet_user: field_wallet_user,
+            side: field_side,
+            price: field_price,
+            amount: field_amount,
+            subwallet: field_subwallet,
         })
     }
 }
@@ -8992,22 +9528,26 @@ pub struct OfferSnapshotRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for OfferSnapshotRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
-        let coin: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let wallet_user: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let side: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let price: f64 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let amount: f64 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let subwallet: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_coin: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_wallet_user: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_side: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_price: f64 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_amount: f64 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_subwallet: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
         Ok(Self {
-            coin,
-            wallet_user,
-            side,
-            price,
-            amount,
-            subwallet,
+            coin: field_coin,
+            wallet_user: field_wallet_user,
+            side: field_side,
+            price: field_price,
+            amount: field_amount,
+            subwallet: field_subwallet,
         })
     }
     fn decode_ref_with_validation(
@@ -9018,7 +9558,7 @@ impl<'a> BorrowDecode<'a, Binary> for OfferSnapshotRef<'a> {
     }
 }
 
-impl<'a> OfferSnapshotRef<'a> {
+impl OfferSnapshotRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> OfferSnapshot {
         OfferSnapshot {
@@ -9119,23 +9659,27 @@ impl Encode<Binary> for LanNodeSnapshot {
 }
 
 impl Decode<Binary> for LanNodeSnapshot {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(3)?];
-        let parent: Option<u32> = if flags[0] & 1 != 0 {
+        let field_parent: Option<u32> = if flags[0] & 1 != 0 {
             Some(Decode::<Binary>::decode(reader)?)
         } else {
             None
         };
-        let local_ip: String = Decode::<Binary>::decode(reader)?;
-        let gateway: String = Decode::<Binary>::decode(reader)?;
-        let is_hidden: bool = flags[0] & 2 != 0;
-        let node: LanNodeKind = Decode::<Binary>::decode(reader)?;
+        let field_local_ip: String = Decode::<Binary>::decode(reader)?;
+        let field_gateway: String = Decode::<Binary>::decode(reader)?;
+        let field_is_hidden: bool = flags[0] & 2 != 0;
+        let field_node: LanNodeKind = Decode::<Binary>::decode(reader)?;
         Ok(Self {
-            parent,
-            local_ip,
-            gateway,
-            is_hidden,
-            node,
+            parent: field_parent,
+            local_ip: field_local_ip,
+            gateway: field_gateway,
+            is_hidden: field_is_hidden,
+            node: field_node,
         })
     }
 }
@@ -9162,25 +9706,29 @@ pub struct LanNodeSnapshotRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for LanNodeSnapshotRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(3)?];
-        let parent: Option<u32> = if flags[0] & 1 != 0 {
+        let field_parent: Option<u32> = if flags[0] & 1 != 0 {
             Some(BorrowDecode::<Binary>::decode_ref(reader)?)
         } else {
             None
         };
-        let local_ip: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let gateway: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let is_hidden: bool = flags[0] & 2 != 0;
-        let node: LanNodeKindRef<'a> = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_local_ip: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_gateway: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_is_hidden: bool = flags[0] & 2 != 0;
+        let field_node: LanNodeKindRef<'a> = BorrowDecode::<Binary>::decode_ref(reader)?;
         Ok(Self {
-            parent,
-            local_ip,
-            gateway,
-            is_hidden,
-            node,
+            parent: field_parent,
+            local_ip: field_local_ip,
+            gateway: field_gateway,
+            is_hidden: field_is_hidden,
+            node: field_node,
         })
     }
     fn decode_ref_with_validation(
@@ -9191,7 +9739,7 @@ impl<'a> BorrowDecode<'a, Binary> for LanNodeSnapshotRef<'a> {
     }
 }
 
-impl<'a> LanNodeSnapshotRef<'a> {
+impl LanNodeSnapshotRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> LanNodeSnapshot {
         LanNodeSnapshot {
@@ -9339,7 +9887,7 @@ impl<'a> BorrowDecode<'a, Binary> for LanNodeKindRef<'a> {
     }
 }
 
-impl<'a> LanNodeKindRef<'a> {
+impl LanNodeKindRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> LanNodeKind {
         match self {
@@ -9478,39 +10026,43 @@ impl Encode<Binary> for RouterSnapshot {
 }
 
 impl Decode<Binary> for RouterSnapshot {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(3)?];
-        let kind: String = Decode::<Binary>::decode(reader)?;
-        let bssid: Option<String> = if flags[0] & 1 != 0 {
+        let field_kind: String = Decode::<Binary>::decode(reader)?;
+        let field_bssid: Option<String> = if flags[0] & 1 != 0 {
             Some(Decode::<Binary>::decode(reader)?)
         } else {
             None
         };
-        let essid: Option<String> = if flags[0] & 2 != 0 {
+        let field_essid: Option<String> = if flags[0] & 2 != 0 {
             Some(Decode::<Binary>::decode(reader)?)
         } else {
             None
         };
-        let wifi_password: String = Decode::<Binary>::decode(reader)?;
-        let kernel_version: String = Decode::<Binary>::decode(reader)?;
-        let kernel_content: String = Decode::<Binary>::decode(reader)?;
-        let firewall_rules: Vec<FirewallRuleSnapshot> = Decode::<
+        let field_wifi_password: String = Decode::<Binary>::decode(reader)?;
+        let field_kernel_version: String = Decode::<Binary>::decode(reader)?;
+        let field_kernel_content: String = Decode::<Binary>::decode(reader)?;
+        let field_firewall_rules: Vec<FirewallRuleSnapshot> = Decode::<
             Binary,
         >::decode(reader)?;
-        let ports: Vec<TablePortSnapshot> = Decode::<Binary>::decode(reader)?;
-        let users: Vec<UserSnapshot> = Decode::<Binary>::decode(reader)?;
-        let files: Vec<FileSnapshot> = Decode::<Binary>::decode(reader)?;
+        let field_ports: Vec<TablePortSnapshot> = Decode::<Binary>::decode(reader)?;
+        let field_users: Vec<UserSnapshot> = Decode::<Binary>::decode(reader)?;
+        let field_files: Vec<FileSnapshot> = Decode::<Binary>::decode(reader)?;
         Ok(Self {
-            kind,
-            bssid,
-            essid,
-            wifi_password,
-            kernel_version,
-            kernel_content,
-            firewall_rules,
-            ports,
-            users,
-            files,
+            kind: field_kind,
+            bssid: field_bssid,
+            essid: field_essid,
+            wifi_password: field_wifi_password,
+            kernel_version: field_kernel_version,
+            kernel_content: field_kernel_content,
+            firewall_rules: field_firewall_rules,
+            ports: field_ports,
+            users: field_users,
+            files: field_files,
         })
     }
 }
@@ -9545,47 +10097,51 @@ pub struct RouterSnapshotRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for RouterSnapshotRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(3)?];
-        let kind: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let bssid: Option<&'a str> = if flags[0] & 1 != 0 {
+        let field_kind: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_bssid: Option<&'a str> = if flags[0] & 1 != 0 {
             Some(BorrowDecode::<Binary>::decode_ref(reader)?)
         } else {
             None
         };
-        let essid: Option<&'a str> = if flags[0] & 2 != 0 {
+        let field_essid: Option<&'a str> = if flags[0] & 2 != 0 {
             Some(BorrowDecode::<Binary>::decode_ref(reader)?)
         } else {
             None
         };
-        let wifi_password: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let kernel_version: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let kernel_content: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let firewall_rules: Vec<FirewallRuleSnapshotRef<'a>> = BorrowDecode::<
+        let field_wifi_password: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_kernel_version: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_kernel_content: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_firewall_rules: Vec<FirewallRuleSnapshotRef<'a>> = BorrowDecode::<
             Binary,
         >::decode_ref(reader)?;
-        let ports: Vec<TablePortSnapshotRef<'a>> = BorrowDecode::<
+        let field_ports: Vec<TablePortSnapshotRef<'a>> = BorrowDecode::<
             Binary,
         >::decode_ref(reader)?;
-        let users: Vec<UserSnapshotRef<'a>> = BorrowDecode::<
+        let field_users: Vec<UserSnapshotRef<'a>> = BorrowDecode::<
             Binary,
         >::decode_ref(reader)?;
-        let files: Vec<FileSnapshotRef<'a>> = BorrowDecode::<
+        let field_files: Vec<FileSnapshotRef<'a>> = BorrowDecode::<
             Binary,
         >::decode_ref(reader)?;
         Ok(Self {
-            kind,
-            bssid,
-            essid,
-            wifi_password,
-            kernel_version,
-            kernel_content,
-            firewall_rules,
-            ports,
-            users,
-            files,
+            kind: field_kind,
+            bssid: field_bssid,
+            essid: field_essid,
+            wifi_password: field_wifi_password,
+            kernel_version: field_kernel_version,
+            kernel_content: field_kernel_content,
+            firewall_rules: field_firewall_rules,
+            ports: field_ports,
+            users: field_users,
+            files: field_files,
         })
     }
     fn decode_ref_with_validation(
@@ -9596,7 +10152,7 @@ impl<'a> BorrowDecode<'a, Binary> for RouterSnapshotRef<'a> {
     }
 }
 
-impl<'a> RouterSnapshotRef<'a> {
+impl RouterSnapshotRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> RouterSnapshot {
         RouterSnapshot {
@@ -9609,11 +10165,15 @@ impl<'a> RouterSnapshotRef<'a> {
             firewall_rules: self
                 .firewall_rules
                 .into_iter()
-                .map(|item| item.into_owned())
+                .map(FirewallRuleSnapshotRef::into_owned)
                 .collect(),
-            ports: self.ports.into_iter().map(|item| item.into_owned()).collect(),
-            users: self.users.into_iter().map(|item| item.into_owned()).collect(),
-            files: self.files.into_iter().map(|item| item.into_owned()).collect(),
+            ports: self
+                .ports
+                .into_iter()
+                .map(TablePortSnapshotRef::into_owned)
+                .collect(),
+            users: self.users.into_iter().map(UserSnapshotRef::into_owned).collect(),
+            files: self.files.into_iter().map(FileSnapshotRef::into_owned).collect(),
         }
     }
 }
@@ -9687,16 +10247,20 @@ impl Encode<Binary> for FirewallRuleSnapshot {
 }
 
 impl Decode<Binary> for FirewallRuleSnapshot {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let action: String = Decode::<Binary>::decode(reader)?;
-        let port: String = Decode::<Binary>::decode(reader)?;
-        let source: String = Decode::<Binary>::decode(reader)?;
-        let destination: String = Decode::<Binary>::decode(reader)?;
+        let field_action: String = Decode::<Binary>::decode(reader)?;
+        let field_port: String = Decode::<Binary>::decode(reader)?;
+        let field_source: String = Decode::<Binary>::decode(reader)?;
+        let field_destination: String = Decode::<Binary>::decode(reader)?;
         Ok(Self {
-            action,
-            port,
-            source,
-            destination,
+            action: field_action,
+            port: field_port,
+            source: field_source,
+            destination: field_destination,
         })
     }
 }
@@ -9719,18 +10283,22 @@ pub struct FirewallRuleSnapshotRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for FirewallRuleSnapshotRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
-        let action: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let port: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let source: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let destination: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_action: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_port: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_source: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_destination: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
         Ok(Self {
-            action,
-            port,
-            source,
-            destination,
+            action: field_action,
+            port: field_port,
+            source: field_source,
+            destination: field_destination,
         })
     }
     fn decode_ref_with_validation(
@@ -9741,7 +10309,7 @@ impl<'a> BorrowDecode<'a, Binary> for FirewallRuleSnapshotRef<'a> {
     }
 }
 
-impl<'a> FirewallRuleSnapshotRef<'a> {
+impl FirewallRuleSnapshotRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> FirewallRuleSnapshot {
         FirewallRuleSnapshot {
@@ -9848,23 +10416,27 @@ impl Encode<Binary> for TablePortSnapshot {
 }
 
 impl Decode<Binary> for TablePortSnapshot {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(3)?];
-        let number: u16 = Decode::<Binary>::decode(reader)?;
-        let local_ip: String = Decode::<Binary>::decode(reader)?;
-        let port: u16 = Decode::<Binary>::decode(reader)?;
-        let service: String = Decode::<Binary>::decode(reader)?;
-        let version: String = Decode::<Binary>::decode(reader)?;
-        let is_closed: bool = flags[0] & 1 != 0;
-        let visible: bool = flags[0] & 2 != 0;
+        let field_number: u16 = Decode::<Binary>::decode(reader)?;
+        let field_local_ip: String = Decode::<Binary>::decode(reader)?;
+        let field_port: u16 = Decode::<Binary>::decode(reader)?;
+        let field_service: String = Decode::<Binary>::decode(reader)?;
+        let field_version: String = Decode::<Binary>::decode(reader)?;
+        let field_is_closed: bool = flags[0] & 1 != 0;
+        let field_visible: bool = flags[0] & 2 != 0;
         Ok(Self {
-            number,
-            local_ip,
-            port,
-            service,
-            version,
-            is_closed,
-            visible,
+            number: field_number,
+            local_ip: field_local_ip,
+            port: field_port,
+            service: field_service,
+            version: field_version,
+            is_closed: field_is_closed,
+            visible: field_visible,
         })
     }
 }
@@ -9890,25 +10462,29 @@ pub struct TablePortSnapshotRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for TablePortSnapshotRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(3)?];
-        let number: u16 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let local_ip: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let port: u16 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let service: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let version: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let is_closed: bool = flags[0] & 1 != 0;
-        let visible: bool = flags[0] & 2 != 0;
+        let field_number: u16 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_local_ip: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_port: u16 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_service: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_version: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_is_closed: bool = flags[0] & 1 != 0;
+        let field_visible: bool = flags[0] & 2 != 0;
         Ok(Self {
-            number,
-            local_ip,
-            port,
-            service,
-            version,
-            is_closed,
-            visible,
+            number: field_number,
+            local_ip: field_local_ip,
+            port: field_port,
+            service: field_service,
+            version: field_version,
+            is_closed: field_is_closed,
+            visible: field_visible,
         })
     }
     fn decode_ref_with_validation(
@@ -9919,7 +10495,7 @@ impl<'a> BorrowDecode<'a, Binary> for TablePortSnapshotRef<'a> {
     }
 }
 
-impl<'a> TablePortSnapshotRef<'a> {
+impl TablePortSnapshotRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> TablePortSnapshot {
         TablePortSnapshot {
@@ -10129,51 +10705,57 @@ impl Encode<Binary> for ComputerSnapshot {
 }
 
 impl Decode<Binary> for ComputerSnapshot {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(7)?];
-        let kind: String = Decode::<Binary>::decode(reader)?;
-        let name: String = Decode::<Binary>::decode(reader)?;
-        let player: bool = flags[0] & 1 != 0;
-        let users: Vec<UserSnapshot> = Decode::<Binary>::decode(reader)?;
-        let processes: Vec<ProcessSnapshot> = Decode::<Binary>::decode(reader)?;
-        let active_users: Vec<String> = Decode::<Binary>::decode(reader)?;
-        let ports: Vec<PortSnapshot> = Decode::<Binary>::decode(reader)?;
-        let files: Vec<FileSnapshot> = Decode::<Binary>::decode(reader)?;
-        let net_cards: Vec<NetCardSnapshot> = Decode::<Binary>::decode(reader)?;
-        let active_net_card: String = Decode::<Binary>::decode(reader)?;
-        let network_saves: Vec<NetworkSaveSnapshot> = Decode::<Binary>::decode(reader)?;
-        let network_kind: String = Decode::<Binary>::decode(reader)?;
-        let smart: Option<SmartApplianceSnapshot> = if flags[0] & 2 != 0 {
+        let field_kind: String = Decode::<Binary>::decode(reader)?;
+        let field_name: String = Decode::<Binary>::decode(reader)?;
+        let field_player: bool = flags[0] & 1 != 0;
+        let field_users: Vec<UserSnapshot> = Decode::<Binary>::decode(reader)?;
+        let field_processes: Vec<ProcessSnapshot> = Decode::<Binary>::decode(reader)?;
+        let field_active_users: Vec<String> = Decode::<Binary>::decode(reader)?;
+        let field_ports: Vec<PortSnapshot> = Decode::<Binary>::decode(reader)?;
+        let field_files: Vec<FileSnapshot> = Decode::<Binary>::decode(reader)?;
+        let field_net_cards: Vec<NetCardSnapshot> = Decode::<Binary>::decode(reader)?;
+        let field_active_net_card: String = Decode::<Binary>::decode(reader)?;
+        let field_network_saves: Vec<NetworkSaveSnapshot> = Decode::<
+            Binary,
+        >::decode(reader)?;
+        let field_network_kind: String = Decode::<Binary>::decode(reader)?;
+        let field_smart: Option<SmartApplianceSnapshot> = if flags[0] & 2 != 0 {
             Some(Decode::<Binary>::decode(reader)?)
         } else {
             None
         };
-        let disk_mb: f32 = Decode::<Binary>::decode(reader)?;
-        let rental_home_ip: String = Decode::<Binary>::decode(reader)?;
-        let is_rebooting: bool = flags[0] & 4 != 0;
-        let ram_mb: u32 = Decode::<Binary>::decode(reader)?;
-        let gpu_health: f32 = Decode::<Binary>::decode(reader)?;
-        let gpu_hashrate: f32 = Decode::<Binary>::decode(reader)?;
+        let field_disk_mb: f32 = Decode::<Binary>::decode(reader)?;
+        let field_rental_home_ip: String = Decode::<Binary>::decode(reader)?;
+        let field_is_rebooting: bool = flags[0] & 4 != 0;
+        let field_ram_mb: u32 = Decode::<Binary>::decode(reader)?;
+        let field_gpu_health: f32 = Decode::<Binary>::decode(reader)?;
+        let field_gpu_hashrate: f32 = Decode::<Binary>::decode(reader)?;
         Ok(Self {
-            kind,
-            name,
-            player,
-            users,
-            processes,
-            active_users,
-            ports,
-            files,
-            net_cards,
-            active_net_card,
-            network_saves,
-            network_kind,
-            smart,
-            disk_mb,
-            rental_home_ip,
-            is_rebooting,
-            ram_mb,
-            gpu_health,
-            gpu_hashrate,
+            kind: field_kind,
+            name: field_name,
+            player: field_player,
+            users: field_users,
+            processes: field_processes,
+            active_users: field_active_users,
+            ports: field_ports,
+            files: field_files,
+            net_cards: field_net_cards,
+            active_net_card: field_active_net_card,
+            network_saves: field_network_saves,
+            network_kind: field_network_kind,
+            smart: field_smart,
+            disk_mb: field_disk_mb,
+            rental_home_ip: field_rental_home_ip,
+            is_rebooting: field_is_rebooting,
+            ram_mb: field_ram_mb,
+            gpu_health: field_gpu_health,
+            gpu_hashrate: field_gpu_hashrate,
         })
     }
 }
@@ -10222,65 +10804,71 @@ pub struct ComputerSnapshotRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for ComputerSnapshotRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(7)?];
-        let kind: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let name: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let player: bool = flags[0] & 1 != 0;
-        let users: Vec<UserSnapshotRef<'a>> = BorrowDecode::<
+        let field_kind: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_name: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_player: bool = flags[0] & 1 != 0;
+        let field_users: Vec<UserSnapshotRef<'a>> = BorrowDecode::<
             Binary,
         >::decode_ref(reader)?;
-        let processes: Vec<ProcessSnapshotRef<'a>> = BorrowDecode::<
+        let field_processes: Vec<ProcessSnapshotRef<'a>> = BorrowDecode::<
             Binary,
         >::decode_ref(reader)?;
-        let active_users: Vec<&'a str> = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let ports: Vec<PortSnapshotRef<'a>> = BorrowDecode::<
+        let field_active_users: Vec<&'a str> = BorrowDecode::<
             Binary,
         >::decode_ref(reader)?;
-        let files: Vec<FileSnapshotRef<'a>> = BorrowDecode::<
+        let field_ports: Vec<PortSnapshotRef<'a>> = BorrowDecode::<
             Binary,
         >::decode_ref(reader)?;
-        let net_cards: Vec<NetCardSnapshotRef<'a>> = BorrowDecode::<
+        let field_files: Vec<FileSnapshotRef<'a>> = BorrowDecode::<
             Binary,
         >::decode_ref(reader)?;
-        let active_net_card: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let network_saves: Vec<NetworkSaveSnapshotRef<'a>> = BorrowDecode::<
+        let field_net_cards: Vec<NetCardSnapshotRef<'a>> = BorrowDecode::<
             Binary,
         >::decode_ref(reader)?;
-        let network_kind: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let smart: Option<SmartApplianceSnapshotRef<'a>> = if flags[0] & 2 != 0 {
+        let field_active_net_card: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_network_saves: Vec<NetworkSaveSnapshotRef<'a>> = BorrowDecode::<
+            Binary,
+        >::decode_ref(reader)?;
+        let field_network_kind: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_smart: Option<SmartApplianceSnapshotRef<'a>> = if flags[0] & 2 != 0 {
             Some(BorrowDecode::<Binary>::decode_ref(reader)?)
         } else {
             None
         };
-        let disk_mb: f32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let rental_home_ip: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let is_rebooting: bool = flags[0] & 4 != 0;
-        let ram_mb: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let gpu_health: f32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let gpu_hashrate: f32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_disk_mb: f32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_rental_home_ip: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_is_rebooting: bool = flags[0] & 4 != 0;
+        let field_ram_mb: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_gpu_health: f32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_gpu_hashrate: f32 = BorrowDecode::<Binary>::decode_ref(reader)?;
         Ok(Self {
-            kind,
-            name,
-            player,
-            users,
-            processes,
-            active_users,
-            ports,
-            files,
-            net_cards,
-            active_net_card,
-            network_saves,
-            network_kind,
-            smart,
-            disk_mb,
-            rental_home_ip,
-            is_rebooting,
-            ram_mb,
-            gpu_health,
-            gpu_hashrate,
+            kind: field_kind,
+            name: field_name,
+            player: field_player,
+            users: field_users,
+            processes: field_processes,
+            active_users: field_active_users,
+            ports: field_ports,
+            files: field_files,
+            net_cards: field_net_cards,
+            active_net_card: field_active_net_card,
+            network_saves: field_network_saves,
+            network_kind: field_network_kind,
+            smart: field_smart,
+            disk_mb: field_disk_mb,
+            rental_home_ip: field_rental_home_ip,
+            is_rebooting: field_is_rebooting,
+            ram_mb: field_ram_mb,
+            gpu_health: field_gpu_health,
+            gpu_hashrate: field_gpu_hashrate,
         })
     }
     fn decode_ref_with_validation(
@@ -10291,35 +10879,35 @@ impl<'a> BorrowDecode<'a, Binary> for ComputerSnapshotRef<'a> {
     }
 }
 
-impl<'a> ComputerSnapshotRef<'a> {
+impl ComputerSnapshotRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> ComputerSnapshot {
         ComputerSnapshot {
             kind: String::from(self.kind),
             name: String::from(self.name),
             player: self.player,
-            users: self.users.into_iter().map(|item| item.into_owned()).collect(),
+            users: self.users.into_iter().map(UserSnapshotRef::into_owned).collect(),
             processes: self
                 .processes
                 .into_iter()
-                .map(|item| item.into_owned())
+                .map(ProcessSnapshotRef::into_owned)
                 .collect(),
             active_users: self.active_users.into_iter().map(String::from).collect(),
-            ports: self.ports.into_iter().map(|item| item.into_owned()).collect(),
-            files: self.files.into_iter().map(|item| item.into_owned()).collect(),
+            ports: self.ports.into_iter().map(PortSnapshotRef::into_owned).collect(),
+            files: self.files.into_iter().map(FileSnapshotRef::into_owned).collect(),
             net_cards: self
                 .net_cards
                 .into_iter()
-                .map(|item| item.into_owned())
+                .map(NetCardSnapshotRef::into_owned)
                 .collect(),
             active_net_card: String::from(self.active_net_card),
             network_saves: self
                 .network_saves
                 .into_iter()
-                .map(|item| item.into_owned())
+                .map(NetworkSaveSnapshotRef::into_owned)
                 .collect(),
             network_kind: String::from(self.network_kind),
-            smart: self.smart.map(|value| value.into_owned()),
+            smart: self.smart.map(SmartApplianceSnapshotRef::into_owned),
             disk_mb: self.disk_mb,
             rental_home_ip: String::from(self.rental_home_ip),
             is_rebooting: self.is_rebooting,
@@ -10444,29 +11032,33 @@ impl Encode<Binary> for SmartApplianceSnapshot {
 }
 
 impl Decode<Binary> for SmartApplianceSnapshot {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(7)?];
-        let model: String = Decode::<Binary>::decode(reader)?;
-        let power_requirement: i32 = Decode::<Binary>::decode(reader)?;
-        let temperature_requirement: i32 = Decode::<Binary>::decode(reader)?;
-        let power: i32 = Decode::<Binary>::decode(reader)?;
-        let temperature: i32 = Decode::<Binary>::decode(reader)?;
-        let alarm: bool = flags[0] & 1 != 0;
-        let is_override_enabled: bool = flags[0] & 2 != 0;
-        let repair_date: Option<String> = if flags[0] & 4 != 0 {
+        let field_model: String = Decode::<Binary>::decode(reader)?;
+        let field_power_requirement: i32 = Decode::<Binary>::decode(reader)?;
+        let field_temperature_requirement: i32 = Decode::<Binary>::decode(reader)?;
+        let field_power: i32 = Decode::<Binary>::decode(reader)?;
+        let field_temperature: i32 = Decode::<Binary>::decode(reader)?;
+        let field_alarm: bool = flags[0] & 1 != 0;
+        let field_is_override_enabled: bool = flags[0] & 2 != 0;
+        let field_repair_date: Option<String> = if flags[0] & 4 != 0 {
             Some(Decode::<Binary>::decode(reader)?)
         } else {
             None
         };
         Ok(Self {
-            model,
-            power_requirement,
-            temperature_requirement,
-            power,
-            temperature,
-            alarm,
-            is_override_enabled,
-            repair_date,
+            model: field_model,
+            power_requirement: field_power_requirement,
+            temperature_requirement: field_temperature_requirement,
+            power: field_power,
+            temperature: field_temperature,
+            alarm: field_alarm,
+            is_override_enabled: field_is_override_enabled,
+            repair_date: field_repair_date,
         })
     }
 }
@@ -10494,31 +11086,37 @@ pub struct SmartApplianceSnapshotRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for SmartApplianceSnapshotRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(7)?];
-        let model: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let power_requirement: i32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let temperature_requirement: i32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let power: i32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let temperature: i32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let alarm: bool = flags[0] & 1 != 0;
-        let is_override_enabled: bool = flags[0] & 2 != 0;
-        let repair_date: Option<&'a str> = if flags[0] & 4 != 0 {
+        let field_model: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_power_requirement: i32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_temperature_requirement: i32 = BorrowDecode::<
+            Binary,
+        >::decode_ref(reader)?;
+        let field_power: i32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_temperature: i32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_alarm: bool = flags[0] & 1 != 0;
+        let field_is_override_enabled: bool = flags[0] & 2 != 0;
+        let field_repair_date: Option<&'a str> = if flags[0] & 4 != 0 {
             Some(BorrowDecode::<Binary>::decode_ref(reader)?)
         } else {
             None
         };
         Ok(Self {
-            model,
-            power_requirement,
-            temperature_requirement,
-            power,
-            temperature,
-            alarm,
-            is_override_enabled,
-            repair_date,
+            model: field_model,
+            power_requirement: field_power_requirement,
+            temperature_requirement: field_temperature_requirement,
+            power: field_power,
+            temperature: field_temperature,
+            alarm: field_alarm,
+            is_override_enabled: field_is_override_enabled,
+            repair_date: field_repair_date,
         })
     }
     fn decode_ref_with_validation(
@@ -10529,7 +11127,7 @@ impl<'a> BorrowDecode<'a, Binary> for SmartApplianceSnapshotRef<'a> {
     }
 }
 
-impl<'a> SmartApplianceSnapshotRef<'a> {
+impl SmartApplianceSnapshotRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> SmartApplianceSnapshot {
         SmartApplianceSnapshot {
@@ -10613,16 +11211,20 @@ impl Encode<Binary> for NetworkSaveSnapshot {
 }
 
 impl Decode<Binary> for NetworkSaveSnapshot {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let bssid: String = Decode::<Binary>::decode(reader)?;
-        let essid: String = Decode::<Binary>::decode(reader)?;
-        let password: String = Decode::<Binary>::decode(reader)?;
-        let public_ip: String = Decode::<Binary>::decode(reader)?;
+        let field_bssid: String = Decode::<Binary>::decode(reader)?;
+        let field_essid: String = Decode::<Binary>::decode(reader)?;
+        let field_password: String = Decode::<Binary>::decode(reader)?;
+        let field_public_ip: String = Decode::<Binary>::decode(reader)?;
         Ok(Self {
-            bssid,
-            essid,
-            password,
-            public_ip,
+            bssid: field_bssid,
+            essid: field_essid,
+            password: field_password,
+            public_ip: field_public_ip,
         })
     }
 }
@@ -10645,18 +11247,22 @@ pub struct NetworkSaveSnapshotRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for NetworkSaveSnapshotRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
-        let bssid: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let essid: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let password: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let public_ip: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_bssid: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_essid: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_password: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_public_ip: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
         Ok(Self {
-            bssid,
-            essid,
-            password,
-            public_ip,
+            bssid: field_bssid,
+            essid: field_essid,
+            password: field_password,
+            public_ip: field_public_ip,
         })
     }
     fn decode_ref_with_validation(
@@ -10667,7 +11273,7 @@ impl<'a> BorrowDecode<'a, Binary> for NetworkSaveSnapshotRef<'a> {
     }
 }
 
-impl<'a> NetworkSaveSnapshotRef<'a> {
+impl NetworkSaveSnapshotRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> NetworkSaveSnapshot {
         NetworkSaveSnapshot {
@@ -10757,17 +11363,21 @@ impl Encode<Binary> for NetCardSnapshot {
 }
 
 impl Decode<Binary> for NetCardSnapshot {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(7)?];
-        let name: String = Decode::<Binary>::decode(reader)?;
-        let wifi: bool = flags[0] & 1 != 0;
-        let monitor_support: bool = flags[0] & 2 != 0;
-        let is_monitor_enabled: bool = flags[0] & 4 != 0;
+        let field_name: String = Decode::<Binary>::decode(reader)?;
+        let field_wifi: bool = flags[0] & 1 != 0;
+        let field_monitor_support: bool = flags[0] & 2 != 0;
+        let field_is_monitor_enabled: bool = flags[0] & 4 != 0;
         Ok(Self {
-            name,
-            wifi,
-            monitor_support,
-            is_monitor_enabled,
+            name: field_name,
+            wifi: field_wifi,
+            monitor_support: field_monitor_support,
+            is_monitor_enabled: field_is_monitor_enabled,
         })
     }
 }
@@ -10790,19 +11400,23 @@ pub struct NetCardSnapshotRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for NetCardSnapshotRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(7)?];
-        let name: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let wifi: bool = flags[0] & 1 != 0;
-        let monitor_support: bool = flags[0] & 2 != 0;
-        let is_monitor_enabled: bool = flags[0] & 4 != 0;
+        let field_name: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_wifi: bool = flags[0] & 1 != 0;
+        let field_monitor_support: bool = flags[0] & 2 != 0;
+        let field_is_monitor_enabled: bool = flags[0] & 4 != 0;
         Ok(Self {
-            name,
-            wifi,
-            monitor_support,
-            is_monitor_enabled,
+            name: field_name,
+            wifi: field_wifi,
+            monitor_support: field_monitor_support,
+            is_monitor_enabled: field_is_monitor_enabled,
         })
     }
     fn decode_ref_with_validation(
@@ -10813,7 +11427,7 @@ impl<'a> BorrowDecode<'a, Binary> for NetCardSnapshotRef<'a> {
     }
 }
 
-impl<'a> NetCardSnapshotRef<'a> {
+impl NetCardSnapshotRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> NetCardSnapshot {
         NetCardSnapshot {
@@ -10899,17 +11513,21 @@ impl Encode<Binary> for ProcessSnapshot {
 }
 
 impl Decode<Binary> for ProcessSnapshot {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(1)?];
-        let name: String = Decode::<Binary>::decode(reader)?;
-        let user: String = Decode::<Binary>::decode(reader)?;
-        let terminal: bool = flags[0] & 1 != 0;
-        let ram_mb: f32 = Decode::<Binary>::decode(reader)?;
+        let field_name: String = Decode::<Binary>::decode(reader)?;
+        let field_user: String = Decode::<Binary>::decode(reader)?;
+        let field_terminal: bool = flags[0] & 1 != 0;
+        let field_ram_mb: f32 = Decode::<Binary>::decode(reader)?;
         Ok(Self {
-            name,
-            user,
-            terminal,
-            ram_mb,
+            name: field_name,
+            user: field_user,
+            terminal: field_terminal,
+            ram_mb: field_ram_mb,
         })
     }
 }
@@ -10934,19 +11552,23 @@ pub struct ProcessSnapshotRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for ProcessSnapshotRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(1)?];
-        let name: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let user: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let terminal: bool = flags[0] & 1 != 0;
-        let ram_mb: f32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_name: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_user: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_terminal: bool = flags[0] & 1 != 0;
+        let field_ram_mb: f32 = BorrowDecode::<Binary>::decode_ref(reader)?;
         Ok(Self {
-            name,
-            user,
-            terminal,
-            ram_mb,
+            name: field_name,
+            user: field_user,
+            terminal: field_terminal,
+            ram_mb: field_ram_mb,
         })
     }
     fn decode_ref_with_validation(
@@ -10957,7 +11579,7 @@ impl<'a> BorrowDecode<'a, Binary> for ProcessSnapshotRef<'a> {
     }
 }
 
-impl<'a> ProcessSnapshotRef<'a> {
+impl ProcessSnapshotRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> ProcessSnapshot {
         ProcessSnapshot {
@@ -11041,17 +11663,21 @@ impl Encode<Binary> for UserSnapshot {
 }
 
 impl Decode<Binary> for UserSnapshot {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(1)?];
-        let name: String = Decode::<Binary>::decode(reader)?;
-        let password: String = Decode::<Binary>::decode(reader)?;
-        let groups: Vec<String> = Decode::<Binary>::decode(reader)?;
-        let deletable: bool = flags[0] & 1 != 0;
+        let field_name: String = Decode::<Binary>::decode(reader)?;
+        let field_password: String = Decode::<Binary>::decode(reader)?;
+        let field_groups: Vec<String> = Decode::<Binary>::decode(reader)?;
+        let field_deletable: bool = flags[0] & 1 != 0;
         Ok(Self {
-            name,
-            password,
-            groups,
-            deletable,
+            name: field_name,
+            password: field_password,
+            groups: field_groups,
+            deletable: field_deletable,
         })
     }
 }
@@ -11074,19 +11700,23 @@ pub struct UserSnapshotRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for UserSnapshotRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(1)?];
-        let name: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let password: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let groups: Vec<&'a str> = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let deletable: bool = flags[0] & 1 != 0;
+        let field_name: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_password: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_groups: Vec<&'a str> = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_deletable: bool = flags[0] & 1 != 0;
         Ok(Self {
-            name,
-            password,
-            groups,
-            deletable,
+            name: field_name,
+            password: field_password,
+            groups: field_groups,
+            deletable: field_deletable,
         })
     }
     fn decode_ref_with_validation(
@@ -11097,7 +11727,7 @@ impl<'a> BorrowDecode<'a, Binary> for UserSnapshotRef<'a> {
     }
 }
 
-impl<'a> UserSnapshotRef<'a> {
+impl UserSnapshotRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> UserSnapshot {
         UserSnapshot {
@@ -11191,19 +11821,23 @@ impl Encode<Binary> for PortSnapshot {
 }
 
 impl Decode<Binary> for PortSnapshot {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(3)?];
-        let number: u16 = Decode::<Binary>::decode(reader)?;
-        let service: String = Decode::<Binary>::decode(reader)?;
-        let version: String = Decode::<Binary>::decode(reader)?;
-        let is_closed: bool = flags[0] & 1 != 0;
-        let visible: bool = flags[0] & 2 != 0;
+        let field_number: u16 = Decode::<Binary>::decode(reader)?;
+        let field_service: String = Decode::<Binary>::decode(reader)?;
+        let field_version: String = Decode::<Binary>::decode(reader)?;
+        let field_is_closed: bool = flags[0] & 1 != 0;
+        let field_visible: bool = flags[0] & 2 != 0;
         Ok(Self {
-            number,
-            service,
-            version,
-            is_closed,
-            visible,
+            number: field_number,
+            service: field_service,
+            version: field_version,
+            is_closed: field_is_closed,
+            visible: field_visible,
         })
     }
 }
@@ -11228,21 +11862,25 @@ pub struct PortSnapshotRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for PortSnapshotRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(3)?];
-        let number: u16 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let service: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let version: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let is_closed: bool = flags[0] & 1 != 0;
-        let visible: bool = flags[0] & 2 != 0;
+        let field_number: u16 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_service: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_version: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_is_closed: bool = flags[0] & 1 != 0;
+        let field_visible: bool = flags[0] & 2 != 0;
         Ok(Self {
-            number,
-            service,
-            version,
-            is_closed,
-            visible,
+            number: field_number,
+            service: field_service,
+            version: field_version,
+            is_closed: field_is_closed,
+            visible: field_visible,
         })
     }
     fn decode_ref_with_validation(
@@ -11253,7 +11891,7 @@ impl<'a> BorrowDecode<'a, Binary> for PortSnapshotRef<'a> {
     }
 }
 
-impl<'a> PortSnapshotRef<'a> {
+impl PortSnapshotRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> PortSnapshot {
         PortSnapshot {
@@ -11415,37 +12053,41 @@ impl Encode<Binary> for FileSnapshot {
 }
 
 impl Decode<Binary> for FileSnapshot {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(7)?];
-        let path: String = Decode::<Binary>::decode(reader)?;
-        let folder: bool = flags[0] & 1 != 0;
-        let owner: String = Decode::<Binary>::decode(reader)?;
-        let group: String = Decode::<Binary>::decode(reader)?;
-        let permissions: String = Decode::<Binary>::decode(reader)?;
-        let type_file: u8 = Decode::<Binary>::decode(reader)?;
-        let binary: bool = flags[0] & 2 != 0;
-        let content: String = Decode::<Binary>::decode(reader)?;
-        let size: u64 = Decode::<Binary>::decode(reader)?;
-        let command: String = Decode::<Binary>::decode(reader)?;
-        let symlink: String = Decode::<Binary>::decode(reader)?;
-        let timestamp: u64 = Decode::<Binary>::decode(reader)?;
-        let is_protected: bool = flags[0] & 4 != 0;
-        let encrypt_password: String = Decode::<Binary>::decode(reader)?;
+        let field_path: String = Decode::<Binary>::decode(reader)?;
+        let field_folder: bool = flags[0] & 1 != 0;
+        let field_owner: String = Decode::<Binary>::decode(reader)?;
+        let field_group: String = Decode::<Binary>::decode(reader)?;
+        let field_permissions: String = Decode::<Binary>::decode(reader)?;
+        let field_type_file: u8 = Decode::<Binary>::decode(reader)?;
+        let field_binary: bool = flags[0] & 2 != 0;
+        let field_content: String = Decode::<Binary>::decode(reader)?;
+        let field_size: u64 = Decode::<Binary>::decode(reader)?;
+        let field_command: String = Decode::<Binary>::decode(reader)?;
+        let field_symlink: String = Decode::<Binary>::decode(reader)?;
+        let field_timestamp: u64 = Decode::<Binary>::decode(reader)?;
+        let field_is_protected: bool = flags[0] & 4 != 0;
+        let field_encrypt_password: String = Decode::<Binary>::decode(reader)?;
         Ok(Self {
-            path,
-            folder,
-            owner,
-            group,
-            permissions,
-            type_file,
-            binary,
-            content,
-            size,
-            command,
-            symlink,
-            timestamp,
-            is_protected,
-            encrypt_password,
+            path: field_path,
+            folder: field_folder,
+            owner: field_owner,
+            group: field_group,
+            permissions: field_permissions,
+            type_file: field_type_file,
+            binary: field_binary,
+            content: field_content,
+            size: field_size,
+            command: field_command,
+            symlink: field_symlink,
+            timestamp: field_timestamp,
+            is_protected: field_is_protected,
+            encrypt_password: field_encrypt_password,
         })
     }
 }
@@ -11481,39 +12123,45 @@ pub struct FileSnapshotRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for FileSnapshotRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(7)?];
-        let path: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let folder: bool = flags[0] & 1 != 0;
-        let owner: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let group: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let permissions: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let type_file: u8 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let binary: bool = flags[0] & 2 != 0;
-        let content: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let size: u64 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let command: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let symlink: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let timestamp: u64 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let is_protected: bool = flags[0] & 4 != 0;
-        let encrypt_password: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_path: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_folder: bool = flags[0] & 1 != 0;
+        let field_owner: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_group: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_permissions: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_type_file: u8 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_binary: bool = flags[0] & 2 != 0;
+        let field_content: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_size: u64 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_command: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_symlink: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_timestamp: u64 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_is_protected: bool = flags[0] & 4 != 0;
+        let field_encrypt_password: &'a str = BorrowDecode::<
+            Binary,
+        >::decode_ref(reader)?;
         Ok(Self {
-            path,
-            folder,
-            owner,
-            group,
-            permissions,
-            type_file,
-            binary,
-            content,
-            size,
-            command,
-            symlink,
-            timestamp,
-            is_protected,
-            encrypt_password,
+            path: field_path,
+            folder: field_folder,
+            owner: field_owner,
+            group: field_group,
+            permissions: field_permissions,
+            type_file: field_type_file,
+            binary: field_binary,
+            content: field_content,
+            size: field_size,
+            command: field_command,
+            symlink: field_symlink,
+            timestamp: field_timestamp,
+            is_protected: field_is_protected,
+            encrypt_password: field_encrypt_password,
         })
     }
     fn decode_ref_with_validation(
@@ -11524,7 +12172,7 @@ impl<'a> BorrowDecode<'a, Binary> for FileSnapshotRef<'a> {
     }
 }
 
-impl<'a> FileSnapshotRef<'a> {
+impl FileSnapshotRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> FileSnapshot {
         FileSnapshot {
@@ -11614,16 +12262,24 @@ impl Encode<Binary> for ZeroDayNpcCredentialSnapshot {
 }
 
 impl Decode<Binary> for ZeroDayNpcCredentialSnapshot {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(1)?];
-        let user: String = Decode::<Binary>::decode(reader)?;
-        let password: String = Decode::<Binary>::decode(reader)?;
-        let player_id: Option<String> = if flags[0] & 1 != 0 {
+        let field_user: String = Decode::<Binary>::decode(reader)?;
+        let field_password: String = Decode::<Binary>::decode(reader)?;
+        let field_player_id: Option<String> = if flags[0] & 1 != 0 {
             Some(Decode::<Binary>::decode(reader)?)
         } else {
             None
         };
-        Ok(Self { user, password, player_id })
+        Ok(Self {
+            user: field_user,
+            password: field_password,
+            player_id: field_player_id,
+        })
     }
 }
 
@@ -11644,18 +12300,26 @@ pub struct ZeroDayNpcCredentialSnapshotRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for ZeroDayNpcCredentialSnapshotRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(1)?];
-        let user: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let password: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let player_id: Option<&'a str> = if flags[0] & 1 != 0 {
+        let field_user: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_password: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_player_id: Option<&'a str> = if flags[0] & 1 != 0 {
             Some(BorrowDecode::<Binary>::decode_ref(reader)?)
         } else {
             None
         };
-        Ok(Self { user, password, player_id })
+        Ok(Self {
+            user: field_user,
+            password: field_password,
+            player_id: field_player_id,
+        })
     }
     fn decode_ref_with_validation(
         reader: &mut BinaryReader<'a>,
@@ -11665,7 +12329,7 @@ impl<'a> BorrowDecode<'a, Binary> for ZeroDayNpcCredentialSnapshotRef<'a> {
     }
 }
 
-impl<'a> ZeroDayNpcCredentialSnapshotRef<'a> {
+impl ZeroDayNpcCredentialSnapshotRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> ZeroDayNpcCredentialSnapshot {
         ZeroDayNpcCredentialSnapshot {
@@ -11737,11 +12401,19 @@ impl Encode<Binary> for ZeroDayCredentialRequestSnapshot {
 }
 
 impl Decode<Binary> for ZeroDayCredentialRequestSnapshot {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let player_id: String = Decode::<Binary>::decode(reader)?;
-        let user: String = Decode::<Binary>::decode(reader)?;
-        let password: String = Decode::<Binary>::decode(reader)?;
-        Ok(Self { player_id, user, password })
+        let field_player_id: String = Decode::<Binary>::decode(reader)?;
+        let field_user: String = Decode::<Binary>::decode(reader)?;
+        let field_password: String = Decode::<Binary>::decode(reader)?;
+        Ok(Self {
+            player_id: field_player_id,
+            user: field_user,
+            password: field_password,
+        })
     }
 }
 
@@ -11762,13 +12434,21 @@ pub struct ZeroDayCredentialRequestSnapshotRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for ZeroDayCredentialRequestSnapshotRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
-        let player_id: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let user: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let password: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        Ok(Self { player_id, user, password })
+        let field_player_id: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_user: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_password: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        Ok(Self {
+            player_id: field_player_id,
+            user: field_user,
+            password: field_password,
+        })
     }
     fn decode_ref_with_validation(
         reader: &mut BinaryReader<'a>,
@@ -11778,7 +12458,7 @@ impl<'a> BorrowDecode<'a, Binary> for ZeroDayCredentialRequestSnapshotRef<'a> {
     }
 }
 
-impl<'a> ZeroDayCredentialRequestSnapshotRef<'a> {
+impl ZeroDayCredentialRequestSnapshotRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> ZeroDayCredentialRequestSnapshot {
         ZeroDayCredentialRequestSnapshot {
@@ -11875,21 +12555,25 @@ impl Encode<Binary> for ZeroDayOfferSnapshot {
 }
 
 impl Decode<Binary> for ZeroDayOfferSnapshot {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(1)?];
-        let seller: String = Decode::<Binary>::decode(reader)?;
-        let bank: String = Decode::<Binary>::decode(reader)?;
-        let price: i64 = Decode::<Binary>::decode(reader)?;
-        let user: String = Decode::<Binary>::decode(reader)?;
-        let password: String = Decode::<Binary>::decode(reader)?;
-        let is_purchased: bool = flags[0] & 1 != 0;
+        let field_seller: String = Decode::<Binary>::decode(reader)?;
+        let field_bank: String = Decode::<Binary>::decode(reader)?;
+        let field_price: i64 = Decode::<Binary>::decode(reader)?;
+        let field_user: String = Decode::<Binary>::decode(reader)?;
+        let field_password: String = Decode::<Binary>::decode(reader)?;
+        let field_is_purchased: bool = flags[0] & 1 != 0;
         Ok(Self {
-            seller,
-            bank,
-            price,
-            user,
-            password,
-            is_purchased,
+            seller: field_seller,
+            bank: field_bank,
+            price: field_price,
+            user: field_user,
+            password: field_password,
+            is_purchased: field_is_purchased,
         })
     }
 }
@@ -11914,23 +12598,27 @@ pub struct ZeroDayOfferSnapshotRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for ZeroDayOfferSnapshotRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(1)?];
-        let seller: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let bank: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let price: i64 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let user: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let password: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let is_purchased: bool = flags[0] & 1 != 0;
+        let field_seller: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_bank: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_price: i64 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_user: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_password: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_is_purchased: bool = flags[0] & 1 != 0;
         Ok(Self {
-            seller,
-            bank,
-            price,
-            user,
-            password,
-            is_purchased,
+            seller: field_seller,
+            bank: field_bank,
+            price: field_price,
+            user: field_user,
+            password: field_password,
+            is_purchased: field_is_purchased,
         })
     }
     fn decode_ref_with_validation(
@@ -11941,7 +12629,7 @@ impl<'a> BorrowDecode<'a, Binary> for ZeroDayOfferSnapshotRef<'a> {
     }
 }
 
-impl<'a> ZeroDayOfferSnapshotRef<'a> {
+impl ZeroDayOfferSnapshotRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> ZeroDayOfferSnapshot {
         ZeroDayOfferSnapshot {
@@ -12017,11 +12705,19 @@ impl Encode<Binary> for ZeroDayNetworkBindingSnapshot {
 }
 
 impl Decode<Binary> for ZeroDayNetworkBindingSnapshot {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let user: String = Decode::<Binary>::decode(reader)?;
-        let password: String = Decode::<Binary>::decode(reader)?;
-        let public_ip: String = Decode::<Binary>::decode(reader)?;
-        Ok(Self { user, password, public_ip })
+        let field_user: String = Decode::<Binary>::decode(reader)?;
+        let field_password: String = Decode::<Binary>::decode(reader)?;
+        let field_public_ip: String = Decode::<Binary>::decode(reader)?;
+        Ok(Self {
+            user: field_user,
+            password: field_password,
+            public_ip: field_public_ip,
+        })
     }
 }
 
@@ -12042,13 +12738,21 @@ pub struct ZeroDayNetworkBindingSnapshotRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for ZeroDayNetworkBindingSnapshotRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
-        let user: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let password: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let public_ip: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        Ok(Self { user, password, public_ip })
+        let field_user: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_password: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_public_ip: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        Ok(Self {
+            user: field_user,
+            password: field_password,
+            public_ip: field_public_ip,
+        })
     }
     fn decode_ref_with_validation(
         reader: &mut BinaryReader<'a>,
@@ -12058,7 +12762,7 @@ impl<'a> BorrowDecode<'a, Binary> for ZeroDayNetworkBindingSnapshotRef<'a> {
     }
 }
 
-impl<'a> ZeroDayNetworkBindingSnapshotRef<'a> {
+impl ZeroDayNetworkBindingSnapshotRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> ZeroDayNetworkBindingSnapshot {
         ZeroDayNetworkBindingSnapshot {
@@ -12173,29 +12877,33 @@ impl Encode<Binary> for ZeroDayPlayerSnapshot {
 }
 
 impl Decode<Binary> for ZeroDayPlayerSnapshot {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(7)?];
-        let player_id: String = Decode::<Binary>::decode(reader)?;
-        let request_time: Option<u64> = if flags[0] & 1 != 0 {
+        let field_player_id: String = Decode::<Binary>::decode(reader)?;
+        let field_request_time: Option<u64> = if flags[0] & 1 != 0 {
             Some(Decode::<Binary>::decode(reader)?)
         } else {
             None
         };
-        let login_attempts: u32 = Decode::<Binary>::decode(reader)?;
-        let solo_attempts: u32 = Decode::<Binary>::decode(reader)?;
-        let is_solo_mail_received: bool = flags[0] & 2 != 0;
-        let is_unit_test_failed: bool = flags[0] & 4 != 0;
-        let network_bindings: Vec<ZeroDayNetworkBindingSnapshot> = Decode::<
+        let field_login_attempts: u32 = Decode::<Binary>::decode(reader)?;
+        let field_solo_attempts: u32 = Decode::<Binary>::decode(reader)?;
+        let field_is_solo_mail_received: bool = flags[0] & 2 != 0;
+        let field_is_unit_test_failed: bool = flags[0] & 4 != 0;
+        let field_network_bindings: Vec<ZeroDayNetworkBindingSnapshot> = Decode::<
             Binary,
         >::decode(reader)?;
         Ok(Self {
-            player_id,
-            request_time,
-            login_attempts,
-            solo_attempts,
-            is_solo_mail_received,
-            is_unit_test_failed,
-            network_bindings,
+            player_id: field_player_id,
+            request_time: field_request_time,
+            login_attempts: field_login_attempts,
+            solo_attempts: field_solo_attempts,
+            is_solo_mail_received: field_is_solo_mail_received,
+            is_unit_test_failed: field_is_unit_test_failed,
+            network_bindings: field_network_bindings,
         })
     }
 }
@@ -12221,31 +12929,35 @@ pub struct ZeroDayPlayerSnapshotRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for ZeroDayPlayerSnapshotRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(7)?];
-        let player_id: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let request_time: Option<u64> = if flags[0] & 1 != 0 {
+        let field_player_id: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_request_time: Option<u64> = if flags[0] & 1 != 0 {
             Some(BorrowDecode::<Binary>::decode_ref(reader)?)
         } else {
             None
         };
-        let login_attempts: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let solo_attempts: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let is_solo_mail_received: bool = flags[0] & 2 != 0;
-        let is_unit_test_failed: bool = flags[0] & 4 != 0;
-        let network_bindings: Vec<ZeroDayNetworkBindingSnapshotRef<'a>> = BorrowDecode::<
+        let field_login_attempts: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_solo_attempts: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_is_solo_mail_received: bool = flags[0] & 2 != 0;
+        let field_is_unit_test_failed: bool = flags[0] & 4 != 0;
+        let field_network_bindings: Vec<ZeroDayNetworkBindingSnapshotRef<'a>> = BorrowDecode::<
             Binary,
         >::decode_ref(reader)?;
         Ok(Self {
-            player_id,
-            request_time,
-            login_attempts,
-            solo_attempts,
-            is_solo_mail_received,
-            is_unit_test_failed,
-            network_bindings,
+            player_id: field_player_id,
+            request_time: field_request_time,
+            login_attempts: field_login_attempts,
+            solo_attempts: field_solo_attempts,
+            is_solo_mail_received: field_is_solo_mail_received,
+            is_unit_test_failed: field_is_unit_test_failed,
+            network_bindings: field_network_bindings,
         })
     }
     fn decode_ref_with_validation(
@@ -12256,7 +12968,7 @@ impl<'a> BorrowDecode<'a, Binary> for ZeroDayPlayerSnapshotRef<'a> {
     }
 }
 
-impl<'a> ZeroDayPlayerSnapshotRef<'a> {
+impl ZeroDayPlayerSnapshotRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> ZeroDayPlayerSnapshot {
         ZeroDayPlayerSnapshot {
@@ -12269,7 +12981,7 @@ impl<'a> ZeroDayPlayerSnapshotRef<'a> {
             network_bindings: self
                 .network_bindings
                 .into_iter()
-                .map(|item| item.into_owned())
+                .map(ZeroDayNetworkBindingSnapshotRef::into_owned)
                 .collect(),
         }
     }
@@ -12343,16 +13055,20 @@ impl Encode<Binary> for ZeroDayChatSnapshot {
 }
 
 impl Decode<Binary> for ZeroDayChatSnapshot {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let computer_ip: String = Decode::<Binary>::decode(reader)?;
-        let user: String = Decode::<Binary>::decode(reader)?;
-        let path: String = Decode::<Binary>::decode(reader)?;
-        let content: String = Decode::<Binary>::decode(reader)?;
+        let field_computer_ip: String = Decode::<Binary>::decode(reader)?;
+        let field_user: String = Decode::<Binary>::decode(reader)?;
+        let field_path: String = Decode::<Binary>::decode(reader)?;
+        let field_content: String = Decode::<Binary>::decode(reader)?;
         Ok(Self {
-            computer_ip,
-            user,
-            path,
-            content,
+            computer_ip: field_computer_ip,
+            user: field_user,
+            path: field_path,
+            content: field_content,
         })
     }
 }
@@ -12375,18 +13091,22 @@ pub struct ZeroDayChatSnapshotRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for ZeroDayChatSnapshotRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
-        let computer_ip: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let user: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let path: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let content: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_computer_ip: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_user: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_path: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_content: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
         Ok(Self {
-            computer_ip,
-            user,
-            path,
-            content,
+            computer_ip: field_computer_ip,
+            user: field_user,
+            path: field_path,
+            content: field_content,
         })
     }
     fn decode_ref_with_validation(
@@ -12397,7 +13117,7 @@ impl<'a> BorrowDecode<'a, Binary> for ZeroDayChatSnapshotRef<'a> {
     }
 }
 
-impl<'a> ZeroDayChatSnapshotRef<'a> {
+impl ZeroDayChatSnapshotRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> ZeroDayChatSnapshot {
         ZeroDayChatSnapshot {
@@ -12507,28 +13227,34 @@ impl Encode<Binary> for ZeroDayStateReply {
 }
 
 impl Decode<Binary> for ZeroDayStateReply {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let npc_passwords: Vec<ZeroDayNpcCredentialSnapshot> = Decode::<
+        let field_npc_passwords: Vec<ZeroDayNpcCredentialSnapshot> = Decode::<
             Binary,
         >::decode(reader)?;
-        let credential_requests: Vec<ZeroDayCredentialRequestSnapshot> = Decode::<
+        let field_credential_requests: Vec<ZeroDayCredentialRequestSnapshot> = Decode::<
             Binary,
         >::decode(reader)?;
-        let offers: Vec<ZeroDayOfferSnapshot> = Decode::<Binary>::decode(reader)?;
-        let players: Vec<ZeroDayPlayerSnapshot> = Decode::<Binary>::decode(reader)?;
-        let ip_address: String = Decode::<Binary>::decode(reader)?;
-        let first_public_ip: String = Decode::<Binary>::decode(reader)?;
-        let first_lan_ip: String = Decode::<Binary>::decode(reader)?;
-        let chats: Vec<ZeroDayChatSnapshot> = Decode::<Binary>::decode(reader)?;
+        let field_offers: Vec<ZeroDayOfferSnapshot> = Decode::<Binary>::decode(reader)?;
+        let field_players: Vec<ZeroDayPlayerSnapshot> = Decode::<
+            Binary,
+        >::decode(reader)?;
+        let field_ip_address: String = Decode::<Binary>::decode(reader)?;
+        let field_first_public_ip: String = Decode::<Binary>::decode(reader)?;
+        let field_first_lan_ip: String = Decode::<Binary>::decode(reader)?;
+        let field_chats: Vec<ZeroDayChatSnapshot> = Decode::<Binary>::decode(reader)?;
         Ok(Self {
-            npc_passwords,
-            credential_requests,
-            offers,
-            players,
-            ip_address,
-            first_public_ip,
-            first_lan_ip,
-            chats,
+            npc_passwords: field_npc_passwords,
+            credential_requests: field_credential_requests,
+            offers: field_offers,
+            players: field_players,
+            ip_address: field_ip_address,
+            first_public_ip: field_first_public_ip,
+            first_lan_ip: field_first_lan_ip,
+            chats: field_chats,
         })
     }
 }
@@ -12555,36 +13281,40 @@ pub struct ZeroDayStateReplyRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for ZeroDayStateReplyRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
-        let npc_passwords: Vec<ZeroDayNpcCredentialSnapshotRef<'a>> = BorrowDecode::<
+        let field_npc_passwords: Vec<ZeroDayNpcCredentialSnapshotRef<'a>> = BorrowDecode::<
             Binary,
         >::decode_ref(reader)?;
-        let credential_requests: Vec<ZeroDayCredentialRequestSnapshotRef<'a>> = BorrowDecode::<
+        let field_credential_requests: Vec<ZeroDayCredentialRequestSnapshotRef<'a>> = BorrowDecode::<
             Binary,
         >::decode_ref(reader)?;
-        let offers: Vec<ZeroDayOfferSnapshotRef<'a>> = BorrowDecode::<
+        let field_offers: Vec<ZeroDayOfferSnapshotRef<'a>> = BorrowDecode::<
             Binary,
         >::decode_ref(reader)?;
-        let players: Vec<ZeroDayPlayerSnapshotRef<'a>> = BorrowDecode::<
+        let field_players: Vec<ZeroDayPlayerSnapshotRef<'a>> = BorrowDecode::<
             Binary,
         >::decode_ref(reader)?;
-        let ip_address: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let first_public_ip: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let first_lan_ip: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let chats: Vec<ZeroDayChatSnapshotRef<'a>> = BorrowDecode::<
+        let field_ip_address: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_first_public_ip: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_first_lan_ip: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_chats: Vec<ZeroDayChatSnapshotRef<'a>> = BorrowDecode::<
             Binary,
         >::decode_ref(reader)?;
         Ok(Self {
-            npc_passwords,
-            credential_requests,
-            offers,
-            players,
-            ip_address,
-            first_public_ip,
-            first_lan_ip,
-            chats,
+            npc_passwords: field_npc_passwords,
+            credential_requests: field_credential_requests,
+            offers: field_offers,
+            players: field_players,
+            ip_address: field_ip_address,
+            first_public_ip: field_first_public_ip,
+            first_lan_ip: field_first_lan_ip,
+            chats: field_chats,
         })
     }
     fn decode_ref_with_validation(
@@ -12595,26 +13325,38 @@ impl<'a> BorrowDecode<'a, Binary> for ZeroDayStateReplyRef<'a> {
     }
 }
 
-impl<'a> ZeroDayStateReplyRef<'a> {
+impl ZeroDayStateReplyRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> ZeroDayStateReply {
         ZeroDayStateReply {
             npc_passwords: self
                 .npc_passwords
                 .into_iter()
-                .map(|item| item.into_owned())
+                .map(ZeroDayNpcCredentialSnapshotRef::into_owned)
                 .collect(),
             credential_requests: self
                 .credential_requests
                 .into_iter()
-                .map(|item| item.into_owned())
+                .map(ZeroDayCredentialRequestSnapshotRef::into_owned)
                 .collect(),
-            offers: self.offers.into_iter().map(|item| item.into_owned()).collect(),
-            players: self.players.into_iter().map(|item| item.into_owned()).collect(),
+            offers: self
+                .offers
+                .into_iter()
+                .map(ZeroDayOfferSnapshotRef::into_owned)
+                .collect(),
+            players: self
+                .players
+                .into_iter()
+                .map(ZeroDayPlayerSnapshotRef::into_owned)
+                .collect(),
             ip_address: String::from(self.ip_address),
             first_public_ip: String::from(self.first_public_ip),
             first_lan_ip: String::from(self.first_lan_ip),
-            chats: self.chats.into_iter().map(|item| item.into_owned()).collect(),
+            chats: self
+                .chats
+                .into_iter()
+                .map(ZeroDayChatSnapshotRef::into_owned)
+                .collect(),
         }
     }
 }
@@ -12691,17 +13433,21 @@ impl Encode<Binary> for ZeroDayRumorReply {
 }
 
 impl Decode<Binary> for ZeroDayRumorReply {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(1)?];
-        let best_offer: String = Decode::<Binary>::decode(reader)?;
-        let first_purchase: String = Decode::<Binary>::decode(reader)?;
-        let second_purchase: String = Decode::<Binary>::decode(reader)?;
-        let is_expired: bool = flags[0] & 1 != 0;
+        let field_best_offer: String = Decode::<Binary>::decode(reader)?;
+        let field_first_purchase: String = Decode::<Binary>::decode(reader)?;
+        let field_second_purchase: String = Decode::<Binary>::decode(reader)?;
+        let field_is_expired: bool = flags[0] & 1 != 0;
         Ok(Self {
-            best_offer,
-            first_purchase,
-            second_purchase,
-            is_expired,
+            best_offer: field_best_offer,
+            first_purchase: field_first_purchase,
+            second_purchase: field_second_purchase,
+            is_expired: field_is_expired,
         })
     }
 }
@@ -12724,19 +13470,23 @@ pub struct ZeroDayRumorReplyRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for ZeroDayRumorReplyRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(1)?];
-        let best_offer: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let first_purchase: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let second_purchase: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let is_expired: bool = flags[0] & 1 != 0;
+        let field_best_offer: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_first_purchase: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_second_purchase: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_is_expired: bool = flags[0] & 1 != 0;
         Ok(Self {
-            best_offer,
-            first_purchase,
-            second_purchase,
-            is_expired,
+            best_offer: field_best_offer,
+            first_purchase: field_first_purchase,
+            second_purchase: field_second_purchase,
+            is_expired: field_is_expired,
         })
     }
     fn decode_ref_with_validation(
@@ -12747,7 +13497,7 @@ impl<'a> BorrowDecode<'a, Binary> for ZeroDayRumorReplyRef<'a> {
     }
 }
 
-impl<'a> ZeroDayRumorReplyRef<'a> {
+impl ZeroDayRumorReplyRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> ZeroDayRumorReply {
         ZeroDayRumorReply {
@@ -12828,16 +13578,22 @@ impl Encode<Binary> for MissionReply {
 }
 
 impl Decode<Binary> for MissionReply {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let group: Vec<String> = Decode::<Binary>::decode(reader)?;
-        let mission: String = Decode::<Binary>::decode(reader)?;
-        let networks: Vec<MissionNetworkSnapshot> = Decode::<Binary>::decode(reader)?;
-        let current_date: String = Decode::<Binary>::decode(reader)?;
+        let field_group: Vec<String> = Decode::<Binary>::decode(reader)?;
+        let field_mission: String = Decode::<Binary>::decode(reader)?;
+        let field_networks: Vec<MissionNetworkSnapshot> = Decode::<
+            Binary,
+        >::decode(reader)?;
+        let field_current_date: String = Decode::<Binary>::decode(reader)?;
         Ok(Self {
-            group,
-            mission,
-            networks,
-            current_date,
+            group: field_group,
+            mission: field_mission,
+            networks: field_networks,
+            current_date: field_current_date,
         })
     }
 }
@@ -12861,20 +13617,24 @@ pub struct MissionReplyRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for MissionReplyRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
-        let group: Vec<&'a str> = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let mission: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let networks: Vec<MissionNetworkSnapshotRef<'a>> = BorrowDecode::<
+        let field_group: Vec<&'a str> = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_mission: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_networks: Vec<MissionNetworkSnapshotRef<'a>> = BorrowDecode::<
             Binary,
         >::decode_ref(reader)?;
-        let current_date: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_current_date: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
         Ok(Self {
-            group,
-            mission,
-            networks,
-            current_date,
+            group: field_group,
+            mission: field_mission,
+            networks: field_networks,
+            current_date: field_current_date,
         })
     }
     fn decode_ref_with_validation(
@@ -12885,13 +13645,17 @@ impl<'a> BorrowDecode<'a, Binary> for MissionReplyRef<'a> {
     }
 }
 
-impl<'a> MissionReplyRef<'a> {
+impl MissionReplyRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> MissionReply {
         MissionReply {
             group: self.group.into_iter().map(String::from).collect(),
             mission: String::from(self.mission),
-            networks: self.networks.into_iter().map(|item| item.into_owned()).collect(),
+            networks: self
+                .networks
+                .into_iter()
+                .map(MissionNetworkSnapshotRef::into_owned)
+                .collect(),
             current_date: String::from(self.current_date),
         }
     }
@@ -12967,18 +13731,24 @@ impl Encode<Binary> for MissionNetworkSnapshot {
 }
 
 impl Decode<Binary> for MissionNetworkSnapshot {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let public_ip: String = Decode::<Binary>::decode(reader)?;
-        let computers: Vec<MissionComputerSnapshot> = Decode::<Binary>::decode(reader)?;
-        let firewall_rules: Vec<FirewallRuleSnapshot> = Decode::<
+        let field_public_ip: String = Decode::<Binary>::decode(reader)?;
+        let field_computers: Vec<MissionComputerSnapshot> = Decode::<
             Binary,
         >::decode(reader)?;
-        let ports: Vec<TablePortSnapshot> = Decode::<Binary>::decode(reader)?;
+        let field_firewall_rules: Vec<FirewallRuleSnapshot> = Decode::<
+            Binary,
+        >::decode(reader)?;
+        let field_ports: Vec<TablePortSnapshot> = Decode::<Binary>::decode(reader)?;
         Ok(Self {
-            public_ip,
-            computers,
-            firewall_rules,
-            ports,
+            public_ip: field_public_ip,
+            computers: field_computers,
+            firewall_rules: field_firewall_rules,
+            ports: field_ports,
         })
     }
 }
@@ -13003,24 +13773,28 @@ pub struct MissionNetworkSnapshotRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for MissionNetworkSnapshotRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
-        let public_ip: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let computers: Vec<MissionComputerSnapshotRef<'a>> = BorrowDecode::<
+        let field_public_ip: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_computers: Vec<MissionComputerSnapshotRef<'a>> = BorrowDecode::<
             Binary,
         >::decode_ref(reader)?;
-        let firewall_rules: Vec<FirewallRuleSnapshotRef<'a>> = BorrowDecode::<
+        let field_firewall_rules: Vec<FirewallRuleSnapshotRef<'a>> = BorrowDecode::<
             Binary,
         >::decode_ref(reader)?;
-        let ports: Vec<TablePortSnapshotRef<'a>> = BorrowDecode::<
+        let field_ports: Vec<TablePortSnapshotRef<'a>> = BorrowDecode::<
             Binary,
         >::decode_ref(reader)?;
         Ok(Self {
-            public_ip,
-            computers,
-            firewall_rules,
-            ports,
+            public_ip: field_public_ip,
+            computers: field_computers,
+            firewall_rules: field_firewall_rules,
+            ports: field_ports,
         })
     }
     fn decode_ref_with_validation(
@@ -13031,7 +13805,7 @@ impl<'a> BorrowDecode<'a, Binary> for MissionNetworkSnapshotRef<'a> {
     }
 }
 
-impl<'a> MissionNetworkSnapshotRef<'a> {
+impl MissionNetworkSnapshotRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> MissionNetworkSnapshot {
         MissionNetworkSnapshot {
@@ -13039,14 +13813,14 @@ impl<'a> MissionNetworkSnapshotRef<'a> {
             computers: self
                 .computers
                 .into_iter()
-                .map(|item| item.into_owned())
+                .map(MissionComputerSnapshotRef::into_owned)
                 .collect(),
             firewall_rules: self
                 .firewall_rules
                 .into_iter()
-                .map(|item| item.into_owned())
+                .map(FirewallRuleSnapshotRef::into_owned)
                 .collect(),
-            ports: self.ports.into_iter().map(|item| item.into_owned()).collect(),
+            ports: self.ports.into_iter().map(TablePortSnapshotRef::into_owned).collect(),
         }
     }
 }
@@ -13105,10 +13879,17 @@ impl Encode<Binary> for MissionComputerSnapshot {
 }
 
 impl Decode<Binary> for MissionComputerSnapshot {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let local_ip: String = Decode::<Binary>::decode(reader)?;
-        let files: Vec<FileSnapshot> = Decode::<Binary>::decode(reader)?;
-        Ok(Self { local_ip, files })
+        let field_local_ip: String = Decode::<Binary>::decode(reader)?;
+        let field_files: Vec<FileSnapshot> = Decode::<Binary>::decode(reader)?;
+        Ok(Self {
+            local_ip: field_local_ip,
+            files: field_files,
+        })
     }
 }
 
@@ -13128,14 +13909,21 @@ pub struct MissionComputerSnapshotRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for MissionComputerSnapshotRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
-        let local_ip: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let files: Vec<FileSnapshotRef<'a>> = BorrowDecode::<
+        let field_local_ip: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_files: Vec<FileSnapshotRef<'a>> = BorrowDecode::<
             Binary,
         >::decode_ref(reader)?;
-        Ok(Self { local_ip, files })
+        Ok(Self {
+            local_ip: field_local_ip,
+            files: field_files,
+        })
     }
     fn decode_ref_with_validation(
         reader: &mut BinaryReader<'a>,
@@ -13145,12 +13933,12 @@ impl<'a> BorrowDecode<'a, Binary> for MissionComputerSnapshotRef<'a> {
     }
 }
 
-impl<'a> MissionComputerSnapshotRef<'a> {
+impl MissionComputerSnapshotRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> MissionComputerSnapshot {
         MissionComputerSnapshot {
             local_ip: String::from(self.local_ip),
-            files: self.files.into_iter().map(|item| item.into_owned()).collect(),
+            files: self.files.into_iter().map(FileSnapshotRef::into_owned).collect(),
         }
     }
 }
@@ -13203,8 +13991,8 @@ impl Encode<Binary> for WordListsReply {
 
 impl Decode<Binary> for WordListsReply {
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let lists: Vec<WordListSnapshot> = Decode::<Binary>::decode(reader)?;
-        Ok(Self { lists })
+        let field_lists: Vec<WordListSnapshot> = Decode::<Binary>::decode(reader)?;
+        Ok(Self { lists: field_lists })
     }
 }
 
@@ -13226,10 +14014,10 @@ impl<'a> BorrowDecode<'a, Binary> for WordListsReplyRef<'a> {
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
-        let lists: Vec<WordListSnapshotRef<'a>> = BorrowDecode::<
+        let field_lists: Vec<WordListSnapshotRef<'a>> = BorrowDecode::<
             Binary,
         >::decode_ref(reader)?;
-        Ok(Self { lists })
+        Ok(Self { lists: field_lists })
     }
     fn decode_ref_with_validation(
         reader: &mut BinaryReader<'a>,
@@ -13239,11 +14027,11 @@ impl<'a> BorrowDecode<'a, Binary> for WordListsReplyRef<'a> {
     }
 }
 
-impl<'a> WordListsReplyRef<'a> {
+impl WordListsReplyRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> WordListsReply {
         WordListsReply {
-            lists: self.lists.into_iter().map(|item| item.into_owned()).collect(),
+            lists: self.lists.into_iter().map(WordListSnapshotRef::into_owned).collect(),
         }
     }
 }
@@ -13302,10 +14090,17 @@ impl Encode<Binary> for WordListSnapshot {
 }
 
 impl Decode<Binary> for WordListSnapshot {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let name: String = Decode::<Binary>::decode(reader)?;
-        let text: String = Decode::<Binary>::decode(reader)?;
-        Ok(Self { name, text })
+        let field_name: String = Decode::<Binary>::decode(reader)?;
+        let field_text: String = Decode::<Binary>::decode(reader)?;
+        Ok(Self {
+            name: field_name,
+            text: field_text,
+        })
     }
 }
 
@@ -13325,12 +14120,19 @@ pub struct WordListSnapshotRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for WordListSnapshotRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
-        let name: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let text: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        Ok(Self { name, text })
+        let field_name: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_text: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        Ok(Self {
+            name: field_name,
+            text: field_text,
+        })
     }
     fn decode_ref_with_validation(
         reader: &mut BinaryReader<'a>,
@@ -13340,7 +14142,7 @@ impl<'a> BorrowDecode<'a, Binary> for WordListSnapshotRef<'a> {
     }
 }
 
-impl<'a> WordListSnapshotRef<'a> {
+impl WordListSnapshotRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> WordListSnapshot {
         WordListSnapshot {
@@ -13398,8 +14200,8 @@ impl Encode<Binary> for CtfRatingReply {
 
 impl Decode<Binary> for CtfRatingReply {
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let output: String = Decode::<Binary>::decode(reader)?;
-        Ok(Self { output })
+        let field_output: String = Decode::<Binary>::decode(reader)?;
+        Ok(Self { output: field_output })
     }
 }
 
@@ -13421,8 +14223,8 @@ impl<'a> BorrowDecode<'a, Binary> for CtfRatingReplyRef<'a> {
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
-        let output: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        Ok(Self { output })
+        let field_output: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        Ok(Self { output: field_output })
     }
     fn decode_ref_with_validation(
         reader: &mut BinaryReader<'a>,
@@ -13432,7 +14234,7 @@ impl<'a> BorrowDecode<'a, Binary> for CtfRatingReplyRef<'a> {
     }
 }
 
-impl<'a> CtfRatingReplyRef<'a> {
+impl CtfRatingReplyRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> CtfRatingReply {
         CtfRatingReply {
@@ -13528,20 +14330,24 @@ impl Encode<Binary> for FixtureTarget {
 }
 
 impl Decode<Binary> for FixtureTarget {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let name: String = Decode::<Binary>::decode(reader)?;
-        let device: String = Decode::<Binary>::decode(reader)?;
-        let location: String = Decode::<Binary>::decode(reader)?;
-        let root_password: String = Decode::<Binary>::decode(reader)?;
-        let library_state: String = Decode::<Binary>::decode(reader)?;
-        let services: Vec<FixtureService> = Decode::<Binary>::decode(reader)?;
+        let field_name: String = Decode::<Binary>::decode(reader)?;
+        let field_device: String = Decode::<Binary>::decode(reader)?;
+        let field_location: String = Decode::<Binary>::decode(reader)?;
+        let field_root_password: String = Decode::<Binary>::decode(reader)?;
+        let field_library_state: String = Decode::<Binary>::decode(reader)?;
+        let field_services: Vec<FixtureService> = Decode::<Binary>::decode(reader)?;
         Ok(Self {
-            name,
-            device,
-            location,
-            root_password,
-            library_state,
-            services,
+            name: field_name,
+            device: field_device,
+            location: field_location,
+            root_password: field_root_password,
+            library_state: field_library_state,
+            services: field_services,
         })
     }
 }
@@ -13571,24 +14377,28 @@ pub struct FixtureTargetRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for FixtureTargetRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
-        let name: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let device: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let location: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let root_password: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let library_state: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let services: Vec<FixtureServiceRef<'a>> = BorrowDecode::<
+        let field_name: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_device: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_location: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_root_password: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_library_state: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_services: Vec<FixtureServiceRef<'a>> = BorrowDecode::<
             Binary,
         >::decode_ref(reader)?;
         Ok(Self {
-            name,
-            device,
-            location,
-            root_password,
-            library_state,
-            services,
+            name: field_name,
+            device: field_device,
+            location: field_location,
+            root_password: field_root_password,
+            library_state: field_library_state,
+            services: field_services,
         })
     }
     fn decode_ref_with_validation(
@@ -13599,7 +14409,7 @@ impl<'a> BorrowDecode<'a, Binary> for FixtureTargetRef<'a> {
     }
 }
 
-impl<'a> FixtureTargetRef<'a> {
+impl FixtureTargetRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> FixtureTarget {
         FixtureTarget {
@@ -13608,7 +14418,11 @@ impl<'a> FixtureTargetRef<'a> {
             location: String::from(self.location),
             root_password: String::from(self.root_password),
             library_state: String::from(self.library_state),
-            services: self.services.into_iter().map(|item| item.into_owned()).collect(),
+            services: self
+                .services
+                .into_iter()
+                .map(FixtureServiceRef::into_owned)
+                .collect(),
         }
     }
 }
@@ -13693,21 +14507,25 @@ impl Encode<Binary> for FixtureService {
 }
 
 impl Decode<Binary> for FixtureService {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(3)?];
-        let service: String = Decode::<Binary>::decode(reader)?;
-        let internal_port: u16 = Decode::<Binary>::decode(reader)?;
-        let public_port: Option<u16> = if flags[0] & 1 != 0 {
+        let field_service: String = Decode::<Binary>::decode(reader)?;
+        let field_internal_port: u16 = Decode::<Binary>::decode(reader)?;
+        let field_public_port: Option<u16> = if flags[0] & 1 != 0 {
             Some(Decode::<Binary>::decode(reader)?)
         } else {
             None
         };
-        let oldest_library: bool = flags[0] & 2 != 0;
+        let field_oldest_library: bool = flags[0] & 2 != 0;
         Ok(Self {
-            service,
-            internal_port,
-            public_port,
-            oldest_library,
+            service: field_service,
+            internal_port: field_internal_port,
+            public_port: field_public_port,
+            oldest_library: field_oldest_library,
         })
     }
 }
@@ -13733,23 +14551,27 @@ pub struct FixtureServiceRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for FixtureServiceRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(3)?];
-        let service: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let internal_port: u16 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let public_port: Option<u16> = if flags[0] & 1 != 0 {
+        let field_service: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_internal_port: u16 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_public_port: Option<u16> = if flags[0] & 1 != 0 {
             Some(BorrowDecode::<Binary>::decode_ref(reader)?)
         } else {
             None
         };
-        let oldest_library: bool = flags[0] & 2 != 0;
+        let field_oldest_library: bool = flags[0] & 2 != 0;
         Ok(Self {
-            service,
-            internal_port,
-            public_port,
-            oldest_library,
+            service: field_service,
+            internal_port: field_internal_port,
+            public_port: field_public_port,
+            oldest_library: field_oldest_library,
         })
     }
     fn decode_ref_with_validation(
@@ -13760,7 +14582,7 @@ impl<'a> BorrowDecode<'a, Binary> for FixtureServiceRef<'a> {
     }
 }
 
-impl<'a> FixtureServiceRef<'a> {
+impl FixtureServiceRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> FixtureService {
         FixtureService {
@@ -13841,16 +14663,20 @@ impl Encode<Binary> for FixtureNetworkReply {
 }
 
 impl Decode<Binary> for FixtureNetworkReply {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let public_ip: String = Decode::<Binary>::decode(reader)?;
-        let main_local_ip: String = Decode::<Binary>::decode(reader)?;
-        let kind: String = Decode::<Binary>::decode(reader)?;
-        let targets: Vec<FixtureTargetReply> = Decode::<Binary>::decode(reader)?;
+        let field_public_ip: String = Decode::<Binary>::decode(reader)?;
+        let field_main_local_ip: String = Decode::<Binary>::decode(reader)?;
+        let field_kind: String = Decode::<Binary>::decode(reader)?;
+        let field_targets: Vec<FixtureTargetReply> = Decode::<Binary>::decode(reader)?;
         Ok(Self {
-            public_ip,
-            main_local_ip,
-            kind,
-            targets,
+            public_ip: field_public_ip,
+            main_local_ip: field_main_local_ip,
+            kind: field_kind,
+            targets: field_targets,
         })
     }
 }
@@ -13874,20 +14700,24 @@ pub struct FixtureNetworkReplyRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for FixtureNetworkReplyRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
-        let public_ip: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let main_local_ip: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let kind: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let targets: Vec<FixtureTargetReplyRef<'a>> = BorrowDecode::<
+        let field_public_ip: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_main_local_ip: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_kind: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_targets: Vec<FixtureTargetReplyRef<'a>> = BorrowDecode::<
             Binary,
         >::decode_ref(reader)?;
         Ok(Self {
-            public_ip,
-            main_local_ip,
-            kind,
-            targets,
+            public_ip: field_public_ip,
+            main_local_ip: field_main_local_ip,
+            kind: field_kind,
+            targets: field_targets,
         })
     }
     fn decode_ref_with_validation(
@@ -13898,14 +14728,18 @@ impl<'a> BorrowDecode<'a, Binary> for FixtureNetworkReplyRef<'a> {
     }
 }
 
-impl<'a> FixtureNetworkReplyRef<'a> {
+impl FixtureNetworkReplyRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> FixtureNetworkReply {
         FixtureNetworkReply {
             public_ip: String::from(self.public_ip),
             main_local_ip: String::from(self.main_local_ip),
             kind: String::from(self.kind),
-            targets: self.targets.into_iter().map(|item| item.into_owned()).collect(),
+            targets: self
+                .targets
+                .into_iter()
+                .map(FixtureTargetReplyRef::into_owned)
+                .collect(),
         }
     }
 }
@@ -13993,20 +14827,24 @@ impl Encode<Binary> for FixtureTargetReply {
 }
 
 impl Decode<Binary> for FixtureTargetReply {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let name: String = Decode::<Binary>::decode(reader)?;
-        let local_ip: String = Decode::<Binary>::decode(reader)?;
-        let root_password: String = Decode::<Binary>::decode(reader)?;
-        let user: String = Decode::<Binary>::decode(reader)?;
-        let password: String = Decode::<Binary>::decode(reader)?;
-        let services: Vec<FixtureServiceReply> = Decode::<Binary>::decode(reader)?;
+        let field_name: String = Decode::<Binary>::decode(reader)?;
+        let field_local_ip: String = Decode::<Binary>::decode(reader)?;
+        let field_root_password: String = Decode::<Binary>::decode(reader)?;
+        let field_user: String = Decode::<Binary>::decode(reader)?;
+        let field_password: String = Decode::<Binary>::decode(reader)?;
+        let field_services: Vec<FixtureServiceReply> = Decode::<Binary>::decode(reader)?;
         Ok(Self {
-            name,
-            local_ip,
-            root_password,
-            user,
-            password,
-            services,
+            name: field_name,
+            local_ip: field_local_ip,
+            root_password: field_root_password,
+            user: field_user,
+            password: field_password,
+            services: field_services,
         })
     }
 }
@@ -14032,24 +14870,28 @@ pub struct FixtureTargetReplyRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for FixtureTargetReplyRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
-        let name: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let local_ip: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let root_password: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let user: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let password: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let services: Vec<FixtureServiceReplyRef<'a>> = BorrowDecode::<
+        let field_name: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_local_ip: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_root_password: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_user: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_password: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_services: Vec<FixtureServiceReplyRef<'a>> = BorrowDecode::<
             Binary,
         >::decode_ref(reader)?;
         Ok(Self {
-            name,
-            local_ip,
-            root_password,
-            user,
-            password,
-            services,
+            name: field_name,
+            local_ip: field_local_ip,
+            root_password: field_root_password,
+            user: field_user,
+            password: field_password,
+            services: field_services,
         })
     }
     fn decode_ref_with_validation(
@@ -14060,7 +14902,7 @@ impl<'a> BorrowDecode<'a, Binary> for FixtureTargetReplyRef<'a> {
     }
 }
 
-impl<'a> FixtureTargetReplyRef<'a> {
+impl FixtureTargetReplyRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> FixtureTargetReply {
         FixtureTargetReply {
@@ -14069,7 +14911,11 @@ impl<'a> FixtureTargetReplyRef<'a> {
             root_password: String::from(self.root_password),
             user: String::from(self.user),
             password: String::from(self.password),
-            services: self.services.into_iter().map(|item| item.into_owned()).collect(),
+            services: self
+                .services
+                .into_iter()
+                .map(FixtureServiceReplyRef::into_owned)
+                .collect(),
         }
     }
 }
@@ -14142,19 +14988,23 @@ impl Encode<Binary> for FixtureServiceReply {
 }
 
 impl Decode<Binary> for FixtureServiceReply {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(1)?];
-        let service: String = Decode::<Binary>::decode(reader)?;
-        let internal_port: u16 = Decode::<Binary>::decode(reader)?;
-        let public_port: Option<u16> = if flags[0] & 1 != 0 {
+        let field_service: String = Decode::<Binary>::decode(reader)?;
+        let field_internal_port: u16 = Decode::<Binary>::decode(reader)?;
+        let field_public_port: Option<u16> = if flags[0] & 1 != 0 {
             Some(Decode::<Binary>::decode(reader)?)
         } else {
             None
         };
         Ok(Self {
-            service,
-            internal_port,
-            public_port,
+            service: field_service,
+            internal_port: field_internal_port,
+            public_port: field_public_port,
         })
     }
 }
@@ -14176,21 +15026,25 @@ pub struct FixtureServiceReplyRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for FixtureServiceReplyRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(1)?];
-        let service: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let internal_port: u16 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let public_port: Option<u16> = if flags[0] & 1 != 0 {
+        let field_service: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_internal_port: u16 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_public_port: Option<u16> = if flags[0] & 1 != 0 {
             Some(BorrowDecode::<Binary>::decode_ref(reader)?)
         } else {
             None
         };
         Ok(Self {
-            service,
-            internal_port,
-            public_port,
+            service: field_service,
+            internal_port: field_internal_port,
+            public_port: field_public_port,
         })
     }
     fn decode_ref_with_validation(
@@ -14201,7 +15055,7 @@ impl<'a> BorrowDecode<'a, Binary> for FixtureServiceReplyRef<'a> {
     }
 }
 
-impl<'a> FixtureServiceReplyRef<'a> {
+impl FixtureServiceReplyRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> FixtureServiceReply {
         FixtureServiceReply {
@@ -14284,16 +15138,20 @@ impl Encode<Binary> for FixtureWeakness {
 }
 
 impl Decode<Binary> for FixtureWeakness {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let reward: u8 = Decode::<Binary>::decode(reader)?;
-        let requirements: Vec<u8> = Decode::<Binary>::decode(reader)?;
-        let user: String = Decode::<Binary>::decode(reader)?;
-        let path_exist: String = Decode::<Binary>::decode(reader)?;
+        let field_reward: u8 = Decode::<Binary>::decode(reader)?;
+        let field_requirements: Vec<u8> = Decode::<Binary>::decode(reader)?;
+        let field_user: String = Decode::<Binary>::decode(reader)?;
+        let field_path_exist: String = Decode::<Binary>::decode(reader)?;
         Ok(Self {
-            reward,
-            requirements,
-            user,
-            path_exist,
+            reward: field_reward,
+            requirements: field_requirements,
+            user: field_user,
+            path_exist: field_path_exist,
         })
     }
 }
@@ -14320,18 +15178,22 @@ pub struct FixtureWeaknessRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for FixtureWeaknessRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
-        let reward: u8 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let requirements: Vec<u8> = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let user: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let path_exist: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_reward: u8 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_requirements: Vec<u8> = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_user: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_path_exist: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
         Ok(Self {
-            reward,
-            requirements,
-            user,
-            path_exist,
+            reward: field_reward,
+            requirements: field_requirements,
+            user: field_user,
+            path_exist: field_path_exist,
         })
     }
     fn decode_ref_with_validation(
@@ -14342,7 +15204,7 @@ impl<'a> BorrowDecode<'a, Binary> for FixtureWeaknessRef<'a> {
     }
 }
 
-impl<'a> FixtureWeaknessRef<'a> {
+impl FixtureWeaknessRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> FixtureWeakness {
         FixtureWeakness {
@@ -14422,16 +15284,22 @@ impl Encode<Binary> for FixtureLibraryReply {
 }
 
 impl Decode<Binary> for FixtureLibraryReply {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let name: String = Decode::<Binary>::decode(reader)?;
-        let version: String = Decode::<Binary>::decode(reader)?;
-        let content: String = Decode::<Binary>::decode(reader)?;
-        let weaknesses: Vec<FixtureWeaknessReply> = Decode::<Binary>::decode(reader)?;
+        let field_name: String = Decode::<Binary>::decode(reader)?;
+        let field_version: String = Decode::<Binary>::decode(reader)?;
+        let field_content: String = Decode::<Binary>::decode(reader)?;
+        let field_weaknesses: Vec<FixtureWeaknessReply> = Decode::<
+            Binary,
+        >::decode(reader)?;
         Ok(Self {
-            name,
-            version,
-            content,
-            weaknesses,
+            name: field_name,
+            version: field_version,
+            content: field_content,
+            weaknesses: field_weaknesses,
         })
     }
 }
@@ -14454,20 +15322,24 @@ pub struct FixtureLibraryReplyRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for FixtureLibraryReplyRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
-        let name: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let version: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let content: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let weaknesses: Vec<FixtureWeaknessReplyRef<'a>> = BorrowDecode::<
+        let field_name: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_version: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_content: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_weaknesses: Vec<FixtureWeaknessReplyRef<'a>> = BorrowDecode::<
             Binary,
         >::decode_ref(reader)?;
         Ok(Self {
-            name,
-            version,
-            content,
-            weaknesses,
+            name: field_name,
+            version: field_version,
+            content: field_content,
+            weaknesses: field_weaknesses,
         })
     }
     fn decode_ref_with_validation(
@@ -14478,7 +15350,7 @@ impl<'a> BorrowDecode<'a, Binary> for FixtureLibraryReplyRef<'a> {
     }
 }
 
-impl<'a> FixtureLibraryReplyRef<'a> {
+impl FixtureLibraryReplyRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> FixtureLibraryReply {
         FixtureLibraryReply {
@@ -14488,7 +15360,7 @@ impl<'a> FixtureLibraryReplyRef<'a> {
             weaknesses: self
                 .weaknesses
                 .into_iter()
-                .map(|item| item.into_owned())
+                .map(FixtureWeaknessReplyRef::into_owned)
                 .collect(),
         }
     }
@@ -14569,18 +15441,22 @@ impl Encode<Binary> for FixtureWeaknessReply {
 }
 
 impl Decode<Binary> for FixtureWeaknessReply {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let zone_address: String = Decode::<Binary>::decode(reader)?;
-        let unsec_value: String = Decode::<Binary>::decode(reader)?;
-        let reward: u8 = Decode::<Binary>::decode(reader)?;
-        let requirements: Vec<u8> = Decode::<Binary>::decode(reader)?;
-        let user: String = Decode::<Binary>::decode(reader)?;
+        let field_zone_address: String = Decode::<Binary>::decode(reader)?;
+        let field_unsec_value: String = Decode::<Binary>::decode(reader)?;
+        let field_reward: u8 = Decode::<Binary>::decode(reader)?;
+        let field_requirements: Vec<u8> = Decode::<Binary>::decode(reader)?;
+        let field_user: String = Decode::<Binary>::decode(reader)?;
         Ok(Self {
-            zone_address,
-            unsec_value,
-            reward,
-            requirements,
-            user,
+            zone_address: field_zone_address,
+            unsec_value: field_unsec_value,
+            reward: field_reward,
+            requirements: field_requirements,
+            user: field_user,
         })
     }
 }
@@ -14604,20 +15480,24 @@ pub struct FixtureWeaknessReplyRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for FixtureWeaknessReplyRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
-        let zone_address: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let unsec_value: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let reward: u8 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let requirements: Vec<u8> = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let user: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_zone_address: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_unsec_value: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_reward: u8 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_requirements: Vec<u8> = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_user: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
         Ok(Self {
-            zone_address,
-            unsec_value,
-            reward,
-            requirements,
-            user,
+            zone_address: field_zone_address,
+            unsec_value: field_unsec_value,
+            reward: field_reward,
+            requirements: field_requirements,
+            user: field_user,
         })
     }
     fn decode_ref_with_validation(
@@ -14628,7 +15508,7 @@ impl<'a> BorrowDecode<'a, Binary> for FixtureWeaknessReplyRef<'a> {
     }
 }
 
-impl<'a> FixtureWeaknessReplyRef<'a> {
+impl FixtureWeaknessReplyRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> FixtureWeaknessReply {
         FixtureWeaknessReply {
@@ -14655,11 +15535,11 @@ impl Metadata for TestSupport {
 
 impl Protocol for TestSupport {
     const CHANNEL: &'static str = "greyhack_test_support";
-    const CHANNEL_ID: u32 = 3416832380;
+    const CHANNEL_ID: u32 = 3_416_832_380;
     const VERSION: Version = Version { major: 1, minor: 0 };
     const VERSIONS: &'static [VersionInfo] = &[
         VersionInfo {
-            fingerprint: 4049436491,
+            fingerprint: 4_049_436_491,
             status: VersionStatus::Current,
         },
     ];
@@ -14924,8 +15804,8 @@ impl Encode<Binary> for SetupPlayerRpc {
 
 impl Decode<Binary> for SetupPlayerRpc {
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let request: u32 = Decode::<Binary>::decode(reader)?;
-        Ok(Self { request })
+        let field_request: u32 = Decode::<Binary>::decode(reader)?;
+        Ok(Self { request: field_request })
     }
 }
 
@@ -14960,7 +15840,7 @@ impl Message for SetupPlayerRpc {
     const ID: u32 = 0;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
-        limit: 16777216,
+        limit: 16_777_216,
         message_item_size: None,
         response_item_size: None,
         message_items: Validation::Any,
@@ -14983,13 +15863,13 @@ pub struct ConnectNetworkRpc<'a> {
     pub public_ip: Cow<'a, str>,
 }
 
-impl<'a> Validatable for ConnectNetworkRpc<'a> {
+impl Validatable for ConnectNetworkRpc<'_> {
     fn validate(&self, _: &Validation) -> Result<(), ValidationError> {
         Ok(())
     }
 }
 
-impl<'a> Metadata for ConnectNetworkRpc<'a> {
+impl Metadata for ConnectNetworkRpc<'_> {
     const TAGS: &'static [Tag] = &[];
     const FIELDS: &'static [FieldMetadata] = &[
         FieldMetadata {
@@ -15003,7 +15883,7 @@ impl<'a> Metadata for ConnectNetworkRpc<'a> {
     ];
 }
 
-impl<'a> FieldAccess for ConnectNetworkRpc<'a> {
+impl FieldAccess for ConnectNetworkRpc<'_> {
     fn fields(&self) -> &'static [FieldMetadata] {
         Self::FIELDS
     }
@@ -15016,13 +15896,13 @@ impl<'a> FieldAccess for ConnectNetworkRpc<'a> {
     }
 }
 
-impl<'a> AsValueRef for ConnectNetworkRpc<'a> {
+impl AsValueRef for ConnectNetworkRpc<'_> {
     fn as_value_ref(&self) -> ValueRef<'_> {
         ValueRef::Struct(self)
     }
 }
 
-impl<'a> Encode<Binary> for ConnectNetworkRpc<'a> {
+impl Encode<Binary> for ConnectNetworkRpc<'_> {
     fn encode(&self, writer: &mut BinaryWriter) -> Result<(), typecast_binary::Error> {
         Encode::<Binary>::encode(&self.request, writer)?;
         Encode::<Binary>::encode(&self.public_ip, writer)?;
@@ -15031,14 +15911,21 @@ impl<'a> Encode<Binary> for ConnectNetworkRpc<'a> {
 }
 
 impl<'a> Decode<Binary> for ConnectNetworkRpc<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let request: u32 = Decode::<Binary>::decode(reader)?;
-        let public_ip: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
-        Ok(Self { request, public_ip })
+        let field_request: u32 = Decode::<Binary>::decode(reader)?;
+        let field_public_ip: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
+        Ok(Self {
+            request: field_request,
+            public_ip: field_public_ip,
+        })
     }
 }
 
-impl<'a> ValidatedDecode<Binary> for ConnectNetworkRpc<'a> {
+impl ValidatedDecode<Binary> for ConnectNetworkRpc<'_> {
     fn decode_with_validation(
         reader: &mut BinaryReader<'_>,
         _: &Validation,
@@ -15054,12 +15941,19 @@ pub struct ConnectNetworkRpcRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for ConnectNetworkRpcRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
-        let request: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let public_ip: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        Ok(Self { request, public_ip })
+        let field_request: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_public_ip: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        Ok(Self {
+            request: field_request,
+            public_ip: field_public_ip,
+        })
     }
     fn decode_ref_with_validation(
         reader: &mut BinaryReader<'a>,
@@ -15069,7 +15963,7 @@ impl<'a> BorrowDecode<'a, Binary> for ConnectNetworkRpcRef<'a> {
     }
 }
 
-impl<'a> ConnectNetworkRpcRef<'a> {
+impl ConnectNetworkRpcRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> ConnectNetworkRpc<'static> {
         ConnectNetworkRpc {
@@ -15087,7 +15981,7 @@ impl Message for ConnectNetworkRpc<'_> {
     const ID: u32 = 1;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
-        limit: 16777216,
+        limit: 16_777_216,
         message_item_size: None,
         response_item_size: None,
         message_items: Validation::Any,
@@ -15110,13 +16004,13 @@ pub struct WriteFileRpc<'a> {
     pub content: Cow<'a, str>,
 }
 
-impl<'a> Validatable for WriteFileRpc<'a> {
+impl Validatable for WriteFileRpc<'_> {
     fn validate(&self, _: &Validation) -> Result<(), ValidationError> {
         Ok(())
     }
 }
 
-impl<'a> Metadata for WriteFileRpc<'a> {
+impl Metadata for WriteFileRpc<'_> {
     const TAGS: &'static [Tag] = &[];
     const FIELDS: &'static [FieldMetadata] = &[
         FieldMetadata {
@@ -15134,7 +16028,7 @@ impl<'a> Metadata for WriteFileRpc<'a> {
     ];
 }
 
-impl<'a> FieldAccess for WriteFileRpc<'a> {
+impl FieldAccess for WriteFileRpc<'_> {
     fn fields(&self) -> &'static [FieldMetadata] {
         Self::FIELDS
     }
@@ -15148,13 +16042,13 @@ impl<'a> FieldAccess for WriteFileRpc<'a> {
     }
 }
 
-impl<'a> AsValueRef for WriteFileRpc<'a> {
+impl AsValueRef for WriteFileRpc<'_> {
     fn as_value_ref(&self) -> ValueRef<'_> {
         ValueRef::Struct(self)
     }
 }
 
-impl<'a> Encode<Binary> for WriteFileRpc<'a> {
+impl Encode<Binary> for WriteFileRpc<'_> {
     fn encode(&self, writer: &mut BinaryWriter) -> Result<(), typecast_binary::Error> {
         Encode::<Binary>::encode(&self.request, writer)?;
         Encode::<Binary>::encode(&self.path, writer)?;
@@ -15164,15 +16058,23 @@ impl<'a> Encode<Binary> for WriteFileRpc<'a> {
 }
 
 impl<'a> Decode<Binary> for WriteFileRpc<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let request: u32 = Decode::<Binary>::decode(reader)?;
-        let path: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
-        let content: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
-        Ok(Self { request, path, content })
+        let field_request: u32 = Decode::<Binary>::decode(reader)?;
+        let field_path: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
+        let field_content: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
+        Ok(Self {
+            request: field_request,
+            path: field_path,
+            content: field_content,
+        })
     }
 }
 
-impl<'a> ValidatedDecode<Binary> for WriteFileRpc<'a> {
+impl ValidatedDecode<Binary> for WriteFileRpc<'_> {
     fn decode_with_validation(
         reader: &mut BinaryReader<'_>,
         _: &Validation,
@@ -15189,13 +16091,21 @@ pub struct WriteFileRpcRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for WriteFileRpcRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
-        let request: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let path: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let content: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        Ok(Self { request, path, content })
+        let field_request: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_path: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_content: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        Ok(Self {
+            request: field_request,
+            path: field_path,
+            content: field_content,
+        })
     }
     fn decode_ref_with_validation(
         reader: &mut BinaryReader<'a>,
@@ -15205,7 +16115,7 @@ impl<'a> BorrowDecode<'a, Binary> for WriteFileRpcRef<'a> {
     }
 }
 
-impl<'a> WriteFileRpcRef<'a> {
+impl WriteFileRpcRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> WriteFileRpc<'static> {
         WriteFileRpc {
@@ -15224,7 +16134,7 @@ impl Message for WriteFileRpc<'_> {
     const ID: u32 = 2;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
-        limit: 16777216,
+        limit: 16_777_216,
         message_item_size: None,
         response_item_size: None,
         message_items: Validation::Any,
@@ -15246,13 +16156,13 @@ pub struct CreateNetworkRpc<'a> {
     pub public_ip: Cow<'a, str>,
 }
 
-impl<'a> Validatable for CreateNetworkRpc<'a> {
+impl Validatable for CreateNetworkRpc<'_> {
     fn validate(&self, _: &Validation) -> Result<(), ValidationError> {
         Ok(())
     }
 }
 
-impl<'a> Metadata for CreateNetworkRpc<'a> {
+impl Metadata for CreateNetworkRpc<'_> {
     const TAGS: &'static [Tag] = &[];
     const FIELDS: &'static [FieldMetadata] = &[
         FieldMetadata {
@@ -15266,7 +16176,7 @@ impl<'a> Metadata for CreateNetworkRpc<'a> {
     ];
 }
 
-impl<'a> FieldAccess for CreateNetworkRpc<'a> {
+impl FieldAccess for CreateNetworkRpc<'_> {
     fn fields(&self) -> &'static [FieldMetadata] {
         Self::FIELDS
     }
@@ -15279,13 +16189,13 @@ impl<'a> FieldAccess for CreateNetworkRpc<'a> {
     }
 }
 
-impl<'a> AsValueRef for CreateNetworkRpc<'a> {
+impl AsValueRef for CreateNetworkRpc<'_> {
     fn as_value_ref(&self) -> ValueRef<'_> {
         ValueRef::Struct(self)
     }
 }
 
-impl<'a> Encode<Binary> for CreateNetworkRpc<'a> {
+impl Encode<Binary> for CreateNetworkRpc<'_> {
     fn encode(&self, writer: &mut BinaryWriter) -> Result<(), typecast_binary::Error> {
         Encode::<Binary>::encode(&self.request, writer)?;
         Encode::<Binary>::encode(&self.public_ip, writer)?;
@@ -15294,14 +16204,21 @@ impl<'a> Encode<Binary> for CreateNetworkRpc<'a> {
 }
 
 impl<'a> Decode<Binary> for CreateNetworkRpc<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let request: u32 = Decode::<Binary>::decode(reader)?;
-        let public_ip: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
-        Ok(Self { request, public_ip })
+        let field_request: u32 = Decode::<Binary>::decode(reader)?;
+        let field_public_ip: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
+        Ok(Self {
+            request: field_request,
+            public_ip: field_public_ip,
+        })
     }
 }
 
-impl<'a> ValidatedDecode<Binary> for CreateNetworkRpc<'a> {
+impl ValidatedDecode<Binary> for CreateNetworkRpc<'_> {
     fn decode_with_validation(
         reader: &mut BinaryReader<'_>,
         _: &Validation,
@@ -15317,12 +16234,19 @@ pub struct CreateNetworkRpcRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for CreateNetworkRpcRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
-        let request: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let public_ip: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        Ok(Self { request, public_ip })
+        let field_request: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_public_ip: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        Ok(Self {
+            request: field_request,
+            public_ip: field_public_ip,
+        })
     }
     fn decode_ref_with_validation(
         reader: &mut BinaryReader<'a>,
@@ -15332,7 +16256,7 @@ impl<'a> BorrowDecode<'a, Binary> for CreateNetworkRpcRef<'a> {
     }
 }
 
-impl<'a> CreateNetworkRpcRef<'a> {
+impl CreateNetworkRpcRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> CreateNetworkRpc<'static> {
         CreateNetworkRpc {
@@ -15350,7 +16274,7 @@ impl Message for CreateNetworkRpc<'_> {
     const ID: u32 = 3;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
-        limit: 16777216,
+        limit: 16_777_216,
         message_item_size: None,
         response_item_size: None,
         message_items: Validation::Any,
@@ -15379,13 +16303,13 @@ pub struct CreateFixtureNetworkRpc<'a> {
     pub targets: Cow<'a, [FixtureTarget]>,
 }
 
-impl<'a> Validatable for CreateFixtureNetworkRpc<'a> {
+impl Validatable for CreateFixtureNetworkRpc<'_> {
     fn validate(&self, _: &Validation) -> Result<(), ValidationError> {
         Ok(())
     }
 }
 
-impl<'a> Metadata for CreateFixtureNetworkRpc<'a> {
+impl Metadata for CreateFixtureNetworkRpc<'_> {
     const TAGS: &'static [Tag] = &[];
     const FIELDS: &'static [FieldMetadata] = &[
         FieldMetadata {
@@ -15411,7 +16335,7 @@ impl<'a> Metadata for CreateFixtureNetworkRpc<'a> {
     ];
 }
 
-impl<'a> FieldAccess for CreateFixtureNetworkRpc<'a> {
+impl FieldAccess for CreateFixtureNetworkRpc<'_> {
     fn fields(&self) -> &'static [FieldMetadata] {
         Self::FIELDS
     }
@@ -15427,13 +16351,13 @@ impl<'a> FieldAccess for CreateFixtureNetworkRpc<'a> {
     }
 }
 
-impl<'a> AsValueRef for CreateFixtureNetworkRpc<'a> {
+impl AsValueRef for CreateFixtureNetworkRpc<'_> {
     fn as_value_ref(&self) -> ValueRef<'_> {
         ValueRef::Struct(self)
     }
 }
 
-impl<'a> Encode<Binary> for CreateFixtureNetworkRpc<'a> {
+impl Encode<Binary> for CreateFixtureNetworkRpc<'_> {
     fn encode(&self, writer: &mut BinaryWriter) -> Result<(), typecast_binary::Error> {
         let mut flags = [0; 1];
         if self.oldest_kernel {
@@ -15449,24 +16373,28 @@ impl<'a> Encode<Binary> for CreateFixtureNetworkRpc<'a> {
 }
 
 impl<'a> Decode<Binary> for CreateFixtureNetworkRpc<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(1)?];
-        let request: u32 = Decode::<Binary>::decode(reader)?;
-        let kind: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
-        let layout: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
-        let oldest_kernel: bool = flags[0] & 1 != 0;
-        let targets: Cow<'a, [FixtureTarget]> = Decode::<Binary>::decode(reader)?;
+        let field_request: u32 = Decode::<Binary>::decode(reader)?;
+        let field_kind: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
+        let field_layout: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
+        let field_oldest_kernel: bool = flags[0] & 1 != 0;
+        let field_targets: Cow<'a, [FixtureTarget]> = Decode::<Binary>::decode(reader)?;
         Ok(Self {
-            request,
-            kind,
-            layout,
-            oldest_kernel,
-            targets,
+            request: field_request,
+            kind: field_kind,
+            layout: field_layout,
+            oldest_kernel: field_oldest_kernel,
+            targets: field_targets,
         })
     }
 }
 
-impl<'a> ValidatedDecode<Binary> for CreateFixtureNetworkRpc<'a> {
+impl ValidatedDecode<Binary> for CreateFixtureNetworkRpc<'_> {
     fn decode_with_validation(
         reader: &mut BinaryReader<'_>,
         _: &Validation,
@@ -15488,23 +16416,27 @@ pub struct CreateFixtureNetworkRpcRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for CreateFixtureNetworkRpcRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(1)?];
-        let request: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let kind: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let layout: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let oldest_kernel: bool = flags[0] & 1 != 0;
-        let targets: Vec<FixtureTargetRef<'a>> = BorrowDecode::<
+        let field_request: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_kind: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_layout: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_oldest_kernel: bool = flags[0] & 1 != 0;
+        let field_targets: Vec<FixtureTargetRef<'a>> = BorrowDecode::<
             Binary,
         >::decode_ref(reader)?;
         Ok(Self {
-            request,
-            kind,
-            layout,
-            oldest_kernel,
-            targets,
+            request: field_request,
+            kind: field_kind,
+            layout: field_layout,
+            oldest_kernel: field_oldest_kernel,
+            targets: field_targets,
         })
     }
     fn decode_ref_with_validation(
@@ -15515,7 +16447,7 @@ impl<'a> BorrowDecode<'a, Binary> for CreateFixtureNetworkRpcRef<'a> {
     }
 }
 
-impl<'a> CreateFixtureNetworkRpcRef<'a> {
+impl CreateFixtureNetworkRpcRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> CreateFixtureNetworkRpc<'static> {
         CreateFixtureNetworkRpc {
@@ -15524,7 +16456,7 @@ impl<'a> CreateFixtureNetworkRpcRef<'a> {
             layout: Cow::Owned(String::from(self.layout)),
             oldest_kernel: self.oldest_kernel,
             targets: Cow::Owned(
-                self.targets.into_iter().map(|item| item.into_owned()).collect(),
+                self.targets.into_iter().map(FixtureTargetRef::into_owned).collect(),
             ),
         }
     }
@@ -15538,7 +16470,7 @@ impl Message for CreateFixtureNetworkRpc<'_> {
     const ID: u32 = 4;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
-        limit: 16777216,
+        limit: 16_777_216,
         message_item_size: None,
         response_item_size: None,
         message_items: Validation::Any,
@@ -15603,8 +16535,8 @@ impl Encode<Binary> for SetupDebugRpc {
 
 impl Decode<Binary> for SetupDebugRpc {
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let request: u32 = Decode::<Binary>::decode(reader)?;
-        Ok(Self { request })
+        let field_request: u32 = Decode::<Binary>::decode(reader)?;
+        Ok(Self { request: field_request })
     }
 }
 
@@ -15639,7 +16571,7 @@ impl Message for SetupDebugRpc {
     const ID: u32 = 5;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
-        limit: 16777216,
+        limit: 16_777_216,
         message_item_size: None,
         response_item_size: None,
         message_items: Validation::Any,
@@ -15662,13 +16594,13 @@ pub struct SetupCtfRpc<'a> {
     pub event_name: Cow<'a, str>,
 }
 
-impl<'a> Validatable for SetupCtfRpc<'a> {
+impl Validatable for SetupCtfRpc<'_> {
     fn validate(&self, _: &Validation) -> Result<(), ValidationError> {
         Ok(())
     }
 }
 
-impl<'a> Metadata for SetupCtfRpc<'a> {
+impl Metadata for SetupCtfRpc<'_> {
     const TAGS: &'static [Tag] = &[];
     const FIELDS: &'static [FieldMetadata] = &[
         FieldMetadata {
@@ -15682,7 +16614,7 @@ impl<'a> Metadata for SetupCtfRpc<'a> {
     ];
 }
 
-impl<'a> FieldAccess for SetupCtfRpc<'a> {
+impl FieldAccess for SetupCtfRpc<'_> {
     fn fields(&self) -> &'static [FieldMetadata] {
         Self::FIELDS
     }
@@ -15695,13 +16627,13 @@ impl<'a> FieldAccess for SetupCtfRpc<'a> {
     }
 }
 
-impl<'a> AsValueRef for SetupCtfRpc<'a> {
+impl AsValueRef for SetupCtfRpc<'_> {
     fn as_value_ref(&self) -> ValueRef<'_> {
         ValueRef::Struct(self)
     }
 }
 
-impl<'a> Encode<Binary> for SetupCtfRpc<'a> {
+impl Encode<Binary> for SetupCtfRpc<'_> {
     fn encode(&self, writer: &mut BinaryWriter) -> Result<(), typecast_binary::Error> {
         Encode::<Binary>::encode(&self.request, writer)?;
         Encode::<Binary>::encode(&self.event_name, writer)?;
@@ -15710,14 +16642,21 @@ impl<'a> Encode<Binary> for SetupCtfRpc<'a> {
 }
 
 impl<'a> Decode<Binary> for SetupCtfRpc<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let request: u32 = Decode::<Binary>::decode(reader)?;
-        let event_name: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
-        Ok(Self { request, event_name })
+        let field_request: u32 = Decode::<Binary>::decode(reader)?;
+        let field_event_name: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
+        Ok(Self {
+            request: field_request,
+            event_name: field_event_name,
+        })
     }
 }
 
-impl<'a> ValidatedDecode<Binary> for SetupCtfRpc<'a> {
+impl ValidatedDecode<Binary> for SetupCtfRpc<'_> {
     fn decode_with_validation(
         reader: &mut BinaryReader<'_>,
         _: &Validation,
@@ -15733,12 +16672,19 @@ pub struct SetupCtfRpcRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for SetupCtfRpcRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
-        let request: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let event_name: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        Ok(Self { request, event_name })
+        let field_request: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_event_name: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        Ok(Self {
+            request: field_request,
+            event_name: field_event_name,
+        })
     }
     fn decode_ref_with_validation(
         reader: &mut BinaryReader<'a>,
@@ -15748,7 +16694,7 @@ impl<'a> BorrowDecode<'a, Binary> for SetupCtfRpcRef<'a> {
     }
 }
 
-impl<'a> SetupCtfRpcRef<'a> {
+impl SetupCtfRpcRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> SetupCtfRpc<'static> {
         SetupCtfRpc {
@@ -15766,7 +16712,7 @@ impl Message for SetupCtfRpc<'_> {
     const ID: u32 = 6;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
-        limit: 16777216,
+        limit: 16_777_216,
         message_item_size: None,
         response_item_size: None,
         message_items: Validation::Any,
@@ -15791,13 +16737,13 @@ pub struct ExecuteRpc<'a> {
     pub program_name: Cow<'a, str>,
 }
 
-impl<'a> Validatable for ExecuteRpc<'a> {
+impl Validatable for ExecuteRpc<'_> {
     fn validate(&self, _: &Validation) -> Result<(), ValidationError> {
         Ok(())
     }
 }
 
-impl<'a> Metadata for ExecuteRpc<'a> {
+impl Metadata for ExecuteRpc<'_> {
     const TAGS: &'static [Tag] = &[];
     const FIELDS: &'static [FieldMetadata] = &[
         FieldMetadata {
@@ -15823,7 +16769,7 @@ impl<'a> Metadata for ExecuteRpc<'a> {
     ];
 }
 
-impl<'a> FieldAccess for ExecuteRpc<'a> {
+impl FieldAccess for ExecuteRpc<'_> {
     fn fields(&self) -> &'static [FieldMetadata] {
         Self::FIELDS
     }
@@ -15839,13 +16785,13 @@ impl<'a> FieldAccess for ExecuteRpc<'a> {
     }
 }
 
-impl<'a> AsValueRef for ExecuteRpc<'a> {
+impl AsValueRef for ExecuteRpc<'_> {
     fn as_value_ref(&self) -> ValueRef<'_> {
         ValueRef::Struct(self)
     }
 }
 
-impl<'a> Encode<Binary> for ExecuteRpc<'a> {
+impl Encode<Binary> for ExecuteRpc<'_> {
     fn encode(&self, writer: &mut BinaryWriter) -> Result<(), typecast_binary::Error> {
         Encode::<Binary>::encode(&self.request, writer)?;
         Encode::<Binary>::encode(&self.source, writer)?;
@@ -15857,23 +16803,27 @@ impl<'a> Encode<Binary> for ExecuteRpc<'a> {
 }
 
 impl<'a> Decode<Binary> for ExecuteRpc<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let request: u32 = Decode::<Binary>::decode(reader)?;
-        let source: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
-        let filepath: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
-        let basepath: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
-        let program_name: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
+        let field_request: u32 = Decode::<Binary>::decode(reader)?;
+        let field_source: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
+        let field_filepath: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
+        let field_basepath: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
+        let field_program_name: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
         Ok(Self {
-            request,
-            source,
-            filepath,
-            basepath,
-            program_name,
+            request: field_request,
+            source: field_source,
+            filepath: field_filepath,
+            basepath: field_basepath,
+            program_name: field_program_name,
         })
     }
 }
 
-impl<'a> ValidatedDecode<Binary> for ExecuteRpc<'a> {
+impl ValidatedDecode<Binary> for ExecuteRpc<'_> {
     fn decode_with_validation(
         reader: &mut BinaryReader<'_>,
         _: &Validation,
@@ -15892,20 +16842,24 @@ pub struct ExecuteRpcRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for ExecuteRpcRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
-        let request: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let source: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let filepath: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let basepath: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let program_name: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_request: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_source: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_filepath: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_basepath: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_program_name: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
         Ok(Self {
-            request,
-            source,
-            filepath,
-            basepath,
-            program_name,
+            request: field_request,
+            source: field_source,
+            filepath: field_filepath,
+            basepath: field_basepath,
+            program_name: field_program_name,
         })
     }
     fn decode_ref_with_validation(
@@ -15916,7 +16870,7 @@ impl<'a> BorrowDecode<'a, Binary> for ExecuteRpcRef<'a> {
     }
 }
 
-impl<'a> ExecuteRpcRef<'a> {
+impl ExecuteRpcRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> ExecuteRpc<'static> {
         ExecuteRpc {
@@ -15937,7 +16891,7 @@ impl Message for ExecuteRpc<'_> {
     const ID: u32 = 7;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
-        limit: 16777216,
+        limit: 16_777_216,
         message_item_size: None,
         response_item_size: None,
         message_items: Validation::Any,
@@ -15964,13 +16918,13 @@ pub struct ExecuteInteractiveRpc<'a> {
     pub inputs: Cow<'a, [String]>,
 }
 
-impl<'a> Validatable for ExecuteInteractiveRpc<'a> {
+impl Validatable for ExecuteInteractiveRpc<'_> {
     fn validate(&self, _: &Validation) -> Result<(), ValidationError> {
         Ok(())
     }
 }
 
-impl<'a> Metadata for ExecuteInteractiveRpc<'a> {
+impl Metadata for ExecuteInteractiveRpc<'_> {
     const TAGS: &'static [Tag] = &[];
     const FIELDS: &'static [FieldMetadata] = &[
         FieldMetadata {
@@ -16000,7 +16954,7 @@ impl<'a> Metadata for ExecuteInteractiveRpc<'a> {
     ];
 }
 
-impl<'a> FieldAccess for ExecuteInteractiveRpc<'a> {
+impl FieldAccess for ExecuteInteractiveRpc<'_> {
     fn fields(&self) -> &'static [FieldMetadata] {
         Self::FIELDS
     }
@@ -16017,13 +16971,13 @@ impl<'a> FieldAccess for ExecuteInteractiveRpc<'a> {
     }
 }
 
-impl<'a> AsValueRef for ExecuteInteractiveRpc<'a> {
+impl AsValueRef for ExecuteInteractiveRpc<'_> {
     fn as_value_ref(&self) -> ValueRef<'_> {
         ValueRef::Struct(self)
     }
 }
 
-impl<'a> Encode<Binary> for ExecuteInteractiveRpc<'a> {
+impl Encode<Binary> for ExecuteInteractiveRpc<'_> {
     fn encode(&self, writer: &mut BinaryWriter) -> Result<(), typecast_binary::Error> {
         Encode::<Binary>::encode(&self.request, writer)?;
         Encode::<Binary>::encode(&self.source, writer)?;
@@ -16036,25 +16990,29 @@ impl<'a> Encode<Binary> for ExecuteInteractiveRpc<'a> {
 }
 
 impl<'a> Decode<Binary> for ExecuteInteractiveRpc<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let request: u32 = Decode::<Binary>::decode(reader)?;
-        let source: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
-        let filepath: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
-        let basepath: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
-        let program_name: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
-        let inputs: Cow<'a, [String]> = Decode::<Binary>::decode(reader)?;
+        let field_request: u32 = Decode::<Binary>::decode(reader)?;
+        let field_source: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
+        let field_filepath: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
+        let field_basepath: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
+        let field_program_name: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
+        let field_inputs: Cow<'a, [String]> = Decode::<Binary>::decode(reader)?;
         Ok(Self {
-            request,
-            source,
-            filepath,
-            basepath,
-            program_name,
-            inputs,
+            request: field_request,
+            source: field_source,
+            filepath: field_filepath,
+            basepath: field_basepath,
+            program_name: field_program_name,
+            inputs: field_inputs,
         })
     }
 }
 
-impl<'a> ValidatedDecode<Binary> for ExecuteInteractiveRpc<'a> {
+impl ValidatedDecode<Binary> for ExecuteInteractiveRpc<'_> {
     fn decode_with_validation(
         reader: &mut BinaryReader<'_>,
         _: &Validation,
@@ -16074,22 +17032,26 @@ pub struct ExecuteInteractiveRpcRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for ExecuteInteractiveRpcRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
-        let request: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let source: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let filepath: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let basepath: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let program_name: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let inputs: Vec<&'a str> = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_request: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_source: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_filepath: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_basepath: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_program_name: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_inputs: Vec<&'a str> = BorrowDecode::<Binary>::decode_ref(reader)?;
         Ok(Self {
-            request,
-            source,
-            filepath,
-            basepath,
-            program_name,
-            inputs,
+            request: field_request,
+            source: field_source,
+            filepath: field_filepath,
+            basepath: field_basepath,
+            program_name: field_program_name,
+            inputs: field_inputs,
         })
     }
     fn decode_ref_with_validation(
@@ -16100,7 +17062,7 @@ impl<'a> BorrowDecode<'a, Binary> for ExecuteInteractiveRpcRef<'a> {
     }
 }
 
-impl<'a> ExecuteInteractiveRpcRef<'a> {
+impl ExecuteInteractiveRpcRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> ExecuteInteractiveRpc<'static> {
         ExecuteInteractiveRpc {
@@ -16122,7 +17084,7 @@ impl Message for ExecuteInteractiveRpc<'_> {
     const ID: u32 = 8;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
-        limit: 16777216,
+        limit: 16_777_216,
         message_item_size: None,
         response_item_size: None,
         message_items: Validation::Any,
@@ -16149,13 +17111,13 @@ pub struct ExecuteUntilInputRpc<'a> {
     pub program_name: Cow<'a, str>,
 }
 
-impl<'a> Validatable for ExecuteUntilInputRpc<'a> {
+impl Validatable for ExecuteUntilInputRpc<'_> {
     fn validate(&self, _: &Validation) -> Result<(), ValidationError> {
         Ok(())
     }
 }
 
-impl<'a> Metadata for ExecuteUntilInputRpc<'a> {
+impl Metadata for ExecuteUntilInputRpc<'_> {
     const TAGS: &'static [Tag] = &[];
     const FIELDS: &'static [FieldMetadata] = &[
         FieldMetadata {
@@ -16181,7 +17143,7 @@ impl<'a> Metadata for ExecuteUntilInputRpc<'a> {
     ];
 }
 
-impl<'a> FieldAccess for ExecuteUntilInputRpc<'a> {
+impl FieldAccess for ExecuteUntilInputRpc<'_> {
     fn fields(&self) -> &'static [FieldMetadata] {
         Self::FIELDS
     }
@@ -16197,13 +17159,13 @@ impl<'a> FieldAccess for ExecuteUntilInputRpc<'a> {
     }
 }
 
-impl<'a> AsValueRef for ExecuteUntilInputRpc<'a> {
+impl AsValueRef for ExecuteUntilInputRpc<'_> {
     fn as_value_ref(&self) -> ValueRef<'_> {
         ValueRef::Struct(self)
     }
 }
 
-impl<'a> Encode<Binary> for ExecuteUntilInputRpc<'a> {
+impl Encode<Binary> for ExecuteUntilInputRpc<'_> {
     fn encode(&self, writer: &mut BinaryWriter) -> Result<(), typecast_binary::Error> {
         Encode::<Binary>::encode(&self.request, writer)?;
         Encode::<Binary>::encode(&self.source, writer)?;
@@ -16215,23 +17177,27 @@ impl<'a> Encode<Binary> for ExecuteUntilInputRpc<'a> {
 }
 
 impl<'a> Decode<Binary> for ExecuteUntilInputRpc<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let request: u32 = Decode::<Binary>::decode(reader)?;
-        let source: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
-        let filepath: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
-        let basepath: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
-        let program_name: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
+        let field_request: u32 = Decode::<Binary>::decode(reader)?;
+        let field_source: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
+        let field_filepath: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
+        let field_basepath: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
+        let field_program_name: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
         Ok(Self {
-            request,
-            source,
-            filepath,
-            basepath,
-            program_name,
+            request: field_request,
+            source: field_source,
+            filepath: field_filepath,
+            basepath: field_basepath,
+            program_name: field_program_name,
         })
     }
 }
 
-impl<'a> ValidatedDecode<Binary> for ExecuteUntilInputRpc<'a> {
+impl ValidatedDecode<Binary> for ExecuteUntilInputRpc<'_> {
     fn decode_with_validation(
         reader: &mut BinaryReader<'_>,
         _: &Validation,
@@ -16250,20 +17216,24 @@ pub struct ExecuteUntilInputRpcRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for ExecuteUntilInputRpcRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
-        let request: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let source: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let filepath: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let basepath: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let program_name: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_request: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_source: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_filepath: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_basepath: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_program_name: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
         Ok(Self {
-            request,
-            source,
-            filepath,
-            basepath,
-            program_name,
+            request: field_request,
+            source: field_source,
+            filepath: field_filepath,
+            basepath: field_basepath,
+            program_name: field_program_name,
         })
     }
     fn decode_ref_with_validation(
@@ -16274,7 +17244,7 @@ impl<'a> BorrowDecode<'a, Binary> for ExecuteUntilInputRpcRef<'a> {
     }
 }
 
-impl<'a> ExecuteUntilInputRpcRef<'a> {
+impl ExecuteUntilInputRpcRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> ExecuteUntilInputRpc<'static> {
         ExecuteUntilInputRpc {
@@ -16295,7 +17265,7 @@ impl Message for ExecuteUntilInputRpc<'_> {
     const ID: u32 = 9;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
-        limit: 16777216,
+        limit: 16_777_216,
         message_item_size: None,
         response_item_size: None,
         message_items: Validation::Any,
@@ -16318,13 +17288,13 @@ pub struct TypeInputRpc<'a> {
     pub input: Cow<'a, str>,
 }
 
-impl<'a> Validatable for TypeInputRpc<'a> {
+impl Validatable for TypeInputRpc<'_> {
     fn validate(&self, _: &Validation) -> Result<(), ValidationError> {
         Ok(())
     }
 }
 
-impl<'a> Metadata for TypeInputRpc<'a> {
+impl Metadata for TypeInputRpc<'_> {
     const TAGS: &'static [Tag] = &[];
     const FIELDS: &'static [FieldMetadata] = &[
         FieldMetadata {
@@ -16338,7 +17308,7 @@ impl<'a> Metadata for TypeInputRpc<'a> {
     ];
 }
 
-impl<'a> FieldAccess for TypeInputRpc<'a> {
+impl FieldAccess for TypeInputRpc<'_> {
     fn fields(&self) -> &'static [FieldMetadata] {
         Self::FIELDS
     }
@@ -16351,13 +17321,13 @@ impl<'a> FieldAccess for TypeInputRpc<'a> {
     }
 }
 
-impl<'a> AsValueRef for TypeInputRpc<'a> {
+impl AsValueRef for TypeInputRpc<'_> {
     fn as_value_ref(&self) -> ValueRef<'_> {
         ValueRef::Struct(self)
     }
 }
 
-impl<'a> Encode<Binary> for TypeInputRpc<'a> {
+impl Encode<Binary> for TypeInputRpc<'_> {
     fn encode(&self, writer: &mut BinaryWriter) -> Result<(), typecast_binary::Error> {
         Encode::<Binary>::encode(&self.request, writer)?;
         Encode::<Binary>::encode(&self.input, writer)?;
@@ -16366,14 +17336,21 @@ impl<'a> Encode<Binary> for TypeInputRpc<'a> {
 }
 
 impl<'a> Decode<Binary> for TypeInputRpc<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let request: u32 = Decode::<Binary>::decode(reader)?;
-        let input: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
-        Ok(Self { request, input })
+        let field_request: u32 = Decode::<Binary>::decode(reader)?;
+        let field_input: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
+        Ok(Self {
+            request: field_request,
+            input: field_input,
+        })
     }
 }
 
-impl<'a> ValidatedDecode<Binary> for TypeInputRpc<'a> {
+impl ValidatedDecode<Binary> for TypeInputRpc<'_> {
     fn decode_with_validation(
         reader: &mut BinaryReader<'_>,
         _: &Validation,
@@ -16389,12 +17366,19 @@ pub struct TypeInputRpcRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for TypeInputRpcRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
-        let request: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let input: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        Ok(Self { request, input })
+        let field_request: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_input: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        Ok(Self {
+            request: field_request,
+            input: field_input,
+        })
     }
     fn decode_ref_with_validation(
         reader: &mut BinaryReader<'a>,
@@ -16404,7 +17388,7 @@ impl<'a> BorrowDecode<'a, Binary> for TypeInputRpcRef<'a> {
     }
 }
 
-impl<'a> TypeInputRpcRef<'a> {
+impl TypeInputRpcRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> TypeInputRpc<'static> {
         TypeInputRpc {
@@ -16422,7 +17406,7 @@ impl Message for TypeInputRpc<'_> {
     const ID: u32 = 10;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
-        limit: 16777216,
+        limit: 16_777_216,
         message_item_size: None,
         response_item_size: None,
         message_items: Validation::Any,
@@ -16449,13 +17433,13 @@ pub struct ExecutePairRpc<'a> {
     pub program_name: Cow<'a, str>,
 }
 
-impl<'a> Validatable for ExecutePairRpc<'a> {
+impl Validatable for ExecutePairRpc<'_> {
     fn validate(&self, _: &Validation) -> Result<(), ValidationError> {
         Ok(())
     }
 }
 
-impl<'a> Metadata for ExecutePairRpc<'a> {
+impl Metadata for ExecutePairRpc<'_> {
     const TAGS: &'static [Tag] = &[];
     const FIELDS: &'static [FieldMetadata] = &[
         FieldMetadata {
@@ -16485,7 +17469,7 @@ impl<'a> Metadata for ExecutePairRpc<'a> {
     ];
 }
 
-impl<'a> FieldAccess for ExecutePairRpc<'a> {
+impl FieldAccess for ExecutePairRpc<'_> {
     fn fields(&self) -> &'static [FieldMetadata] {
         Self::FIELDS
     }
@@ -16502,13 +17486,13 @@ impl<'a> FieldAccess for ExecutePairRpc<'a> {
     }
 }
 
-impl<'a> AsValueRef for ExecutePairRpc<'a> {
+impl AsValueRef for ExecutePairRpc<'_> {
     fn as_value_ref(&self) -> ValueRef<'_> {
         ValueRef::Struct(self)
     }
 }
 
-impl<'a> Encode<Binary> for ExecutePairRpc<'a> {
+impl Encode<Binary> for ExecutePairRpc<'_> {
     fn encode(&self, writer: &mut BinaryWriter) -> Result<(), typecast_binary::Error> {
         Encode::<Binary>::encode(&self.request, writer)?;
         Encode::<Binary>::encode(&self.first_source, writer)?;
@@ -16521,25 +17505,29 @@ impl<'a> Encode<Binary> for ExecutePairRpc<'a> {
 }
 
 impl<'a> Decode<Binary> for ExecutePairRpc<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let request: u32 = Decode::<Binary>::decode(reader)?;
-        let first_source: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
-        let second_source: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
-        let filepath: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
-        let basepath: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
-        let program_name: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
+        let field_request: u32 = Decode::<Binary>::decode(reader)?;
+        let field_first_source: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
+        let field_second_source: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
+        let field_filepath: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
+        let field_basepath: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
+        let field_program_name: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
         Ok(Self {
-            request,
-            first_source,
-            second_source,
-            filepath,
-            basepath,
-            program_name,
+            request: field_request,
+            first_source: field_first_source,
+            second_source: field_second_source,
+            filepath: field_filepath,
+            basepath: field_basepath,
+            program_name: field_program_name,
         })
     }
 }
 
-impl<'a> ValidatedDecode<Binary> for ExecutePairRpc<'a> {
+impl ValidatedDecode<Binary> for ExecutePairRpc<'_> {
     fn decode_with_validation(
         reader: &mut BinaryReader<'_>,
         _: &Validation,
@@ -16559,22 +17547,26 @@ pub struct ExecutePairRpcRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for ExecutePairRpcRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
-        let request: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let first_source: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let second_source: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let filepath: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let basepath: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let program_name: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_request: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_first_source: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_second_source: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_filepath: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_basepath: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_program_name: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
         Ok(Self {
-            request,
-            first_source,
-            second_source,
-            filepath,
-            basepath,
-            program_name,
+            request: field_request,
+            first_source: field_first_source,
+            second_source: field_second_source,
+            filepath: field_filepath,
+            basepath: field_basepath,
+            program_name: field_program_name,
         })
     }
     fn decode_ref_with_validation(
@@ -16585,7 +17577,7 @@ impl<'a> BorrowDecode<'a, Binary> for ExecutePairRpcRef<'a> {
     }
 }
 
-impl<'a> ExecutePairRpcRef<'a> {
+impl ExecutePairRpcRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> ExecutePairRpc<'static> {
         ExecutePairRpc {
@@ -16607,7 +17599,7 @@ impl Message for ExecutePairRpc<'_> {
     const ID: u32 = 11;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
-        limit: 16777216,
+        limit: 16_777_216,
         message_item_size: None,
         response_item_size: None,
         message_items: Validation::Any,
@@ -16671,8 +17663,8 @@ impl Encode<Binary> for QueryPlayerRpc {
 
 impl Decode<Binary> for QueryPlayerRpc {
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let request: u32 = Decode::<Binary>::decode(reader)?;
-        Ok(Self { request })
+        let field_request: u32 = Decode::<Binary>::decode(reader)?;
+        Ok(Self { request: field_request })
     }
 }
 
@@ -16707,7 +17699,7 @@ impl Message for QueryPlayerRpc {
     const ID: u32 = 12;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
-        limit: 16777216,
+        limit: 16_777_216,
         message_item_size: None,
         response_item_size: None,
         message_items: Validation::Any,
@@ -16729,13 +17721,13 @@ pub struct QueryFileRpc<'a> {
     pub path: Cow<'a, str>,
 }
 
-impl<'a> Validatable for QueryFileRpc<'a> {
+impl Validatable for QueryFileRpc<'_> {
     fn validate(&self, _: &Validation) -> Result<(), ValidationError> {
         Ok(())
     }
 }
 
-impl<'a> Metadata for QueryFileRpc<'a> {
+impl Metadata for QueryFileRpc<'_> {
     const TAGS: &'static [Tag] = &[];
     const FIELDS: &'static [FieldMetadata] = &[
         FieldMetadata {
@@ -16749,7 +17741,7 @@ impl<'a> Metadata for QueryFileRpc<'a> {
     ];
 }
 
-impl<'a> FieldAccess for QueryFileRpc<'a> {
+impl FieldAccess for QueryFileRpc<'_> {
     fn fields(&self) -> &'static [FieldMetadata] {
         Self::FIELDS
     }
@@ -16762,13 +17754,13 @@ impl<'a> FieldAccess for QueryFileRpc<'a> {
     }
 }
 
-impl<'a> AsValueRef for QueryFileRpc<'a> {
+impl AsValueRef for QueryFileRpc<'_> {
     fn as_value_ref(&self) -> ValueRef<'_> {
         ValueRef::Struct(self)
     }
 }
 
-impl<'a> Encode<Binary> for QueryFileRpc<'a> {
+impl Encode<Binary> for QueryFileRpc<'_> {
     fn encode(&self, writer: &mut BinaryWriter) -> Result<(), typecast_binary::Error> {
         Encode::<Binary>::encode(&self.request, writer)?;
         Encode::<Binary>::encode(&self.path, writer)?;
@@ -16777,14 +17769,21 @@ impl<'a> Encode<Binary> for QueryFileRpc<'a> {
 }
 
 impl<'a> Decode<Binary> for QueryFileRpc<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let request: u32 = Decode::<Binary>::decode(reader)?;
-        let path: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
-        Ok(Self { request, path })
+        let field_request: u32 = Decode::<Binary>::decode(reader)?;
+        let field_path: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
+        Ok(Self {
+            request: field_request,
+            path: field_path,
+        })
     }
 }
 
-impl<'a> ValidatedDecode<Binary> for QueryFileRpc<'a> {
+impl ValidatedDecode<Binary> for QueryFileRpc<'_> {
     fn decode_with_validation(
         reader: &mut BinaryReader<'_>,
         _: &Validation,
@@ -16800,12 +17799,19 @@ pub struct QueryFileRpcRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for QueryFileRpcRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
-        let request: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let path: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        Ok(Self { request, path })
+        let field_request: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_path: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        Ok(Self {
+            request: field_request,
+            path: field_path,
+        })
     }
     fn decode_ref_with_validation(
         reader: &mut BinaryReader<'a>,
@@ -16815,7 +17821,7 @@ impl<'a> BorrowDecode<'a, Binary> for QueryFileRpcRef<'a> {
     }
 }
 
-impl<'a> QueryFileRpcRef<'a> {
+impl QueryFileRpcRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> QueryFileRpc<'static> {
         QueryFileRpc {
@@ -16833,7 +17839,7 @@ impl Message for QueryFileRpc<'_> {
     const ID: u32 = 13;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
-        limit: 16777216,
+        limit: 16_777_216,
         message_item_size: None,
         response_item_size: None,
         message_items: Validation::Any,
@@ -16858,13 +17864,13 @@ pub struct SetRouterKernelRequirementRpc<'a> {
     pub requirement: u8,
 }
 
-impl<'a> Validatable for SetRouterKernelRequirementRpc<'a> {
+impl Validatable for SetRouterKernelRequirementRpc<'_> {
     fn validate(&self, _: &Validation) -> Result<(), ValidationError> {
         Ok(())
     }
 }
 
-impl<'a> Metadata for SetRouterKernelRequirementRpc<'a> {
+impl Metadata for SetRouterKernelRequirementRpc<'_> {
     const TAGS: &'static [Tag] = &[];
     const FIELDS: &'static [FieldMetadata] = &[
         FieldMetadata {
@@ -16882,7 +17888,7 @@ impl<'a> Metadata for SetRouterKernelRequirementRpc<'a> {
     ];
 }
 
-impl<'a> FieldAccess for SetRouterKernelRequirementRpc<'a> {
+impl FieldAccess for SetRouterKernelRequirementRpc<'_> {
     fn fields(&self) -> &'static [FieldMetadata] {
         Self::FIELDS
     }
@@ -16896,13 +17902,13 @@ impl<'a> FieldAccess for SetRouterKernelRequirementRpc<'a> {
     }
 }
 
-impl<'a> AsValueRef for SetRouterKernelRequirementRpc<'a> {
+impl AsValueRef for SetRouterKernelRequirementRpc<'_> {
     fn as_value_ref(&self) -> ValueRef<'_> {
         ValueRef::Struct(self)
     }
 }
 
-impl<'a> Encode<Binary> for SetRouterKernelRequirementRpc<'a> {
+impl Encode<Binary> for SetRouterKernelRequirementRpc<'_> {
     fn encode(&self, writer: &mut BinaryWriter) -> Result<(), typecast_binary::Error> {
         Encode::<Binary>::encode(&self.request, writer)?;
         Encode::<Binary>::encode(&self.local_ip, writer)?;
@@ -16912,19 +17918,23 @@ impl<'a> Encode<Binary> for SetRouterKernelRequirementRpc<'a> {
 }
 
 impl<'a> Decode<Binary> for SetRouterKernelRequirementRpc<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let request: u32 = Decode::<Binary>::decode(reader)?;
-        let local_ip: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
-        let requirement: u8 = Decode::<Binary>::decode(reader)?;
+        let field_request: u32 = Decode::<Binary>::decode(reader)?;
+        let field_local_ip: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
+        let field_requirement: u8 = Decode::<Binary>::decode(reader)?;
         Ok(Self {
-            request,
-            local_ip,
-            requirement,
+            request: field_request,
+            local_ip: field_local_ip,
+            requirement: field_requirement,
         })
     }
 }
 
-impl<'a> ValidatedDecode<Binary> for SetRouterKernelRequirementRpc<'a> {
+impl ValidatedDecode<Binary> for SetRouterKernelRequirementRpc<'_> {
     fn decode_with_validation(
         reader: &mut BinaryReader<'_>,
         _: &Validation,
@@ -16941,16 +17951,20 @@ pub struct SetRouterKernelRequirementRpcRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for SetRouterKernelRequirementRpcRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
-        let request: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let local_ip: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let requirement: u8 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_request: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_local_ip: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_requirement: u8 = BorrowDecode::<Binary>::decode_ref(reader)?;
         Ok(Self {
-            request,
-            local_ip,
-            requirement,
+            request: field_request,
+            local_ip: field_local_ip,
+            requirement: field_requirement,
         })
     }
     fn decode_ref_with_validation(
@@ -16961,7 +17975,7 @@ impl<'a> BorrowDecode<'a, Binary> for SetRouterKernelRequirementRpcRef<'a> {
     }
 }
 
-impl<'a> SetRouterKernelRequirementRpcRef<'a> {
+impl SetRouterKernelRequirementRpcRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> SetRouterKernelRequirementRpc<'static> {
         SetRouterKernelRequirementRpc {
@@ -16980,7 +17994,7 @@ impl Message for SetRouterKernelRequirementRpc<'_> {
     const ID: u32 = 14;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
-        limit: 16777216,
+        limit: 16_777_216,
         message_item_size: None,
         response_item_size: None,
         message_items: Validation::Any,
@@ -17003,13 +18017,13 @@ pub struct WriteRouterKernelRpc<'a> {
     pub content: Cow<'a, str>,
 }
 
-impl<'a> Validatable for WriteRouterKernelRpc<'a> {
+impl Validatable for WriteRouterKernelRpc<'_> {
     fn validate(&self, _: &Validation) -> Result<(), ValidationError> {
         Ok(())
     }
 }
 
-impl<'a> Metadata for WriteRouterKernelRpc<'a> {
+impl Metadata for WriteRouterKernelRpc<'_> {
     const TAGS: &'static [Tag] = &[];
     const FIELDS: &'static [FieldMetadata] = &[
         FieldMetadata {
@@ -17027,7 +18041,7 @@ impl<'a> Metadata for WriteRouterKernelRpc<'a> {
     ];
 }
 
-impl<'a> FieldAccess for WriteRouterKernelRpc<'a> {
+impl FieldAccess for WriteRouterKernelRpc<'_> {
     fn fields(&self) -> &'static [FieldMetadata] {
         Self::FIELDS
     }
@@ -17041,13 +18055,13 @@ impl<'a> FieldAccess for WriteRouterKernelRpc<'a> {
     }
 }
 
-impl<'a> AsValueRef for WriteRouterKernelRpc<'a> {
+impl AsValueRef for WriteRouterKernelRpc<'_> {
     fn as_value_ref(&self) -> ValueRef<'_> {
         ValueRef::Struct(self)
     }
 }
 
-impl<'a> Encode<Binary> for WriteRouterKernelRpc<'a> {
+impl Encode<Binary> for WriteRouterKernelRpc<'_> {
     fn encode(&self, writer: &mut BinaryWriter) -> Result<(), typecast_binary::Error> {
         Encode::<Binary>::encode(&self.request, writer)?;
         Encode::<Binary>::encode(&self.local_ip, writer)?;
@@ -17057,15 +18071,23 @@ impl<'a> Encode<Binary> for WriteRouterKernelRpc<'a> {
 }
 
 impl<'a> Decode<Binary> for WriteRouterKernelRpc<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let request: u32 = Decode::<Binary>::decode(reader)?;
-        let local_ip: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
-        let content: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
-        Ok(Self { request, local_ip, content })
+        let field_request: u32 = Decode::<Binary>::decode(reader)?;
+        let field_local_ip: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
+        let field_content: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
+        Ok(Self {
+            request: field_request,
+            local_ip: field_local_ip,
+            content: field_content,
+        })
     }
 }
 
-impl<'a> ValidatedDecode<Binary> for WriteRouterKernelRpc<'a> {
+impl ValidatedDecode<Binary> for WriteRouterKernelRpc<'_> {
     fn decode_with_validation(
         reader: &mut BinaryReader<'_>,
         _: &Validation,
@@ -17082,13 +18104,21 @@ pub struct WriteRouterKernelRpcRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for WriteRouterKernelRpcRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
-        let request: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let local_ip: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let content: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        Ok(Self { request, local_ip, content })
+        let field_request: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_local_ip: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_content: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        Ok(Self {
+            request: field_request,
+            local_ip: field_local_ip,
+            content: field_content,
+        })
     }
     fn decode_ref_with_validation(
         reader: &mut BinaryReader<'a>,
@@ -17098,7 +18128,7 @@ impl<'a> BorrowDecode<'a, Binary> for WriteRouterKernelRpcRef<'a> {
     }
 }
 
-impl<'a> WriteRouterKernelRpcRef<'a> {
+impl WriteRouterKernelRpcRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> WriteRouterKernelRpc<'static> {
         WriteRouterKernelRpc {
@@ -17117,7 +18147,7 @@ impl Message for WriteRouterKernelRpc<'_> {
     const ID: u32 = 15;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
-        limit: 16777216,
+        limit: 16_777_216,
         message_item_size: None,
         response_item_size: None,
         message_items: Validation::Any,
@@ -17182,8 +18212,8 @@ impl Encode<Binary> for QueryNetworkRpc {
 
 impl Decode<Binary> for QueryNetworkRpc {
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let request: u32 = Decode::<Binary>::decode(reader)?;
-        Ok(Self { request })
+        let field_request: u32 = Decode::<Binary>::decode(reader)?;
+        Ok(Self { request: field_request })
     }
 }
 
@@ -17218,7 +18248,7 @@ impl Message for QueryNetworkRpc {
     const ID: u32 = 16;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
-        limit: 16777216,
+        limit: 16_777_216,
         message_item_size: None,
         response_item_size: None,
         message_items: Validation::Any,
@@ -17244,13 +18274,13 @@ pub struct InstallLibraryRpc<'a> {
     pub rewards: Cow<'a, [u8]>,
 }
 
-impl<'a> Validatable for InstallLibraryRpc<'a> {
+impl Validatable for InstallLibraryRpc<'_> {
     fn validate(&self, _: &Validation) -> Result<(), ValidationError> {
         Ok(())
     }
 }
 
-impl<'a> Metadata for InstallLibraryRpc<'a> {
+impl Metadata for InstallLibraryRpc<'_> {
     const TAGS: &'static [Tag] = &[];
     const FIELDS: &'static [FieldMetadata] = &[
         FieldMetadata {
@@ -17272,7 +18302,7 @@ impl<'a> Metadata for InstallLibraryRpc<'a> {
     ];
 }
 
-impl<'a> FieldAccess for InstallLibraryRpc<'a> {
+impl FieldAccess for InstallLibraryRpc<'_> {
     fn fields(&self) -> &'static [FieldMetadata] {
         Self::FIELDS
     }
@@ -17287,13 +18317,13 @@ impl<'a> FieldAccess for InstallLibraryRpc<'a> {
     }
 }
 
-impl<'a> AsValueRef for InstallLibraryRpc<'a> {
+impl AsValueRef for InstallLibraryRpc<'_> {
     fn as_value_ref(&self) -> ValueRef<'_> {
         ValueRef::Struct(self)
     }
 }
 
-impl<'a> Encode<Binary> for InstallLibraryRpc<'a> {
+impl Encode<Binary> for InstallLibraryRpc<'_> {
     fn encode(&self, writer: &mut BinaryWriter) -> Result<(), typecast_binary::Error> {
         Encode::<Binary>::encode(&self.request, writer)?;
         Encode::<Binary>::encode(&self.local_ip, writer)?;
@@ -17304,21 +18334,25 @@ impl<'a> Encode<Binary> for InstallLibraryRpc<'a> {
 }
 
 impl<'a> Decode<Binary> for InstallLibraryRpc<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let request: u32 = Decode::<Binary>::decode(reader)?;
-        let local_ip: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
-        let name: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
-        let rewards: Cow<'a, [u8]> = Decode::<Binary>::decode(reader)?;
+        let field_request: u32 = Decode::<Binary>::decode(reader)?;
+        let field_local_ip: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
+        let field_name: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
+        let field_rewards: Cow<'a, [u8]> = Decode::<Binary>::decode(reader)?;
         Ok(Self {
-            request,
-            local_ip,
-            name,
-            rewards,
+            request: field_request,
+            local_ip: field_local_ip,
+            name: field_name,
+            rewards: field_rewards,
         })
     }
 }
 
-impl<'a> ValidatedDecode<Binary> for InstallLibraryRpc<'a> {
+impl ValidatedDecode<Binary> for InstallLibraryRpc<'_> {
     fn decode_with_validation(
         reader: &mut BinaryReader<'_>,
         _: &Validation,
@@ -17336,18 +18370,22 @@ pub struct InstallLibraryRpcRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for InstallLibraryRpcRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
-        let request: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let local_ip: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let name: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let rewards: Vec<u8> = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_request: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_local_ip: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_name: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_rewards: Vec<u8> = BorrowDecode::<Binary>::decode_ref(reader)?;
         Ok(Self {
-            request,
-            local_ip,
-            name,
-            rewards,
+            request: field_request,
+            local_ip: field_local_ip,
+            name: field_name,
+            rewards: field_rewards,
         })
     }
     fn decode_ref_with_validation(
@@ -17358,7 +18396,7 @@ impl<'a> BorrowDecode<'a, Binary> for InstallLibraryRpcRef<'a> {
     }
 }
 
-impl<'a> InstallLibraryRpcRef<'a> {
+impl InstallLibraryRpcRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> InstallLibraryRpc<'static> {
         InstallLibraryRpc {
@@ -17378,7 +18416,7 @@ impl Message for InstallLibraryRpc<'_> {
     const ID: u32 = 17;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
-        limit: 16777216,
+        limit: 16_777_216,
         message_item_size: None,
         response_item_size: None,
         message_items: Validation::Any,
@@ -17405,13 +18443,13 @@ pub struct InstallFixtureLibraryRpc<'a> {
     pub register_exploits: bool,
 }
 
-impl<'a> Validatable for InstallFixtureLibraryRpc<'a> {
+impl Validatable for InstallFixtureLibraryRpc<'_> {
     fn validate(&self, _: &Validation) -> Result<(), ValidationError> {
         Ok(())
     }
 }
 
-impl<'a> Metadata for InstallFixtureLibraryRpc<'a> {
+impl Metadata for InstallFixtureLibraryRpc<'_> {
     const TAGS: &'static [Tag] = &[];
     const FIELDS: &'static [FieldMetadata] = &[
         FieldMetadata {
@@ -17437,7 +18475,7 @@ impl<'a> Metadata for InstallFixtureLibraryRpc<'a> {
     ];
 }
 
-impl<'a> FieldAccess for InstallFixtureLibraryRpc<'a> {
+impl FieldAccess for InstallFixtureLibraryRpc<'_> {
     fn fields(&self) -> &'static [FieldMetadata] {
         Self::FIELDS
     }
@@ -17455,13 +18493,13 @@ impl<'a> FieldAccess for InstallFixtureLibraryRpc<'a> {
     }
 }
 
-impl<'a> AsValueRef for InstallFixtureLibraryRpc<'a> {
+impl AsValueRef for InstallFixtureLibraryRpc<'_> {
     fn as_value_ref(&self) -> ValueRef<'_> {
         ValueRef::Struct(self)
     }
 }
 
-impl<'a> Encode<Binary> for InstallFixtureLibraryRpc<'a> {
+impl Encode<Binary> for InstallFixtureLibraryRpc<'_> {
     fn encode(&self, writer: &mut BinaryWriter) -> Result<(), typecast_binary::Error> {
         let mut flags = [0; 1];
         if self.register_exploits {
@@ -17477,24 +18515,30 @@ impl<'a> Encode<Binary> for InstallFixtureLibraryRpc<'a> {
 }
 
 impl<'a> Decode<Binary> for InstallFixtureLibraryRpc<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(1)?];
-        let request: u32 = Decode::<Binary>::decode(reader)?;
-        let local_ip: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
-        let name: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
-        let weaknesses: Cow<'a, [FixtureWeakness]> = Decode::<Binary>::decode(reader)?;
-        let register_exploits: bool = flags[0] & 1 != 0;
+        let field_request: u32 = Decode::<Binary>::decode(reader)?;
+        let field_local_ip: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
+        let field_name: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
+        let field_weaknesses: Cow<'a, [FixtureWeakness]> = Decode::<
+            Binary,
+        >::decode(reader)?;
+        let field_register_exploits: bool = flags[0] & 1 != 0;
         Ok(Self {
-            request,
-            local_ip,
-            name,
-            weaknesses,
-            register_exploits,
+            request: field_request,
+            local_ip: field_local_ip,
+            name: field_name,
+            weaknesses: field_weaknesses,
+            register_exploits: field_register_exploits,
         })
     }
 }
 
-impl<'a> ValidatedDecode<Binary> for InstallFixtureLibraryRpc<'a> {
+impl ValidatedDecode<Binary> for InstallFixtureLibraryRpc<'_> {
     fn decode_with_validation(
         reader: &mut BinaryReader<'_>,
         _: &Validation,
@@ -17515,23 +18559,27 @@ pub struct InstallFixtureLibraryRpcRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for InstallFixtureLibraryRpcRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(1)?];
-        let request: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let local_ip: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let name: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let weaknesses: Vec<FixtureWeaknessRef<'a>> = BorrowDecode::<
+        let field_request: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_local_ip: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_name: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_weaknesses: Vec<FixtureWeaknessRef<'a>> = BorrowDecode::<
             Binary,
         >::decode_ref(reader)?;
-        let register_exploits: bool = flags[0] & 1 != 0;
+        let field_register_exploits: bool = flags[0] & 1 != 0;
         Ok(Self {
-            request,
-            local_ip,
-            name,
-            weaknesses,
-            register_exploits,
+            request: field_request,
+            local_ip: field_local_ip,
+            name: field_name,
+            weaknesses: field_weaknesses,
+            register_exploits: field_register_exploits,
         })
     }
     fn decode_ref_with_validation(
@@ -17542,7 +18590,7 @@ impl<'a> BorrowDecode<'a, Binary> for InstallFixtureLibraryRpcRef<'a> {
     }
 }
 
-impl<'a> InstallFixtureLibraryRpcRef<'a> {
+impl InstallFixtureLibraryRpcRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> InstallFixtureLibraryRpc<'static> {
         InstallFixtureLibraryRpc {
@@ -17550,7 +18598,7 @@ impl<'a> InstallFixtureLibraryRpcRef<'a> {
             local_ip: Cow::Owned(String::from(self.local_ip)),
             name: Cow::Owned(String::from(self.name)),
             weaknesses: Cow::Owned(
-                self.weaknesses.into_iter().map(|item| item.into_owned()).collect(),
+                self.weaknesses.into_iter().map(FixtureWeaknessRef::into_owned).collect(),
             ),
             register_exploits: self.register_exploits,
         }
@@ -17565,7 +18613,7 @@ impl Message for InstallFixtureLibraryRpc<'_> {
     const ID: u32 = 18;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
-        limit: 16777216,
+        limit: 16_777_216,
         message_item_size: None,
         response_item_size: None,
         message_items: Validation::Any,
@@ -17590,13 +18638,13 @@ pub struct SetupBlockchainRpc<'a> {
     pub wallet_user: Cow<'a, str>,
 }
 
-impl<'a> Validatable for SetupBlockchainRpc<'a> {
+impl Validatable for SetupBlockchainRpc<'_> {
     fn validate(&self, _: &Validation) -> Result<(), ValidationError> {
         Ok(())
     }
 }
 
-impl<'a> Metadata for SetupBlockchainRpc<'a> {
+impl Metadata for SetupBlockchainRpc<'_> {
     const TAGS: &'static [Tag] = &[];
     const FIELDS: &'static [FieldMetadata] = &[
         FieldMetadata {
@@ -17614,7 +18662,7 @@ impl<'a> Metadata for SetupBlockchainRpc<'a> {
     ];
 }
 
-impl<'a> FieldAccess for SetupBlockchainRpc<'a> {
+impl FieldAccess for SetupBlockchainRpc<'_> {
     fn fields(&self) -> &'static [FieldMetadata] {
         Self::FIELDS
     }
@@ -17628,13 +18676,13 @@ impl<'a> FieldAccess for SetupBlockchainRpc<'a> {
     }
 }
 
-impl<'a> AsValueRef for SetupBlockchainRpc<'a> {
+impl AsValueRef for SetupBlockchainRpc<'_> {
     fn as_value_ref(&self) -> ValueRef<'_> {
         ValueRef::Struct(self)
     }
 }
 
-impl<'a> Encode<Binary> for SetupBlockchainRpc<'a> {
+impl Encode<Binary> for SetupBlockchainRpc<'_> {
     fn encode(&self, writer: &mut BinaryWriter) -> Result<(), typecast_binary::Error> {
         Encode::<Binary>::encode(&self.request, writer)?;
         Encode::<Binary>::encode(&self.coin_name, writer)?;
@@ -17644,19 +18692,23 @@ impl<'a> Encode<Binary> for SetupBlockchainRpc<'a> {
 }
 
 impl<'a> Decode<Binary> for SetupBlockchainRpc<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let request: u32 = Decode::<Binary>::decode(reader)?;
-        let coin_name: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
-        let wallet_user: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
+        let field_request: u32 = Decode::<Binary>::decode(reader)?;
+        let field_coin_name: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
+        let field_wallet_user: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
         Ok(Self {
-            request,
-            coin_name,
-            wallet_user,
+            request: field_request,
+            coin_name: field_coin_name,
+            wallet_user: field_wallet_user,
         })
     }
 }
 
-impl<'a> ValidatedDecode<Binary> for SetupBlockchainRpc<'a> {
+impl ValidatedDecode<Binary> for SetupBlockchainRpc<'_> {
     fn decode_with_validation(
         reader: &mut BinaryReader<'_>,
         _: &Validation,
@@ -17673,16 +18725,20 @@ pub struct SetupBlockchainRpcRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for SetupBlockchainRpcRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
-        let request: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let coin_name: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let wallet_user: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_request: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_coin_name: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_wallet_user: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
         Ok(Self {
-            request,
-            coin_name,
-            wallet_user,
+            request: field_request,
+            coin_name: field_coin_name,
+            wallet_user: field_wallet_user,
         })
     }
     fn decode_ref_with_validation(
@@ -17693,7 +18749,7 @@ impl<'a> BorrowDecode<'a, Binary> for SetupBlockchainRpcRef<'a> {
     }
 }
 
-impl<'a> SetupBlockchainRpcRef<'a> {
+impl SetupBlockchainRpcRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> SetupBlockchainRpc<'static> {
         SetupBlockchainRpc {
@@ -17712,7 +18768,7 @@ impl Message for SetupBlockchainRpc<'_> {
     const ID: u32 = 19;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
-        limit: 16777216,
+        limit: 16_777_216,
         message_item_size: None,
         response_item_size: None,
         message_items: Validation::Any,
@@ -17736,13 +18792,13 @@ pub struct SetupMailRpc<'a> {
     pub password: Cow<'a, str>,
 }
 
-impl<'a> Validatable for SetupMailRpc<'a> {
+impl Validatable for SetupMailRpc<'_> {
     fn validate(&self, _: &Validation) -> Result<(), ValidationError> {
         Ok(())
     }
 }
 
-impl<'a> Metadata for SetupMailRpc<'a> {
+impl Metadata for SetupMailRpc<'_> {
     const TAGS: &'static [Tag] = &[];
     const FIELDS: &'static [FieldMetadata] = &[
         FieldMetadata {
@@ -17760,7 +18816,7 @@ impl<'a> Metadata for SetupMailRpc<'a> {
     ];
 }
 
-impl<'a> FieldAccess for SetupMailRpc<'a> {
+impl FieldAccess for SetupMailRpc<'_> {
     fn fields(&self) -> &'static [FieldMetadata] {
         Self::FIELDS
     }
@@ -17774,13 +18830,13 @@ impl<'a> FieldAccess for SetupMailRpc<'a> {
     }
 }
 
-impl<'a> AsValueRef for SetupMailRpc<'a> {
+impl AsValueRef for SetupMailRpc<'_> {
     fn as_value_ref(&self) -> ValueRef<'_> {
         ValueRef::Struct(self)
     }
 }
 
-impl<'a> Encode<Binary> for SetupMailRpc<'a> {
+impl Encode<Binary> for SetupMailRpc<'_> {
     fn encode(&self, writer: &mut BinaryWriter) -> Result<(), typecast_binary::Error> {
         Encode::<Binary>::encode(&self.request, writer)?;
         Encode::<Binary>::encode(&self.user, writer)?;
@@ -17790,15 +18846,23 @@ impl<'a> Encode<Binary> for SetupMailRpc<'a> {
 }
 
 impl<'a> Decode<Binary> for SetupMailRpc<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let request: u32 = Decode::<Binary>::decode(reader)?;
-        let user: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
-        let password: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
-        Ok(Self { request, user, password })
+        let field_request: u32 = Decode::<Binary>::decode(reader)?;
+        let field_user: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
+        let field_password: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
+        Ok(Self {
+            request: field_request,
+            user: field_user,
+            password: field_password,
+        })
     }
 }
 
-impl<'a> ValidatedDecode<Binary> for SetupMailRpc<'a> {
+impl ValidatedDecode<Binary> for SetupMailRpc<'_> {
     fn decode_with_validation(
         reader: &mut BinaryReader<'_>,
         _: &Validation,
@@ -17815,13 +18879,21 @@ pub struct SetupMailRpcRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for SetupMailRpcRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
-        let request: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let user: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let password: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        Ok(Self { request, user, password })
+        let field_request: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_user: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_password: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        Ok(Self {
+            request: field_request,
+            user: field_user,
+            password: field_password,
+        })
     }
     fn decode_ref_with_validation(
         reader: &mut BinaryReader<'a>,
@@ -17831,7 +18903,7 @@ impl<'a> BorrowDecode<'a, Binary> for SetupMailRpcRef<'a> {
     }
 }
 
-impl<'a> SetupMailRpcRef<'a> {
+impl SetupMailRpcRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> SetupMailRpc<'static> {
         SetupMailRpc {
@@ -17850,7 +18922,7 @@ impl Message for SetupMailRpc<'_> {
     const ID: u32 = 20;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
-        limit: 16777216,
+        limit: 16_777_216,
         message_item_size: None,
         response_item_size: None,
         message_items: Validation::Any,
@@ -17874,13 +18946,13 @@ pub struct SetupWalletRpc<'a> {
     pub password: Cow<'a, str>,
 }
 
-impl<'a> Validatable for SetupWalletRpc<'a> {
+impl Validatable for SetupWalletRpc<'_> {
     fn validate(&self, _: &Validation) -> Result<(), ValidationError> {
         Ok(())
     }
 }
 
-impl<'a> Metadata for SetupWalletRpc<'a> {
+impl Metadata for SetupWalletRpc<'_> {
     const TAGS: &'static [Tag] = &[];
     const FIELDS: &'static [FieldMetadata] = &[
         FieldMetadata {
@@ -17898,7 +18970,7 @@ impl<'a> Metadata for SetupWalletRpc<'a> {
     ];
 }
 
-impl<'a> FieldAccess for SetupWalletRpc<'a> {
+impl FieldAccess for SetupWalletRpc<'_> {
     fn fields(&self) -> &'static [FieldMetadata] {
         Self::FIELDS
     }
@@ -17912,13 +18984,13 @@ impl<'a> FieldAccess for SetupWalletRpc<'a> {
     }
 }
 
-impl<'a> AsValueRef for SetupWalletRpc<'a> {
+impl AsValueRef for SetupWalletRpc<'_> {
     fn as_value_ref(&self) -> ValueRef<'_> {
         ValueRef::Struct(self)
     }
 }
 
-impl<'a> Encode<Binary> for SetupWalletRpc<'a> {
+impl Encode<Binary> for SetupWalletRpc<'_> {
     fn encode(&self, writer: &mut BinaryWriter) -> Result<(), typecast_binary::Error> {
         Encode::<Binary>::encode(&self.request, writer)?;
         Encode::<Binary>::encode(&self.user, writer)?;
@@ -17928,15 +19000,23 @@ impl<'a> Encode<Binary> for SetupWalletRpc<'a> {
 }
 
 impl<'a> Decode<Binary> for SetupWalletRpc<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let request: u32 = Decode::<Binary>::decode(reader)?;
-        let user: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
-        let password: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
-        Ok(Self { request, user, password })
+        let field_request: u32 = Decode::<Binary>::decode(reader)?;
+        let field_user: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
+        let field_password: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
+        Ok(Self {
+            request: field_request,
+            user: field_user,
+            password: field_password,
+        })
     }
 }
 
-impl<'a> ValidatedDecode<Binary> for SetupWalletRpc<'a> {
+impl ValidatedDecode<Binary> for SetupWalletRpc<'_> {
     fn decode_with_validation(
         reader: &mut BinaryReader<'_>,
         _: &Validation,
@@ -17953,13 +19033,21 @@ pub struct SetupWalletRpcRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for SetupWalletRpcRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
-        let request: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let user: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let password: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        Ok(Self { request, user, password })
+        let field_request: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_user: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_password: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        Ok(Self {
+            request: field_request,
+            user: field_user,
+            password: field_password,
+        })
     }
     fn decode_ref_with_validation(
         reader: &mut BinaryReader<'a>,
@@ -17969,7 +19057,7 @@ impl<'a> BorrowDecode<'a, Binary> for SetupWalletRpcRef<'a> {
     }
 }
 
-impl<'a> SetupWalletRpcRef<'a> {
+impl SetupWalletRpcRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> SetupWalletRpc<'static> {
         SetupWalletRpc {
@@ -17988,7 +19076,7 @@ impl Message for SetupWalletRpc<'_> {
     const ID: u32 = 21;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
-        limit: 16777216,
+        limit: 16_777_216,
         message_item_size: None,
         response_item_size: None,
         message_items: Validation::Any,
@@ -18015,13 +19103,13 @@ pub struct ConfigureMailRpc<'a> {
     pub sender: Cow<'a, str>,
 }
 
-impl<'a> Validatable for ConfigureMailRpc<'a> {
+impl Validatable for ConfigureMailRpc<'_> {
     fn validate(&self, _: &Validation) -> Result<(), ValidationError> {
         Ok(())
     }
 }
 
-impl<'a> Metadata for ConfigureMailRpc<'a> {
+impl Metadata for ConfigureMailRpc<'_> {
     const TAGS: &'static [Tag] = &[];
     const FIELDS: &'static [FieldMetadata] = &[
         FieldMetadata {
@@ -18043,7 +19131,7 @@ impl<'a> Metadata for ConfigureMailRpc<'a> {
     ];
 }
 
-impl<'a> FieldAccess for ConfigureMailRpc<'a> {
+impl FieldAccess for ConfigureMailRpc<'_> {
     fn fields(&self) -> &'static [FieldMetadata] {
         Self::FIELDS
     }
@@ -18058,13 +19146,13 @@ impl<'a> FieldAccess for ConfigureMailRpc<'a> {
     }
 }
 
-impl<'a> AsValueRef for ConfigureMailRpc<'a> {
+impl AsValueRef for ConfigureMailRpc<'_> {
     fn as_value_ref(&self) -> ValueRef<'_> {
         ValueRef::Struct(self)
     }
 }
 
-impl<'a> Encode<Binary> for ConfigureMailRpc<'a> {
+impl Encode<Binary> for ConfigureMailRpc<'_> {
     fn encode(&self, writer: &mut BinaryWriter) -> Result<(), typecast_binary::Error> {
         Encode::<Binary>::encode(&self.request, writer)?;
         Encode::<Binary>::encode(&self.fixture, writer)?;
@@ -18075,21 +19163,25 @@ impl<'a> Encode<Binary> for ConfigureMailRpc<'a> {
 }
 
 impl<'a> Decode<Binary> for ConfigureMailRpc<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let request: u32 = Decode::<Binary>::decode(reader)?;
-        let fixture: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
-        let address: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
-        let sender: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
+        let field_request: u32 = Decode::<Binary>::decode(reader)?;
+        let field_fixture: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
+        let field_address: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
+        let field_sender: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
         Ok(Self {
-            request,
-            fixture,
-            address,
-            sender,
+            request: field_request,
+            fixture: field_fixture,
+            address: field_address,
+            sender: field_sender,
         })
     }
 }
 
-impl<'a> ValidatedDecode<Binary> for ConfigureMailRpc<'a> {
+impl ValidatedDecode<Binary> for ConfigureMailRpc<'_> {
     fn decode_with_validation(
         reader: &mut BinaryReader<'_>,
         _: &Validation,
@@ -18108,18 +19200,22 @@ pub struct ConfigureMailRpcRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for ConfigureMailRpcRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
-        let request: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let fixture: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let address: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let sender: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_request: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_fixture: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_address: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_sender: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
         Ok(Self {
-            request,
-            fixture,
-            address,
-            sender,
+            request: field_request,
+            fixture: field_fixture,
+            address: field_address,
+            sender: field_sender,
         })
     }
     fn decode_ref_with_validation(
@@ -18130,7 +19226,7 @@ impl<'a> BorrowDecode<'a, Binary> for ConfigureMailRpcRef<'a> {
     }
 }
 
-impl<'a> ConfigureMailRpcRef<'a> {
+impl ConfigureMailRpcRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> ConfigureMailRpc<'static> {
         ConfigureMailRpc {
@@ -18150,7 +19246,7 @@ impl Message for ConfigureMailRpc<'_> {
     const ID: u32 = 22;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
-        limit: 16777216,
+        limit: 16_777_216,
         message_item_size: None,
         response_item_size: None,
         message_items: Validation::Any,
@@ -18172,13 +19268,13 @@ pub struct DeleteCtfRpc<'a> {
     pub event_name: Cow<'a, str>,
 }
 
-impl<'a> Validatable for DeleteCtfRpc<'a> {
+impl Validatable for DeleteCtfRpc<'_> {
     fn validate(&self, _: &Validation) -> Result<(), ValidationError> {
         Ok(())
     }
 }
 
-impl<'a> Metadata for DeleteCtfRpc<'a> {
+impl Metadata for DeleteCtfRpc<'_> {
     const TAGS: &'static [Tag] = &[];
     const FIELDS: &'static [FieldMetadata] = &[
         FieldMetadata {
@@ -18192,7 +19288,7 @@ impl<'a> Metadata for DeleteCtfRpc<'a> {
     ];
 }
 
-impl<'a> FieldAccess for DeleteCtfRpc<'a> {
+impl FieldAccess for DeleteCtfRpc<'_> {
     fn fields(&self) -> &'static [FieldMetadata] {
         Self::FIELDS
     }
@@ -18205,13 +19301,13 @@ impl<'a> FieldAccess for DeleteCtfRpc<'a> {
     }
 }
 
-impl<'a> AsValueRef for DeleteCtfRpc<'a> {
+impl AsValueRef for DeleteCtfRpc<'_> {
     fn as_value_ref(&self) -> ValueRef<'_> {
         ValueRef::Struct(self)
     }
 }
 
-impl<'a> Encode<Binary> for DeleteCtfRpc<'a> {
+impl Encode<Binary> for DeleteCtfRpc<'_> {
     fn encode(&self, writer: &mut BinaryWriter) -> Result<(), typecast_binary::Error> {
         Encode::<Binary>::encode(&self.request, writer)?;
         Encode::<Binary>::encode(&self.event_name, writer)?;
@@ -18220,14 +19316,21 @@ impl<'a> Encode<Binary> for DeleteCtfRpc<'a> {
 }
 
 impl<'a> Decode<Binary> for DeleteCtfRpc<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let request: u32 = Decode::<Binary>::decode(reader)?;
-        let event_name: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
-        Ok(Self { request, event_name })
+        let field_request: u32 = Decode::<Binary>::decode(reader)?;
+        let field_event_name: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
+        Ok(Self {
+            request: field_request,
+            event_name: field_event_name,
+        })
     }
 }
 
-impl<'a> ValidatedDecode<Binary> for DeleteCtfRpc<'a> {
+impl ValidatedDecode<Binary> for DeleteCtfRpc<'_> {
     fn decode_with_validation(
         reader: &mut BinaryReader<'_>,
         _: &Validation,
@@ -18243,12 +19346,19 @@ pub struct DeleteCtfRpcRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for DeleteCtfRpcRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
-        let request: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let event_name: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        Ok(Self { request, event_name })
+        let field_request: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_event_name: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        Ok(Self {
+            request: field_request,
+            event_name: field_event_name,
+        })
     }
     fn decode_ref_with_validation(
         reader: &mut BinaryReader<'a>,
@@ -18258,7 +19368,7 @@ impl<'a> BorrowDecode<'a, Binary> for DeleteCtfRpcRef<'a> {
     }
 }
 
-impl<'a> DeleteCtfRpcRef<'a> {
+impl DeleteCtfRpcRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> DeleteCtfRpc<'static> {
         DeleteCtfRpc {
@@ -18276,7 +19386,7 @@ impl Message for DeleteCtfRpc<'_> {
     const ID: u32 = 23;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
-        limit: 16777216,
+        limit: 16_777_216,
         message_item_size: None,
         response_item_size: None,
         message_items: Validation::Any,
@@ -18301,13 +19411,13 @@ pub struct ConfigureApplianceRpc<'a> {
     pub fixture: Cow<'a, str>,
 }
 
-impl<'a> Validatable for ConfigureApplianceRpc<'a> {
+impl Validatable for ConfigureApplianceRpc<'_> {
     fn validate(&self, _: &Validation) -> Result<(), ValidationError> {
         Ok(())
     }
 }
 
-impl<'a> Metadata for ConfigureApplianceRpc<'a> {
+impl Metadata for ConfigureApplianceRpc<'_> {
     const TAGS: &'static [Tag] = &[];
     const FIELDS: &'static [FieldMetadata] = &[
         FieldMetadata {
@@ -18325,7 +19435,7 @@ impl<'a> Metadata for ConfigureApplianceRpc<'a> {
     ];
 }
 
-impl<'a> FieldAccess for ConfigureApplianceRpc<'a> {
+impl FieldAccess for ConfigureApplianceRpc<'_> {
     fn fields(&self) -> &'static [FieldMetadata] {
         Self::FIELDS
     }
@@ -18339,13 +19449,13 @@ impl<'a> FieldAccess for ConfigureApplianceRpc<'a> {
     }
 }
 
-impl<'a> AsValueRef for ConfigureApplianceRpc<'a> {
+impl AsValueRef for ConfigureApplianceRpc<'_> {
     fn as_value_ref(&self) -> ValueRef<'_> {
         ValueRef::Struct(self)
     }
 }
 
-impl<'a> Encode<Binary> for ConfigureApplianceRpc<'a> {
+impl Encode<Binary> for ConfigureApplianceRpc<'_> {
     fn encode(&self, writer: &mut BinaryWriter) -> Result<(), typecast_binary::Error> {
         Encode::<Binary>::encode(&self.request, writer)?;
         Encode::<Binary>::encode(&self.local_ip, writer)?;
@@ -18355,15 +19465,23 @@ impl<'a> Encode<Binary> for ConfigureApplianceRpc<'a> {
 }
 
 impl<'a> Decode<Binary> for ConfigureApplianceRpc<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let request: u32 = Decode::<Binary>::decode(reader)?;
-        let local_ip: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
-        let fixture: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
-        Ok(Self { request, local_ip, fixture })
+        let field_request: u32 = Decode::<Binary>::decode(reader)?;
+        let field_local_ip: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
+        let field_fixture: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
+        Ok(Self {
+            request: field_request,
+            local_ip: field_local_ip,
+            fixture: field_fixture,
+        })
     }
 }
 
-impl<'a> ValidatedDecode<Binary> for ConfigureApplianceRpc<'a> {
+impl ValidatedDecode<Binary> for ConfigureApplianceRpc<'_> {
     fn decode_with_validation(
         reader: &mut BinaryReader<'_>,
         _: &Validation,
@@ -18381,13 +19499,21 @@ pub struct ConfigureApplianceRpcRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for ConfigureApplianceRpcRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
-        let request: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let local_ip: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let fixture: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        Ok(Self { request, local_ip, fixture })
+        let field_request: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_local_ip: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_fixture: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        Ok(Self {
+            request: field_request,
+            local_ip: field_local_ip,
+            fixture: field_fixture,
+        })
     }
     fn decode_ref_with_validation(
         reader: &mut BinaryReader<'a>,
@@ -18397,7 +19523,7 @@ impl<'a> BorrowDecode<'a, Binary> for ConfigureApplianceRpcRef<'a> {
     }
 }
 
-impl<'a> ConfigureApplianceRpcRef<'a> {
+impl ConfigureApplianceRpcRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> ConfigureApplianceRpc<'static> {
         ConfigureApplianceRpc {
@@ -18416,7 +19542,7 @@ impl Message for ConfigureApplianceRpc<'_> {
     const ID: u32 = 24;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
-        limit: 16777216,
+        limit: 16_777_216,
         message_item_size: None,
         response_item_size: None,
         message_items: Validation::Any,
@@ -18441,13 +19567,13 @@ pub struct SetupForeignCoinRpc<'a> {
     pub password: Cow<'a, str>,
 }
 
-impl<'a> Validatable for SetupForeignCoinRpc<'a> {
+impl Validatable for SetupForeignCoinRpc<'_> {
     fn validate(&self, _: &Validation) -> Result<(), ValidationError> {
         Ok(())
     }
 }
 
-impl<'a> Metadata for SetupForeignCoinRpc<'a> {
+impl Metadata for SetupForeignCoinRpc<'_> {
     const TAGS: &'static [Tag] = &[];
     const FIELDS: &'static [FieldMetadata] = &[
         FieldMetadata {
@@ -18469,7 +19595,7 @@ impl<'a> Metadata for SetupForeignCoinRpc<'a> {
     ];
 }
 
-impl<'a> FieldAccess for SetupForeignCoinRpc<'a> {
+impl FieldAccess for SetupForeignCoinRpc<'_> {
     fn fields(&self) -> &'static [FieldMetadata] {
         Self::FIELDS
     }
@@ -18484,13 +19610,13 @@ impl<'a> FieldAccess for SetupForeignCoinRpc<'a> {
     }
 }
 
-impl<'a> AsValueRef for SetupForeignCoinRpc<'a> {
+impl AsValueRef for SetupForeignCoinRpc<'_> {
     fn as_value_ref(&self) -> ValueRef<'_> {
         ValueRef::Struct(self)
     }
 }
 
-impl<'a> Encode<Binary> for SetupForeignCoinRpc<'a> {
+impl Encode<Binary> for SetupForeignCoinRpc<'_> {
     fn encode(&self, writer: &mut BinaryWriter) -> Result<(), typecast_binary::Error> {
         Encode::<Binary>::encode(&self.request, writer)?;
         Encode::<Binary>::encode(&self.coin_name, writer)?;
@@ -18501,21 +19627,25 @@ impl<'a> Encode<Binary> for SetupForeignCoinRpc<'a> {
 }
 
 impl<'a> Decode<Binary> for SetupForeignCoinRpc<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let request: u32 = Decode::<Binary>::decode(reader)?;
-        let coin_name: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
-        let user: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
-        let password: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
+        let field_request: u32 = Decode::<Binary>::decode(reader)?;
+        let field_coin_name: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
+        let field_user: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
+        let field_password: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
         Ok(Self {
-            request,
-            coin_name,
-            user,
-            password,
+            request: field_request,
+            coin_name: field_coin_name,
+            user: field_user,
+            password: field_password,
         })
     }
 }
 
-impl<'a> ValidatedDecode<Binary> for SetupForeignCoinRpc<'a> {
+impl ValidatedDecode<Binary> for SetupForeignCoinRpc<'_> {
     fn decode_with_validation(
         reader: &mut BinaryReader<'_>,
         _: &Validation,
@@ -18533,18 +19663,22 @@ pub struct SetupForeignCoinRpcRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for SetupForeignCoinRpcRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
-        let request: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let coin_name: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let user: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let password: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_request: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_coin_name: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_user: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_password: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
         Ok(Self {
-            request,
-            coin_name,
-            user,
-            password,
+            request: field_request,
+            coin_name: field_coin_name,
+            user: field_user,
+            password: field_password,
         })
     }
     fn decode_ref_with_validation(
@@ -18555,7 +19689,7 @@ impl<'a> BorrowDecode<'a, Binary> for SetupForeignCoinRpcRef<'a> {
     }
 }
 
-impl<'a> SetupForeignCoinRpcRef<'a> {
+impl SetupForeignCoinRpcRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> SetupForeignCoinRpc<'static> {
         SetupForeignCoinRpc {
@@ -18575,7 +19709,7 @@ impl Message for SetupForeignCoinRpc<'_> {
     const ID: u32 = 25;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
-        limit: 16777216,
+        limit: 16_777_216,
         message_item_size: None,
         response_item_size: None,
         message_items: Validation::Any,
@@ -18602,13 +19736,13 @@ pub struct ConfigureEconomyRpc<'a> {
     pub subwallet: Cow<'a, str>,
 }
 
-impl<'a> Validatable for ConfigureEconomyRpc<'a> {
+impl Validatable for ConfigureEconomyRpc<'_> {
     fn validate(&self, _: &Validation) -> Result<(), ValidationError> {
         Ok(())
     }
 }
 
-impl<'a> Metadata for ConfigureEconomyRpc<'a> {
+impl Metadata for ConfigureEconomyRpc<'_> {
     const TAGS: &'static [Tag] = &[];
     const FIELDS: &'static [FieldMetadata] = &[
         FieldMetadata {
@@ -18634,7 +19768,7 @@ impl<'a> Metadata for ConfigureEconomyRpc<'a> {
     ];
 }
 
-impl<'a> FieldAccess for ConfigureEconomyRpc<'a> {
+impl FieldAccess for ConfigureEconomyRpc<'_> {
     fn fields(&self) -> &'static [FieldMetadata] {
         Self::FIELDS
     }
@@ -18650,13 +19784,13 @@ impl<'a> FieldAccess for ConfigureEconomyRpc<'a> {
     }
 }
 
-impl<'a> AsValueRef for ConfigureEconomyRpc<'a> {
+impl AsValueRef for ConfigureEconomyRpc<'_> {
     fn as_value_ref(&self) -> ValueRef<'_> {
         ValueRef::Struct(self)
     }
 }
 
-impl<'a> Encode<Binary> for ConfigureEconomyRpc<'a> {
+impl Encode<Binary> for ConfigureEconomyRpc<'_> {
     fn encode(&self, writer: &mut BinaryWriter) -> Result<(), typecast_binary::Error> {
         Encode::<Binary>::encode(&self.request, writer)?;
         Encode::<Binary>::encode(&self.fixture, writer)?;
@@ -18668,23 +19802,27 @@ impl<'a> Encode<Binary> for ConfigureEconomyRpc<'a> {
 }
 
 impl<'a> Decode<Binary> for ConfigureEconomyRpc<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let request: u32 = Decode::<Binary>::decode(reader)?;
-        let fixture: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
-        let coin: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
-        let wallet: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
-        let subwallet: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
+        let field_request: u32 = Decode::<Binary>::decode(reader)?;
+        let field_fixture: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
+        let field_coin: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
+        let field_wallet: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
+        let field_subwallet: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
         Ok(Self {
-            request,
-            fixture,
-            coin,
-            wallet,
-            subwallet,
+            request: field_request,
+            fixture: field_fixture,
+            coin: field_coin,
+            wallet: field_wallet,
+            subwallet: field_subwallet,
         })
     }
 }
 
-impl<'a> ValidatedDecode<Binary> for ConfigureEconomyRpc<'a> {
+impl ValidatedDecode<Binary> for ConfigureEconomyRpc<'_> {
     fn decode_with_validation(
         reader: &mut BinaryReader<'_>,
         _: &Validation,
@@ -18704,20 +19842,24 @@ pub struct ConfigureEconomyRpcRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for ConfigureEconomyRpcRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
-        let request: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let fixture: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let coin: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let wallet: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let subwallet: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_request: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_fixture: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_coin: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_wallet: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_subwallet: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
         Ok(Self {
-            request,
-            fixture,
-            coin,
-            wallet,
-            subwallet,
+            request: field_request,
+            fixture: field_fixture,
+            coin: field_coin,
+            wallet: field_wallet,
+            subwallet: field_subwallet,
         })
     }
     fn decode_ref_with_validation(
@@ -18728,7 +19870,7 @@ impl<'a> BorrowDecode<'a, Binary> for ConfigureEconomyRpcRef<'a> {
     }
 }
 
-impl<'a> ConfigureEconomyRpcRef<'a> {
+impl ConfigureEconomyRpcRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> ConfigureEconomyRpc<'static> {
         ConfigureEconomyRpc {
@@ -18749,7 +19891,7 @@ impl Message for ConfigureEconomyRpc<'_> {
     const ID: u32 = 26;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
-        limit: 16777216,
+        limit: 16_777_216,
         message_item_size: None,
         response_item_size: None,
         message_items: Validation::Any,
@@ -18775,13 +19917,13 @@ pub struct ForwardServiceRpc<'a> {
     pub service: Cow<'a, str>,
 }
 
-impl<'a> Validatable for ForwardServiceRpc<'a> {
+impl Validatable for ForwardServiceRpc<'_> {
     fn validate(&self, _: &Validation) -> Result<(), ValidationError> {
         Ok(())
     }
 }
 
-impl<'a> Metadata for ForwardServiceRpc<'a> {
+impl Metadata for ForwardServiceRpc<'_> {
     const TAGS: &'static [Tag] = &[];
     const FIELDS: &'static [FieldMetadata] = &[
         FieldMetadata {
@@ -18807,7 +19949,7 @@ impl<'a> Metadata for ForwardServiceRpc<'a> {
     ];
 }
 
-impl<'a> FieldAccess for ForwardServiceRpc<'a> {
+impl FieldAccess for ForwardServiceRpc<'_> {
     fn fields(&self) -> &'static [FieldMetadata] {
         Self::FIELDS
     }
@@ -18823,13 +19965,13 @@ impl<'a> FieldAccess for ForwardServiceRpc<'a> {
     }
 }
 
-impl<'a> AsValueRef for ForwardServiceRpc<'a> {
+impl AsValueRef for ForwardServiceRpc<'_> {
     fn as_value_ref(&self) -> ValueRef<'_> {
         ValueRef::Struct(self)
     }
 }
 
-impl<'a> Encode<Binary> for ForwardServiceRpc<'a> {
+impl Encode<Binary> for ForwardServiceRpc<'_> {
     fn encode(&self, writer: &mut BinaryWriter) -> Result<(), typecast_binary::Error> {
         Encode::<Binary>::encode(&self.request, writer)?;
         Encode::<Binary>::encode(&self.local_ip, writer)?;
@@ -18841,23 +19983,27 @@ impl<'a> Encode<Binary> for ForwardServiceRpc<'a> {
 }
 
 impl<'a> Decode<Binary> for ForwardServiceRpc<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let request: u32 = Decode::<Binary>::decode(reader)?;
-        let local_ip: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
-        let public_port: u16 = Decode::<Binary>::decode(reader)?;
-        let internal_port: u16 = Decode::<Binary>::decode(reader)?;
-        let service: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
+        let field_request: u32 = Decode::<Binary>::decode(reader)?;
+        let field_local_ip: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
+        let field_public_port: u16 = Decode::<Binary>::decode(reader)?;
+        let field_internal_port: u16 = Decode::<Binary>::decode(reader)?;
+        let field_service: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
         Ok(Self {
-            request,
-            local_ip,
-            public_port,
-            internal_port,
-            service,
+            request: field_request,
+            local_ip: field_local_ip,
+            public_port: field_public_port,
+            internal_port: field_internal_port,
+            service: field_service,
         })
     }
 }
 
-impl<'a> ValidatedDecode<Binary> for ForwardServiceRpc<'a> {
+impl ValidatedDecode<Binary> for ForwardServiceRpc<'_> {
     fn decode_with_validation(
         reader: &mut BinaryReader<'_>,
         _: &Validation,
@@ -18877,20 +20023,24 @@ pub struct ForwardServiceRpcRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for ForwardServiceRpcRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
-        let request: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let local_ip: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let public_port: u16 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let internal_port: u16 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let service: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_request: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_local_ip: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_public_port: u16 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_internal_port: u16 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_service: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
         Ok(Self {
-            request,
-            local_ip,
-            public_port,
-            internal_port,
-            service,
+            request: field_request,
+            local_ip: field_local_ip,
+            public_port: field_public_port,
+            internal_port: field_internal_port,
+            service: field_service,
         })
     }
     fn decode_ref_with_validation(
@@ -18901,7 +20051,7 @@ impl<'a> BorrowDecode<'a, Binary> for ForwardServiceRpcRef<'a> {
     }
 }
 
-impl<'a> ForwardServiceRpcRef<'a> {
+impl ForwardServiceRpcRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> ForwardServiceRpc<'static> {
         ForwardServiceRpc {
@@ -18922,7 +20072,7 @@ impl Message for ForwardServiceRpc<'_> {
     const ID: u32 = 27;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
-        limit: 16777216,
+        limit: 16_777_216,
         message_item_size: None,
         response_item_size: None,
         message_items: Validation::Any,
@@ -18944,13 +20094,13 @@ pub struct LockApplianceRpc<'a> {
     pub local_ip: Cow<'a, str>,
 }
 
-impl<'a> Validatable for LockApplianceRpc<'a> {
+impl Validatable for LockApplianceRpc<'_> {
     fn validate(&self, _: &Validation) -> Result<(), ValidationError> {
         Ok(())
     }
 }
 
-impl<'a> Metadata for LockApplianceRpc<'a> {
+impl Metadata for LockApplianceRpc<'_> {
     const TAGS: &'static [Tag] = &[];
     const FIELDS: &'static [FieldMetadata] = &[
         FieldMetadata {
@@ -18964,7 +20114,7 @@ impl<'a> Metadata for LockApplianceRpc<'a> {
     ];
 }
 
-impl<'a> FieldAccess for LockApplianceRpc<'a> {
+impl FieldAccess for LockApplianceRpc<'_> {
     fn fields(&self) -> &'static [FieldMetadata] {
         Self::FIELDS
     }
@@ -18977,13 +20127,13 @@ impl<'a> FieldAccess for LockApplianceRpc<'a> {
     }
 }
 
-impl<'a> AsValueRef for LockApplianceRpc<'a> {
+impl AsValueRef for LockApplianceRpc<'_> {
     fn as_value_ref(&self) -> ValueRef<'_> {
         ValueRef::Struct(self)
     }
 }
 
-impl<'a> Encode<Binary> for LockApplianceRpc<'a> {
+impl Encode<Binary> for LockApplianceRpc<'_> {
     fn encode(&self, writer: &mut BinaryWriter) -> Result<(), typecast_binary::Error> {
         Encode::<Binary>::encode(&self.request, writer)?;
         Encode::<Binary>::encode(&self.local_ip, writer)?;
@@ -18992,14 +20142,21 @@ impl<'a> Encode<Binary> for LockApplianceRpc<'a> {
 }
 
 impl<'a> Decode<Binary> for LockApplianceRpc<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let request: u32 = Decode::<Binary>::decode(reader)?;
-        let local_ip: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
-        Ok(Self { request, local_ip })
+        let field_request: u32 = Decode::<Binary>::decode(reader)?;
+        let field_local_ip: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
+        Ok(Self {
+            request: field_request,
+            local_ip: field_local_ip,
+        })
     }
 }
 
-impl<'a> ValidatedDecode<Binary> for LockApplianceRpc<'a> {
+impl ValidatedDecode<Binary> for LockApplianceRpc<'_> {
     fn decode_with_validation(
         reader: &mut BinaryReader<'_>,
         _: &Validation,
@@ -19015,12 +20172,19 @@ pub struct LockApplianceRpcRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for LockApplianceRpcRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
-        let request: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let local_ip: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        Ok(Self { request, local_ip })
+        let field_request: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_local_ip: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        Ok(Self {
+            request: field_request,
+            local_ip: field_local_ip,
+        })
     }
     fn decode_ref_with_validation(
         reader: &mut BinaryReader<'a>,
@@ -19030,7 +20194,7 @@ impl<'a> BorrowDecode<'a, Binary> for LockApplianceRpcRef<'a> {
     }
 }
 
-impl<'a> LockApplianceRpcRef<'a> {
+impl LockApplianceRpcRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> LockApplianceRpc<'static> {
         LockApplianceRpc {
@@ -19048,7 +20212,7 @@ impl Message for LockApplianceRpc<'_> {
     const ID: u32 = 28;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
-        limit: 16777216,
+        limit: 16_777_216,
         message_item_size: None,
         response_item_size: None,
         message_items: Validation::Any,
@@ -19071,13 +20235,13 @@ pub struct PrimeFloodRpc<'a> {
     pub local_ip: Cow<'a, str>,
 }
 
-impl<'a> Validatable for PrimeFloodRpc<'a> {
+impl Validatable for PrimeFloodRpc<'_> {
     fn validate(&self, _: &Validation) -> Result<(), ValidationError> {
         Ok(())
     }
 }
 
-impl<'a> Metadata for PrimeFloodRpc<'a> {
+impl Metadata for PrimeFloodRpc<'_> {
     const TAGS: &'static [Tag] = &[];
     const FIELDS: &'static [FieldMetadata] = &[
         FieldMetadata {
@@ -19091,7 +20255,7 @@ impl<'a> Metadata for PrimeFloodRpc<'a> {
     ];
 }
 
-impl<'a> FieldAccess for PrimeFloodRpc<'a> {
+impl FieldAccess for PrimeFloodRpc<'_> {
     fn fields(&self) -> &'static [FieldMetadata] {
         Self::FIELDS
     }
@@ -19104,13 +20268,13 @@ impl<'a> FieldAccess for PrimeFloodRpc<'a> {
     }
 }
 
-impl<'a> AsValueRef for PrimeFloodRpc<'a> {
+impl AsValueRef for PrimeFloodRpc<'_> {
     fn as_value_ref(&self) -> ValueRef<'_> {
         ValueRef::Struct(self)
     }
 }
 
-impl<'a> Encode<Binary> for PrimeFloodRpc<'a> {
+impl Encode<Binary> for PrimeFloodRpc<'_> {
     fn encode(&self, writer: &mut BinaryWriter) -> Result<(), typecast_binary::Error> {
         Encode::<Binary>::encode(&self.request, writer)?;
         Encode::<Binary>::encode(&self.local_ip, writer)?;
@@ -19119,14 +20283,21 @@ impl<'a> Encode<Binary> for PrimeFloodRpc<'a> {
 }
 
 impl<'a> Decode<Binary> for PrimeFloodRpc<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let request: u32 = Decode::<Binary>::decode(reader)?;
-        let local_ip: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
-        Ok(Self { request, local_ip })
+        let field_request: u32 = Decode::<Binary>::decode(reader)?;
+        let field_local_ip: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
+        Ok(Self {
+            request: field_request,
+            local_ip: field_local_ip,
+        })
     }
 }
 
-impl<'a> ValidatedDecode<Binary> for PrimeFloodRpc<'a> {
+impl ValidatedDecode<Binary> for PrimeFloodRpc<'_> {
     fn decode_with_validation(
         reader: &mut BinaryReader<'_>,
         _: &Validation,
@@ -19142,12 +20313,19 @@ pub struct PrimeFloodRpcRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for PrimeFloodRpcRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
-        let request: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let local_ip: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        Ok(Self { request, local_ip })
+        let field_request: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_local_ip: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        Ok(Self {
+            request: field_request,
+            local_ip: field_local_ip,
+        })
     }
     fn decode_ref_with_validation(
         reader: &mut BinaryReader<'a>,
@@ -19157,7 +20335,7 @@ impl<'a> BorrowDecode<'a, Binary> for PrimeFloodRpcRef<'a> {
     }
 }
 
-impl<'a> PrimeFloodRpcRef<'a> {
+impl PrimeFloodRpcRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> PrimeFloodRpc<'static> {
         PrimeFloodRpc {
@@ -19175,7 +20353,7 @@ impl Message for PrimeFloodRpc<'_> {
     const ID: u32 = 29;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
-        limit: 16777216,
+        limit: 16_777_216,
         message_item_size: None,
         response_item_size: None,
         message_items: Validation::Any,
@@ -19240,8 +20418,8 @@ impl Encode<Binary> for FreezeClockRpc {
 
 impl Decode<Binary> for FreezeClockRpc {
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let request: u32 = Decode::<Binary>::decode(reader)?;
-        Ok(Self { request })
+        let field_request: u32 = Decode::<Binary>::decode(reader)?;
+        Ok(Self { request: field_request })
     }
 }
 
@@ -19276,7 +20454,7 @@ impl Message for FreezeClockRpc {
     const ID: u32 = 30;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
-        limit: 16777216,
+        limit: 16_777_216,
         message_item_size: None,
         response_item_size: None,
         message_items: Validation::Any,
@@ -19299,13 +20477,13 @@ pub struct DisableNetworkRpc<'a> {
     pub is_disabled: bool,
 }
 
-impl<'a> Validatable for DisableNetworkRpc<'a> {
+impl Validatable for DisableNetworkRpc<'_> {
     fn validate(&self, _: &Validation) -> Result<(), ValidationError> {
         Ok(())
     }
 }
 
-impl<'a> Metadata for DisableNetworkRpc<'a> {
+impl Metadata for DisableNetworkRpc<'_> {
     const TAGS: &'static [Tag] = &[];
     const FIELDS: &'static [FieldMetadata] = &[
         FieldMetadata {
@@ -19323,7 +20501,7 @@ impl<'a> Metadata for DisableNetworkRpc<'a> {
     ];
 }
 
-impl<'a> FieldAccess for DisableNetworkRpc<'a> {
+impl FieldAccess for DisableNetworkRpc<'_> {
     fn fields(&self) -> &'static [FieldMetadata] {
         Self::FIELDS
     }
@@ -19337,13 +20515,13 @@ impl<'a> FieldAccess for DisableNetworkRpc<'a> {
     }
 }
 
-impl<'a> AsValueRef for DisableNetworkRpc<'a> {
+impl AsValueRef for DisableNetworkRpc<'_> {
     fn as_value_ref(&self) -> ValueRef<'_> {
         ValueRef::Struct(self)
     }
 }
 
-impl<'a> Encode<Binary> for DisableNetworkRpc<'a> {
+impl Encode<Binary> for DisableNetworkRpc<'_> {
     fn encode(&self, writer: &mut BinaryWriter) -> Result<(), typecast_binary::Error> {
         let mut flags = [0; 1];
         if self.is_disabled {
@@ -19357,20 +20535,24 @@ impl<'a> Encode<Binary> for DisableNetworkRpc<'a> {
 }
 
 impl<'a> Decode<Binary> for DisableNetworkRpc<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(1)?];
-        let request: u32 = Decode::<Binary>::decode(reader)?;
-        let public_ip: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
-        let is_disabled: bool = flags[0] & 1 != 0;
+        let field_request: u32 = Decode::<Binary>::decode(reader)?;
+        let field_public_ip: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
+        let field_is_disabled: bool = flags[0] & 1 != 0;
         Ok(Self {
-            request,
-            public_ip,
-            is_disabled,
+            request: field_request,
+            public_ip: field_public_ip,
+            is_disabled: field_is_disabled,
         })
     }
 }
 
-impl<'a> ValidatedDecode<Binary> for DisableNetworkRpc<'a> {
+impl ValidatedDecode<Binary> for DisableNetworkRpc<'_> {
     fn decode_with_validation(
         reader: &mut BinaryReader<'_>,
         _: &Validation,
@@ -19387,17 +20569,21 @@ pub struct DisableNetworkRpcRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for DisableNetworkRpcRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(1)?];
-        let request: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let public_ip: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let is_disabled: bool = flags[0] & 1 != 0;
+        let field_request: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_public_ip: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_is_disabled: bool = flags[0] & 1 != 0;
         Ok(Self {
-            request,
-            public_ip,
-            is_disabled,
+            request: field_request,
+            public_ip: field_public_ip,
+            is_disabled: field_is_disabled,
         })
     }
     fn decode_ref_with_validation(
@@ -19408,7 +20594,7 @@ impl<'a> BorrowDecode<'a, Binary> for DisableNetworkRpcRef<'a> {
     }
 }
 
-impl<'a> DisableNetworkRpcRef<'a> {
+impl DisableNetworkRpcRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> DisableNetworkRpc<'static> {
         DisableNetworkRpc {
@@ -19427,7 +20613,7 @@ impl Message for DisableNetworkRpc<'_> {
     const ID: u32 = 31;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
-        limit: 16777216,
+        limit: 16_777_216,
         message_item_size: None,
         response_item_size: None,
         message_items: Validation::Any,
@@ -19450,13 +20636,13 @@ pub struct PromoteAdminRpc<'a> {
     pub public_ip: Cow<'a, str>,
 }
 
-impl<'a> Validatable for PromoteAdminRpc<'a> {
+impl Validatable for PromoteAdminRpc<'_> {
     fn validate(&self, _: &Validation) -> Result<(), ValidationError> {
         Ok(())
     }
 }
 
-impl<'a> Metadata for PromoteAdminRpc<'a> {
+impl Metadata for PromoteAdminRpc<'_> {
     const TAGS: &'static [Tag] = &[];
     const FIELDS: &'static [FieldMetadata] = &[
         FieldMetadata {
@@ -19470,7 +20656,7 @@ impl<'a> Metadata for PromoteAdminRpc<'a> {
     ];
 }
 
-impl<'a> FieldAccess for PromoteAdminRpc<'a> {
+impl FieldAccess for PromoteAdminRpc<'_> {
     fn fields(&self) -> &'static [FieldMetadata] {
         Self::FIELDS
     }
@@ -19483,13 +20669,13 @@ impl<'a> FieldAccess for PromoteAdminRpc<'a> {
     }
 }
 
-impl<'a> AsValueRef for PromoteAdminRpc<'a> {
+impl AsValueRef for PromoteAdminRpc<'_> {
     fn as_value_ref(&self) -> ValueRef<'_> {
         ValueRef::Struct(self)
     }
 }
 
-impl<'a> Encode<Binary> for PromoteAdminRpc<'a> {
+impl Encode<Binary> for PromoteAdminRpc<'_> {
     fn encode(&self, writer: &mut BinaryWriter) -> Result<(), typecast_binary::Error> {
         Encode::<Binary>::encode(&self.request, writer)?;
         Encode::<Binary>::encode(&self.public_ip, writer)?;
@@ -19498,14 +20684,21 @@ impl<'a> Encode<Binary> for PromoteAdminRpc<'a> {
 }
 
 impl<'a> Decode<Binary> for PromoteAdminRpc<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let request: u32 = Decode::<Binary>::decode(reader)?;
-        let public_ip: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
-        Ok(Self { request, public_ip })
+        let field_request: u32 = Decode::<Binary>::decode(reader)?;
+        let field_public_ip: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
+        Ok(Self {
+            request: field_request,
+            public_ip: field_public_ip,
+        })
     }
 }
 
-impl<'a> ValidatedDecode<Binary> for PromoteAdminRpc<'a> {
+impl ValidatedDecode<Binary> for PromoteAdminRpc<'_> {
     fn decode_with_validation(
         reader: &mut BinaryReader<'_>,
         _: &Validation,
@@ -19521,12 +20714,19 @@ pub struct PromoteAdminRpcRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for PromoteAdminRpcRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
-        let request: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let public_ip: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        Ok(Self { request, public_ip })
+        let field_request: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_public_ip: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        Ok(Self {
+            request: field_request,
+            public_ip: field_public_ip,
+        })
     }
     fn decode_ref_with_validation(
         reader: &mut BinaryReader<'a>,
@@ -19536,7 +20736,7 @@ impl<'a> BorrowDecode<'a, Binary> for PromoteAdminRpcRef<'a> {
     }
 }
 
-impl<'a> PromoteAdminRpcRef<'a> {
+impl PromoteAdminRpcRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> PromoteAdminRpc<'static> {
         PromoteAdminRpc {
@@ -19554,7 +20754,7 @@ impl Message for PromoteAdminRpc<'_> {
     const ID: u32 = 32;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
-        limit: 16777216,
+        limit: 16_777_216,
         message_item_size: None,
         response_item_size: None,
         message_items: Validation::Any,
@@ -19577,13 +20777,13 @@ pub struct FireNpcRpc<'a> {
     pub user: Cow<'a, str>,
 }
 
-impl<'a> Validatable for FireNpcRpc<'a> {
+impl Validatable for FireNpcRpc<'_> {
     fn validate(&self, _: &Validation) -> Result<(), ValidationError> {
         Ok(())
     }
 }
 
-impl<'a> Metadata for FireNpcRpc<'a> {
+impl Metadata for FireNpcRpc<'_> {
     const TAGS: &'static [Tag] = &[];
     const FIELDS: &'static [FieldMetadata] = &[
         FieldMetadata {
@@ -19601,7 +20801,7 @@ impl<'a> Metadata for FireNpcRpc<'a> {
     ];
 }
 
-impl<'a> FieldAccess for FireNpcRpc<'a> {
+impl FieldAccess for FireNpcRpc<'_> {
     fn fields(&self) -> &'static [FieldMetadata] {
         Self::FIELDS
     }
@@ -19615,13 +20815,13 @@ impl<'a> FieldAccess for FireNpcRpc<'a> {
     }
 }
 
-impl<'a> AsValueRef for FireNpcRpc<'a> {
+impl AsValueRef for FireNpcRpc<'_> {
     fn as_value_ref(&self) -> ValueRef<'_> {
         ValueRef::Struct(self)
     }
 }
 
-impl<'a> Encode<Binary> for FireNpcRpc<'a> {
+impl Encode<Binary> for FireNpcRpc<'_> {
     fn encode(&self, writer: &mut BinaryWriter) -> Result<(), typecast_binary::Error> {
         Encode::<Binary>::encode(&self.request, writer)?;
         Encode::<Binary>::encode(&self.public_ip, writer)?;
@@ -19631,15 +20831,23 @@ impl<'a> Encode<Binary> for FireNpcRpc<'a> {
 }
 
 impl<'a> Decode<Binary> for FireNpcRpc<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let request: u32 = Decode::<Binary>::decode(reader)?;
-        let public_ip: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
-        let user: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
-        Ok(Self { request, public_ip, user })
+        let field_request: u32 = Decode::<Binary>::decode(reader)?;
+        let field_public_ip: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
+        let field_user: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
+        Ok(Self {
+            request: field_request,
+            public_ip: field_public_ip,
+            user: field_user,
+        })
     }
 }
 
-impl<'a> ValidatedDecode<Binary> for FireNpcRpc<'a> {
+impl ValidatedDecode<Binary> for FireNpcRpc<'_> {
     fn decode_with_validation(
         reader: &mut BinaryReader<'_>,
         _: &Validation,
@@ -19656,13 +20864,21 @@ pub struct FireNpcRpcRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for FireNpcRpcRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
-        let request: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let public_ip: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let user: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        Ok(Self { request, public_ip, user })
+        let field_request: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_public_ip: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_user: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        Ok(Self {
+            request: field_request,
+            public_ip: field_public_ip,
+            user: field_user,
+        })
     }
     fn decode_ref_with_validation(
         reader: &mut BinaryReader<'a>,
@@ -19672,7 +20888,7 @@ impl<'a> BorrowDecode<'a, Binary> for FireNpcRpcRef<'a> {
     }
 }
 
-impl<'a> FireNpcRpcRef<'a> {
+impl FireNpcRpcRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> FireNpcRpc<'static> {
         FireNpcRpc {
@@ -19691,7 +20907,7 @@ impl Message for FireNpcRpc<'_> {
     const ID: u32 = 33;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
-        limit: 16777216,
+        limit: 16_777_216,
         message_item_size: None,
         response_item_size: None,
         message_items: Validation::Any,
@@ -19715,13 +20931,13 @@ pub struct RefreshNpcAccountRpc<'a> {
     pub user: Cow<'a, str>,
 }
 
-impl<'a> Validatable for RefreshNpcAccountRpc<'a> {
+impl Validatable for RefreshNpcAccountRpc<'_> {
     fn validate(&self, _: &Validation) -> Result<(), ValidationError> {
         Ok(())
     }
 }
 
-impl<'a> Metadata for RefreshNpcAccountRpc<'a> {
+impl Metadata for RefreshNpcAccountRpc<'_> {
     const TAGS: &'static [Tag] = &[];
     const FIELDS: &'static [FieldMetadata] = &[
         FieldMetadata {
@@ -19739,7 +20955,7 @@ impl<'a> Metadata for RefreshNpcAccountRpc<'a> {
     ];
 }
 
-impl<'a> FieldAccess for RefreshNpcAccountRpc<'a> {
+impl FieldAccess for RefreshNpcAccountRpc<'_> {
     fn fields(&self) -> &'static [FieldMetadata] {
         Self::FIELDS
     }
@@ -19753,13 +20969,13 @@ impl<'a> FieldAccess for RefreshNpcAccountRpc<'a> {
     }
 }
 
-impl<'a> AsValueRef for RefreshNpcAccountRpc<'a> {
+impl AsValueRef for RefreshNpcAccountRpc<'_> {
     fn as_value_ref(&self) -> ValueRef<'_> {
         ValueRef::Struct(self)
     }
 }
 
-impl<'a> Encode<Binary> for RefreshNpcAccountRpc<'a> {
+impl Encode<Binary> for RefreshNpcAccountRpc<'_> {
     fn encode(&self, writer: &mut BinaryWriter) -> Result<(), typecast_binary::Error> {
         Encode::<Binary>::encode(&self.request, writer)?;
         Encode::<Binary>::encode(&self.public_ip, writer)?;
@@ -19769,15 +20985,23 @@ impl<'a> Encode<Binary> for RefreshNpcAccountRpc<'a> {
 }
 
 impl<'a> Decode<Binary> for RefreshNpcAccountRpc<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let request: u32 = Decode::<Binary>::decode(reader)?;
-        let public_ip: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
-        let user: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
-        Ok(Self { request, public_ip, user })
+        let field_request: u32 = Decode::<Binary>::decode(reader)?;
+        let field_public_ip: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
+        let field_user: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
+        Ok(Self {
+            request: field_request,
+            public_ip: field_public_ip,
+            user: field_user,
+        })
     }
 }
 
-impl<'a> ValidatedDecode<Binary> for RefreshNpcAccountRpc<'a> {
+impl ValidatedDecode<Binary> for RefreshNpcAccountRpc<'_> {
     fn decode_with_validation(
         reader: &mut BinaryReader<'_>,
         _: &Validation,
@@ -19794,13 +21018,21 @@ pub struct RefreshNpcAccountRpcRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for RefreshNpcAccountRpcRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
-        let request: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let public_ip: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let user: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        Ok(Self { request, public_ip, user })
+        let field_request: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_public_ip: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_user: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        Ok(Self {
+            request: field_request,
+            public_ip: field_public_ip,
+            user: field_user,
+        })
     }
     fn decode_ref_with_validation(
         reader: &mut BinaryReader<'a>,
@@ -19810,7 +21042,7 @@ impl<'a> BorrowDecode<'a, Binary> for RefreshNpcAccountRpcRef<'a> {
     }
 }
 
-impl<'a> RefreshNpcAccountRpcRef<'a> {
+impl RefreshNpcAccountRpcRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> RefreshNpcAccountRpc<'static> {
         RefreshNpcAccountRpc {
@@ -19829,7 +21061,7 @@ impl Message for RefreshNpcAccountRpc<'_> {
     const ID: u32 = 34;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
-        limit: 16777216,
+        limit: 16_777_216,
         message_item_size: None,
         response_item_size: None,
         message_items: Validation::Any,
@@ -19852,13 +21084,13 @@ pub struct ConfigZeroDayInfoRpc<'a> {
     pub public_ip: Cow<'a, str>,
 }
 
-impl<'a> Validatable for ConfigZeroDayInfoRpc<'a> {
+impl Validatable for ConfigZeroDayInfoRpc<'_> {
     fn validate(&self, _: &Validation) -> Result<(), ValidationError> {
         Ok(())
     }
 }
 
-impl<'a> Metadata for ConfigZeroDayInfoRpc<'a> {
+impl Metadata for ConfigZeroDayInfoRpc<'_> {
     const TAGS: &'static [Tag] = &[];
     const FIELDS: &'static [FieldMetadata] = &[
         FieldMetadata {
@@ -19872,7 +21104,7 @@ impl<'a> Metadata for ConfigZeroDayInfoRpc<'a> {
     ];
 }
 
-impl<'a> FieldAccess for ConfigZeroDayInfoRpc<'a> {
+impl FieldAccess for ConfigZeroDayInfoRpc<'_> {
     fn fields(&self) -> &'static [FieldMetadata] {
         Self::FIELDS
     }
@@ -19885,13 +21117,13 @@ impl<'a> FieldAccess for ConfigZeroDayInfoRpc<'a> {
     }
 }
 
-impl<'a> AsValueRef for ConfigZeroDayInfoRpc<'a> {
+impl AsValueRef for ConfigZeroDayInfoRpc<'_> {
     fn as_value_ref(&self) -> ValueRef<'_> {
         ValueRef::Struct(self)
     }
 }
 
-impl<'a> Encode<Binary> for ConfigZeroDayInfoRpc<'a> {
+impl Encode<Binary> for ConfigZeroDayInfoRpc<'_> {
     fn encode(&self, writer: &mut BinaryWriter) -> Result<(), typecast_binary::Error> {
         Encode::<Binary>::encode(&self.request, writer)?;
         Encode::<Binary>::encode(&self.public_ip, writer)?;
@@ -19900,14 +21132,21 @@ impl<'a> Encode<Binary> for ConfigZeroDayInfoRpc<'a> {
 }
 
 impl<'a> Decode<Binary> for ConfigZeroDayInfoRpc<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let request: u32 = Decode::<Binary>::decode(reader)?;
-        let public_ip: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
-        Ok(Self { request, public_ip })
+        let field_request: u32 = Decode::<Binary>::decode(reader)?;
+        let field_public_ip: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
+        Ok(Self {
+            request: field_request,
+            public_ip: field_public_ip,
+        })
     }
 }
 
-impl<'a> ValidatedDecode<Binary> for ConfigZeroDayInfoRpc<'a> {
+impl ValidatedDecode<Binary> for ConfigZeroDayInfoRpc<'_> {
     fn decode_with_validation(
         reader: &mut BinaryReader<'_>,
         _: &Validation,
@@ -19923,12 +21162,19 @@ pub struct ConfigZeroDayInfoRpcRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for ConfigZeroDayInfoRpcRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
-        let request: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let public_ip: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        Ok(Self { request, public_ip })
+        let field_request: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_public_ip: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        Ok(Self {
+            request: field_request,
+            public_ip: field_public_ip,
+        })
     }
     fn decode_ref_with_validation(
         reader: &mut BinaryReader<'a>,
@@ -19938,7 +21184,7 @@ impl<'a> BorrowDecode<'a, Binary> for ConfigZeroDayInfoRpcRef<'a> {
     }
 }
 
-impl<'a> ConfigZeroDayInfoRpcRef<'a> {
+impl ConfigZeroDayInfoRpcRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> ConfigZeroDayInfoRpc<'static> {
         ConfigZeroDayInfoRpc {
@@ -19956,7 +21202,7 @@ impl Message for ConfigZeroDayInfoRpc<'_> {
     const ID: u32 = 35;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
-        limit: 16777216,
+        limit: 16_777_216,
         message_item_size: None,
         response_item_size: None,
         message_items: Validation::Any,
@@ -19982,13 +21228,13 @@ pub struct SetPhoneAlarmRpc<'a> {
     pub delete_alarm: bool,
 }
 
-impl<'a> Validatable for SetPhoneAlarmRpc<'a> {
+impl Validatable for SetPhoneAlarmRpc<'_> {
     fn validate(&self, _: &Validation) -> Result<(), ValidationError> {
         Ok(())
     }
 }
 
-impl<'a> Metadata for SetPhoneAlarmRpc<'a> {
+impl Metadata for SetPhoneAlarmRpc<'_> {
     const TAGS: &'static [Tag] = &[];
     const FIELDS: &'static [FieldMetadata] = &[
         FieldMetadata {
@@ -20018,7 +21264,7 @@ impl<'a> Metadata for SetPhoneAlarmRpc<'a> {
     ];
 }
 
-impl<'a> FieldAccess for SetPhoneAlarmRpc<'a> {
+impl FieldAccess for SetPhoneAlarmRpc<'_> {
     fn fields(&self) -> &'static [FieldMetadata] {
         Self::FIELDS
     }
@@ -20035,13 +21281,13 @@ impl<'a> FieldAccess for SetPhoneAlarmRpc<'a> {
     }
 }
 
-impl<'a> AsValueRef for SetPhoneAlarmRpc<'a> {
+impl AsValueRef for SetPhoneAlarmRpc<'_> {
     fn as_value_ref(&self) -> ValueRef<'_> {
         ValueRef::Struct(self)
     }
 }
 
-impl<'a> Encode<Binary> for SetPhoneAlarmRpc<'a> {
+impl Encode<Binary> for SetPhoneAlarmRpc<'_> {
     fn encode(&self, writer: &mut BinaryWriter) -> Result<(), typecast_binary::Error> {
         let mut flags = [0; 1];
         if self.delete_alarm {
@@ -20058,26 +21304,30 @@ impl<'a> Encode<Binary> for SetPhoneAlarmRpc<'a> {
 }
 
 impl<'a> Decode<Binary> for SetPhoneAlarmRpc<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(1)?];
-        let request: u32 = Decode::<Binary>::decode(reader)?;
-        let public_ip: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
-        let user: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
-        let hour: i64 = Decode::<Binary>::decode(reader)?;
-        let minute: i64 = Decode::<Binary>::decode(reader)?;
-        let delete_alarm: bool = flags[0] & 1 != 0;
+        let field_request: u32 = Decode::<Binary>::decode(reader)?;
+        let field_public_ip: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
+        let field_user: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
+        let field_hour: i64 = Decode::<Binary>::decode(reader)?;
+        let field_minute: i64 = Decode::<Binary>::decode(reader)?;
+        let field_delete_alarm: bool = flags[0] & 1 != 0;
         Ok(Self {
-            request,
-            public_ip,
-            user,
-            hour,
-            minute,
-            delete_alarm,
+            request: field_request,
+            public_ip: field_public_ip,
+            user: field_user,
+            hour: field_hour,
+            minute: field_minute,
+            delete_alarm: field_delete_alarm,
         })
     }
 }
 
-impl<'a> ValidatedDecode<Binary> for SetPhoneAlarmRpc<'a> {
+impl ValidatedDecode<Binary> for SetPhoneAlarmRpc<'_> {
     fn decode_with_validation(
         reader: &mut BinaryReader<'_>,
         _: &Validation,
@@ -20097,23 +21347,27 @@ pub struct SetPhoneAlarmRpcRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for SetPhoneAlarmRpcRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(1)?];
-        let request: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let public_ip: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let user: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let hour: i64 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let minute: i64 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let delete_alarm: bool = flags[0] & 1 != 0;
+        let field_request: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_public_ip: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_user: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_hour: i64 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_minute: i64 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_delete_alarm: bool = flags[0] & 1 != 0;
         Ok(Self {
-            request,
-            public_ip,
-            user,
-            hour,
-            minute,
-            delete_alarm,
+            request: field_request,
+            public_ip: field_public_ip,
+            user: field_user,
+            hour: field_hour,
+            minute: field_minute,
+            delete_alarm: field_delete_alarm,
         })
     }
     fn decode_ref_with_validation(
@@ -20124,7 +21378,7 @@ impl<'a> BorrowDecode<'a, Binary> for SetPhoneAlarmRpcRef<'a> {
     }
 }
 
-impl<'a> SetPhoneAlarmRpcRef<'a> {
+impl SetPhoneAlarmRpcRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> SetPhoneAlarmRpc<'static> {
         SetPhoneAlarmRpc {
@@ -20146,7 +21400,7 @@ impl Message for SetPhoneAlarmRpc<'_> {
     const ID: u32 = 36;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
-        limit: 16777216,
+        limit: 16_777_216,
         message_item_size: None,
         response_item_size: None,
         message_items: Validation::Any,
@@ -20211,8 +21465,8 @@ impl Encode<Binary> for SetupTrafficRpc {
 
 impl Decode<Binary> for SetupTrafficRpc {
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let request: u32 = Decode::<Binary>::decode(reader)?;
-        Ok(Self { request })
+        let field_request: u32 = Decode::<Binary>::decode(reader)?;
+        Ok(Self { request: field_request })
     }
 }
 
@@ -20247,7 +21501,7 @@ impl Message for SetupTrafficRpc {
     const ID: u32 = 37;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
-        limit: 16777216,
+        limit: 16_777_216,
         message_item_size: None,
         response_item_size: None,
         message_items: Validation::Any,
@@ -20272,13 +21526,13 @@ pub struct TrafficAccidentRpc<'a> {
     pub police_ip: Cow<'a, str>,
 }
 
-impl<'a> Validatable for TrafficAccidentRpc<'a> {
+impl Validatable for TrafficAccidentRpc<'_> {
     fn validate(&self, _: &Validation) -> Result<(), ValidationError> {
         Ok(())
     }
 }
 
-impl<'a> Metadata for TrafficAccidentRpc<'a> {
+impl Metadata for TrafficAccidentRpc<'_> {
     const TAGS: &'static [Tag] = &[];
     const FIELDS: &'static [FieldMetadata] = &[
         FieldMetadata {
@@ -20300,7 +21554,7 @@ impl<'a> Metadata for TrafficAccidentRpc<'a> {
     ];
 }
 
-impl<'a> FieldAccess for TrafficAccidentRpc<'a> {
+impl FieldAccess for TrafficAccidentRpc<'_> {
     fn fields(&self) -> &'static [FieldMetadata] {
         Self::FIELDS
     }
@@ -20315,13 +21569,13 @@ impl<'a> FieldAccess for TrafficAccidentRpc<'a> {
     }
 }
 
-impl<'a> AsValueRef for TrafficAccidentRpc<'a> {
+impl AsValueRef for TrafficAccidentRpc<'_> {
     fn as_value_ref(&self) -> ValueRef<'_> {
         ValueRef::Struct(self)
     }
 }
 
-impl<'a> Encode<Binary> for TrafficAccidentRpc<'a> {
+impl Encode<Binary> for TrafficAccidentRpc<'_> {
     fn encode(&self, writer: &mut BinaryWriter) -> Result<(), typecast_binary::Error> {
         Encode::<Binary>::encode(&self.request, writer)?;
         Encode::<Binary>::encode(&self.user, writer)?;
@@ -20332,21 +21586,25 @@ impl<'a> Encode<Binary> for TrafficAccidentRpc<'a> {
 }
 
 impl<'a> Decode<Binary> for TrafficAccidentRpc<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let request: u32 = Decode::<Binary>::decode(reader)?;
-        let user: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
-        let public_ip: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
-        let police_ip: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
+        let field_request: u32 = Decode::<Binary>::decode(reader)?;
+        let field_user: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
+        let field_public_ip: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
+        let field_police_ip: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
         Ok(Self {
-            request,
-            user,
-            public_ip,
-            police_ip,
+            request: field_request,
+            user: field_user,
+            public_ip: field_public_ip,
+            police_ip: field_police_ip,
         })
     }
 }
 
-impl<'a> ValidatedDecode<Binary> for TrafficAccidentRpc<'a> {
+impl ValidatedDecode<Binary> for TrafficAccidentRpc<'_> {
     fn decode_with_validation(
         reader: &mut BinaryReader<'_>,
         _: &Validation,
@@ -20364,18 +21622,22 @@ pub struct TrafficAccidentRpcRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for TrafficAccidentRpcRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
-        let request: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let user: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let public_ip: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let police_ip: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_request: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_user: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_public_ip: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_police_ip: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
         Ok(Self {
-            request,
-            user,
-            public_ip,
-            police_ip,
+            request: field_request,
+            user: field_user,
+            public_ip: field_public_ip,
+            police_ip: field_police_ip,
         })
     }
     fn decode_ref_with_validation(
@@ -20386,7 +21648,7 @@ impl<'a> BorrowDecode<'a, Binary> for TrafficAccidentRpcRef<'a> {
     }
 }
 
-impl<'a> TrafficAccidentRpcRef<'a> {
+impl TrafficAccidentRpcRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> TrafficAccidentRpc<'static> {
         TrafficAccidentRpc {
@@ -20406,7 +21668,7 @@ impl Message for TrafficAccidentRpc<'_> {
     const ID: u32 = 38;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
-        limit: 16777216,
+        limit: 16_777_216,
         message_item_size: None,
         response_item_size: None,
         message_items: Validation::Any,
@@ -20471,8 +21733,8 @@ impl Encode<Binary> for ResetTrafficCooldownRpc {
 
 impl Decode<Binary> for ResetTrafficCooldownRpc {
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let request: u32 = Decode::<Binary>::decode(reader)?;
-        Ok(Self { request })
+        let field_request: u32 = Decode::<Binary>::decode(reader)?;
+        Ok(Self { request: field_request })
     }
 }
 
@@ -20507,7 +21769,7 @@ impl Message for ResetTrafficCooldownRpc {
     const ID: u32 = 39;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
-        limit: 16777216,
+        limit: 16_777_216,
         message_item_size: None,
         response_item_size: None,
         message_items: Validation::Any,
@@ -20529,13 +21791,13 @@ pub struct AllowFirewallRpc<'a> {
     pub local_ip: Cow<'a, str>,
 }
 
-impl<'a> Validatable for AllowFirewallRpc<'a> {
+impl Validatable for AllowFirewallRpc<'_> {
     fn validate(&self, _: &Validation) -> Result<(), ValidationError> {
         Ok(())
     }
 }
 
-impl<'a> Metadata for AllowFirewallRpc<'a> {
+impl Metadata for AllowFirewallRpc<'_> {
     const TAGS: &'static [Tag] = &[];
     const FIELDS: &'static [FieldMetadata] = &[
         FieldMetadata {
@@ -20549,7 +21811,7 @@ impl<'a> Metadata for AllowFirewallRpc<'a> {
     ];
 }
 
-impl<'a> FieldAccess for AllowFirewallRpc<'a> {
+impl FieldAccess for AllowFirewallRpc<'_> {
     fn fields(&self) -> &'static [FieldMetadata] {
         Self::FIELDS
     }
@@ -20562,13 +21824,13 @@ impl<'a> FieldAccess for AllowFirewallRpc<'a> {
     }
 }
 
-impl<'a> AsValueRef for AllowFirewallRpc<'a> {
+impl AsValueRef for AllowFirewallRpc<'_> {
     fn as_value_ref(&self) -> ValueRef<'_> {
         ValueRef::Struct(self)
     }
 }
 
-impl<'a> Encode<Binary> for AllowFirewallRpc<'a> {
+impl Encode<Binary> for AllowFirewallRpc<'_> {
     fn encode(&self, writer: &mut BinaryWriter) -> Result<(), typecast_binary::Error> {
         Encode::<Binary>::encode(&self.request, writer)?;
         Encode::<Binary>::encode(&self.local_ip, writer)?;
@@ -20577,14 +21839,21 @@ impl<'a> Encode<Binary> for AllowFirewallRpc<'a> {
 }
 
 impl<'a> Decode<Binary> for AllowFirewallRpc<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let request: u32 = Decode::<Binary>::decode(reader)?;
-        let local_ip: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
-        Ok(Self { request, local_ip })
+        let field_request: u32 = Decode::<Binary>::decode(reader)?;
+        let field_local_ip: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
+        Ok(Self {
+            request: field_request,
+            local_ip: field_local_ip,
+        })
     }
 }
 
-impl<'a> ValidatedDecode<Binary> for AllowFirewallRpc<'a> {
+impl ValidatedDecode<Binary> for AllowFirewallRpc<'_> {
     fn decode_with_validation(
         reader: &mut BinaryReader<'_>,
         _: &Validation,
@@ -20600,12 +21869,19 @@ pub struct AllowFirewallRpcRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for AllowFirewallRpcRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
-        let request: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let local_ip: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        Ok(Self { request, local_ip })
+        let field_request: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_local_ip: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        Ok(Self {
+            request: field_request,
+            local_ip: field_local_ip,
+        })
     }
     fn decode_ref_with_validation(
         reader: &mut BinaryReader<'a>,
@@ -20615,7 +21891,7 @@ impl<'a> BorrowDecode<'a, Binary> for AllowFirewallRpcRef<'a> {
     }
 }
 
-impl<'a> AllowFirewallRpcRef<'a> {
+impl AllowFirewallRpcRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> AllowFirewallRpc<'static> {
         AllowFirewallRpc {
@@ -20633,7 +21909,7 @@ impl Message for AllowFirewallRpc<'_> {
     const ID: u32 = 40;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
-        limit: 16777216,
+        limit: 16_777_216,
         message_item_size: None,
         response_item_size: None,
         message_items: Validation::Any,
@@ -20656,13 +21932,13 @@ pub struct SpawnNetworkRpc<'a> {
     pub kind: Cow<'a, str>,
 }
 
-impl<'a> Validatable for SpawnNetworkRpc<'a> {
+impl Validatable for SpawnNetworkRpc<'_> {
     fn validate(&self, _: &Validation) -> Result<(), ValidationError> {
         Ok(())
     }
 }
 
-impl<'a> Metadata for SpawnNetworkRpc<'a> {
+impl Metadata for SpawnNetworkRpc<'_> {
     const TAGS: &'static [Tag] = &[];
     const FIELDS: &'static [FieldMetadata] = &[
         FieldMetadata {
@@ -20676,7 +21952,7 @@ impl<'a> Metadata for SpawnNetworkRpc<'a> {
     ];
 }
 
-impl<'a> FieldAccess for SpawnNetworkRpc<'a> {
+impl FieldAccess for SpawnNetworkRpc<'_> {
     fn fields(&self) -> &'static [FieldMetadata] {
         Self::FIELDS
     }
@@ -20689,13 +21965,13 @@ impl<'a> FieldAccess for SpawnNetworkRpc<'a> {
     }
 }
 
-impl<'a> AsValueRef for SpawnNetworkRpc<'a> {
+impl AsValueRef for SpawnNetworkRpc<'_> {
     fn as_value_ref(&self) -> ValueRef<'_> {
         ValueRef::Struct(self)
     }
 }
 
-impl<'a> Encode<Binary> for SpawnNetworkRpc<'a> {
+impl Encode<Binary> for SpawnNetworkRpc<'_> {
     fn encode(&self, writer: &mut BinaryWriter) -> Result<(), typecast_binary::Error> {
         Encode::<Binary>::encode(&self.request, writer)?;
         Encode::<Binary>::encode(&self.kind, writer)?;
@@ -20704,14 +21980,21 @@ impl<'a> Encode<Binary> for SpawnNetworkRpc<'a> {
 }
 
 impl<'a> Decode<Binary> for SpawnNetworkRpc<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let request: u32 = Decode::<Binary>::decode(reader)?;
-        let kind: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
-        Ok(Self { request, kind })
+        let field_request: u32 = Decode::<Binary>::decode(reader)?;
+        let field_kind: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
+        Ok(Self {
+            request: field_request,
+            kind: field_kind,
+        })
     }
 }
 
-impl<'a> ValidatedDecode<Binary> for SpawnNetworkRpc<'a> {
+impl ValidatedDecode<Binary> for SpawnNetworkRpc<'_> {
     fn decode_with_validation(
         reader: &mut BinaryReader<'_>,
         _: &Validation,
@@ -20727,12 +22010,19 @@ pub struct SpawnNetworkRpcRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for SpawnNetworkRpcRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
-        let request: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let kind: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        Ok(Self { request, kind })
+        let field_request: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_kind: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        Ok(Self {
+            request: field_request,
+            kind: field_kind,
+        })
     }
     fn decode_ref_with_validation(
         reader: &mut BinaryReader<'a>,
@@ -20742,7 +22032,7 @@ impl<'a> BorrowDecode<'a, Binary> for SpawnNetworkRpcRef<'a> {
     }
 }
 
-impl<'a> SpawnNetworkRpcRef<'a> {
+impl SpawnNetworkRpcRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> SpawnNetworkRpc<'static> {
         SpawnNetworkRpc {
@@ -20760,7 +22050,7 @@ impl Message for SpawnNetworkRpc<'_> {
     const ID: u32 = 41;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
-        limit: 16777216,
+        limit: 16_777_216,
         message_item_size: None,
         response_item_size: None,
         message_items: Validation::Any,
@@ -20783,13 +22073,13 @@ pub struct HireRentalAdminRpc<'a> {
     pub public_ip: Cow<'a, str>,
 }
 
-impl<'a> Validatable for HireRentalAdminRpc<'a> {
+impl Validatable for HireRentalAdminRpc<'_> {
     fn validate(&self, _: &Validation) -> Result<(), ValidationError> {
         Ok(())
     }
 }
 
-impl<'a> Metadata for HireRentalAdminRpc<'a> {
+impl Metadata for HireRentalAdminRpc<'_> {
     const TAGS: &'static [Tag] = &[];
     const FIELDS: &'static [FieldMetadata] = &[
         FieldMetadata {
@@ -20803,7 +22093,7 @@ impl<'a> Metadata for HireRentalAdminRpc<'a> {
     ];
 }
 
-impl<'a> FieldAccess for HireRentalAdminRpc<'a> {
+impl FieldAccess for HireRentalAdminRpc<'_> {
     fn fields(&self) -> &'static [FieldMetadata] {
         Self::FIELDS
     }
@@ -20816,13 +22106,13 @@ impl<'a> FieldAccess for HireRentalAdminRpc<'a> {
     }
 }
 
-impl<'a> AsValueRef for HireRentalAdminRpc<'a> {
+impl AsValueRef for HireRentalAdminRpc<'_> {
     fn as_value_ref(&self) -> ValueRef<'_> {
         ValueRef::Struct(self)
     }
 }
 
-impl<'a> Encode<Binary> for HireRentalAdminRpc<'a> {
+impl Encode<Binary> for HireRentalAdminRpc<'_> {
     fn encode(&self, writer: &mut BinaryWriter) -> Result<(), typecast_binary::Error> {
         Encode::<Binary>::encode(&self.request, writer)?;
         Encode::<Binary>::encode(&self.public_ip, writer)?;
@@ -20831,14 +22121,21 @@ impl<'a> Encode<Binary> for HireRentalAdminRpc<'a> {
 }
 
 impl<'a> Decode<Binary> for HireRentalAdminRpc<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let request: u32 = Decode::<Binary>::decode(reader)?;
-        let public_ip: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
-        Ok(Self { request, public_ip })
+        let field_request: u32 = Decode::<Binary>::decode(reader)?;
+        let field_public_ip: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
+        Ok(Self {
+            request: field_request,
+            public_ip: field_public_ip,
+        })
     }
 }
 
-impl<'a> ValidatedDecode<Binary> for HireRentalAdminRpc<'a> {
+impl ValidatedDecode<Binary> for HireRentalAdminRpc<'_> {
     fn decode_with_validation(
         reader: &mut BinaryReader<'_>,
         _: &Validation,
@@ -20854,12 +22151,19 @@ pub struct HireRentalAdminRpcRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for HireRentalAdminRpcRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
-        let request: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let public_ip: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        Ok(Self { request, public_ip })
+        let field_request: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_public_ip: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        Ok(Self {
+            request: field_request,
+            public_ip: field_public_ip,
+        })
     }
     fn decode_ref_with_validation(
         reader: &mut BinaryReader<'a>,
@@ -20869,7 +22173,7 @@ impl<'a> BorrowDecode<'a, Binary> for HireRentalAdminRpcRef<'a> {
     }
 }
 
-impl<'a> HireRentalAdminRpcRef<'a> {
+impl HireRentalAdminRpcRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> HireRentalAdminRpc<'static> {
         HireRentalAdminRpc {
@@ -20887,7 +22191,7 @@ impl Message for HireRentalAdminRpc<'_> {
     const ID: u32 = 42;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
-        limit: 16777216,
+        limit: 16_777_216,
         message_item_size: None,
         response_item_size: None,
         message_items: Validation::Any,
@@ -20910,13 +22214,13 @@ pub struct ForceAdminLoginRpc<'a> {
     pub public_ip: Cow<'a, str>,
 }
 
-impl<'a> Validatable for ForceAdminLoginRpc<'a> {
+impl Validatable for ForceAdminLoginRpc<'_> {
     fn validate(&self, _: &Validation) -> Result<(), ValidationError> {
         Ok(())
     }
 }
 
-impl<'a> Metadata for ForceAdminLoginRpc<'a> {
+impl Metadata for ForceAdminLoginRpc<'_> {
     const TAGS: &'static [Tag] = &[];
     const FIELDS: &'static [FieldMetadata] = &[
         FieldMetadata {
@@ -20930,7 +22234,7 @@ impl<'a> Metadata for ForceAdminLoginRpc<'a> {
     ];
 }
 
-impl<'a> FieldAccess for ForceAdminLoginRpc<'a> {
+impl FieldAccess for ForceAdminLoginRpc<'_> {
     fn fields(&self) -> &'static [FieldMetadata] {
         Self::FIELDS
     }
@@ -20943,13 +22247,13 @@ impl<'a> FieldAccess for ForceAdminLoginRpc<'a> {
     }
 }
 
-impl<'a> AsValueRef for ForceAdminLoginRpc<'a> {
+impl AsValueRef for ForceAdminLoginRpc<'_> {
     fn as_value_ref(&self) -> ValueRef<'_> {
         ValueRef::Struct(self)
     }
 }
 
-impl<'a> Encode<Binary> for ForceAdminLoginRpc<'a> {
+impl Encode<Binary> for ForceAdminLoginRpc<'_> {
     fn encode(&self, writer: &mut BinaryWriter) -> Result<(), typecast_binary::Error> {
         Encode::<Binary>::encode(&self.request, writer)?;
         Encode::<Binary>::encode(&self.public_ip, writer)?;
@@ -20958,14 +22262,21 @@ impl<'a> Encode<Binary> for ForceAdminLoginRpc<'a> {
 }
 
 impl<'a> Decode<Binary> for ForceAdminLoginRpc<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let request: u32 = Decode::<Binary>::decode(reader)?;
-        let public_ip: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
-        Ok(Self { request, public_ip })
+        let field_request: u32 = Decode::<Binary>::decode(reader)?;
+        let field_public_ip: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
+        Ok(Self {
+            request: field_request,
+            public_ip: field_public_ip,
+        })
     }
 }
 
-impl<'a> ValidatedDecode<Binary> for ForceAdminLoginRpc<'a> {
+impl ValidatedDecode<Binary> for ForceAdminLoginRpc<'_> {
     fn decode_with_validation(
         reader: &mut BinaryReader<'_>,
         _: &Validation,
@@ -20981,12 +22292,19 @@ pub struct ForceAdminLoginRpcRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for ForceAdminLoginRpcRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
-        let request: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let public_ip: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        Ok(Self { request, public_ip })
+        let field_request: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_public_ip: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        Ok(Self {
+            request: field_request,
+            public_ip: field_public_ip,
+        })
     }
     fn decode_ref_with_validation(
         reader: &mut BinaryReader<'a>,
@@ -20996,7 +22314,7 @@ impl<'a> BorrowDecode<'a, Binary> for ForceAdminLoginRpcRef<'a> {
     }
 }
 
-impl<'a> ForceAdminLoginRpcRef<'a> {
+impl ForceAdminLoginRpcRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> ForceAdminLoginRpc<'static> {
         ForceAdminLoginRpc {
@@ -21014,7 +22332,7 @@ impl Message for ForceAdminLoginRpc<'_> {
     const ID: u32 = 43;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
-        limit: 16777216,
+        limit: 16_777_216,
         message_item_size: None,
         response_item_size: None,
         message_items: Validation::Any,
@@ -21085,10 +22403,17 @@ impl Encode<Binary> for AdvanceClockRpc {
 }
 
 impl Decode<Binary> for AdvanceClockRpc {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let request: u32 = Decode::<Binary>::decode(reader)?;
-        let seconds: u64 = Decode::<Binary>::decode(reader)?;
-        Ok(Self { request, seconds })
+        let field_request: u32 = Decode::<Binary>::decode(reader)?;
+        let field_seconds: u64 = Decode::<Binary>::decode(reader)?;
+        Ok(Self {
+            request: field_request,
+            seconds: field_seconds,
+        })
     }
 }
 
@@ -21123,7 +22448,7 @@ impl Message for AdvanceClockRpc {
     const ID: u32 = 44;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
-        limit: 16777216,
+        limit: 16_777_216,
         message_item_size: None,
         response_item_size: None,
         message_items: Validation::Any,
@@ -21147,13 +22472,13 @@ pub struct QueryExploitsRpc<'a> {
     pub version: Cow<'a, str>,
 }
 
-impl<'a> Validatable for QueryExploitsRpc<'a> {
+impl Validatable for QueryExploitsRpc<'_> {
     fn validate(&self, _: &Validation) -> Result<(), ValidationError> {
         Ok(())
     }
 }
 
-impl<'a> Metadata for QueryExploitsRpc<'a> {
+impl Metadata for QueryExploitsRpc<'_> {
     const TAGS: &'static [Tag] = &[];
     const FIELDS: &'static [FieldMetadata] = &[
         FieldMetadata {
@@ -21171,7 +22496,7 @@ impl<'a> Metadata for QueryExploitsRpc<'a> {
     ];
 }
 
-impl<'a> FieldAccess for QueryExploitsRpc<'a> {
+impl FieldAccess for QueryExploitsRpc<'_> {
     fn fields(&self) -> &'static [FieldMetadata] {
         Self::FIELDS
     }
@@ -21185,13 +22510,13 @@ impl<'a> FieldAccess for QueryExploitsRpc<'a> {
     }
 }
 
-impl<'a> AsValueRef for QueryExploitsRpc<'a> {
+impl AsValueRef for QueryExploitsRpc<'_> {
     fn as_value_ref(&self) -> ValueRef<'_> {
         ValueRef::Struct(self)
     }
 }
 
-impl<'a> Encode<Binary> for QueryExploitsRpc<'a> {
+impl Encode<Binary> for QueryExploitsRpc<'_> {
     fn encode(&self, writer: &mut BinaryWriter) -> Result<(), typecast_binary::Error> {
         Encode::<Binary>::encode(&self.request, writer)?;
         Encode::<Binary>::encode(&self.library, writer)?;
@@ -21201,15 +22526,23 @@ impl<'a> Encode<Binary> for QueryExploitsRpc<'a> {
 }
 
 impl<'a> Decode<Binary> for QueryExploitsRpc<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let request: u32 = Decode::<Binary>::decode(reader)?;
-        let library: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
-        let version: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
-        Ok(Self { request, library, version })
+        let field_request: u32 = Decode::<Binary>::decode(reader)?;
+        let field_library: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
+        let field_version: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
+        Ok(Self {
+            request: field_request,
+            library: field_library,
+            version: field_version,
+        })
     }
 }
 
-impl<'a> ValidatedDecode<Binary> for QueryExploitsRpc<'a> {
+impl ValidatedDecode<Binary> for QueryExploitsRpc<'_> {
     fn decode_with_validation(
         reader: &mut BinaryReader<'_>,
         _: &Validation,
@@ -21226,13 +22559,21 @@ pub struct QueryExploitsRpcRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for QueryExploitsRpcRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
-        let request: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let library: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let version: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        Ok(Self { request, library, version })
+        let field_request: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_library: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_version: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        Ok(Self {
+            request: field_request,
+            library: field_library,
+            version: field_version,
+        })
     }
     fn decode_ref_with_validation(
         reader: &mut BinaryReader<'a>,
@@ -21242,7 +22583,7 @@ impl<'a> BorrowDecode<'a, Binary> for QueryExploitsRpcRef<'a> {
     }
 }
 
-impl<'a> QueryExploitsRpcRef<'a> {
+impl QueryExploitsRpcRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> QueryExploitsRpc<'static> {
         QueryExploitsRpc {
@@ -21261,7 +22602,7 @@ impl Message for QueryExploitsRpc<'_> {
     const ID: u32 = 45;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
-        limit: 16777216,
+        limit: 16_777_216,
         message_item_size: None,
         response_item_size: None,
         message_items: Validation::Any,
@@ -21289,13 +22630,13 @@ pub struct BuyExploitRpc<'a> {
     pub compile: bool,
 }
 
-impl<'a> Validatable for BuyExploitRpc<'a> {
+impl Validatable for BuyExploitRpc<'_> {
     fn validate(&self, _: &Validation) -> Result<(), ValidationError> {
         Ok(())
     }
 }
 
-impl<'a> Metadata for BuyExploitRpc<'a> {
+impl Metadata for BuyExploitRpc<'_> {
     const TAGS: &'static [Tag] = &[];
     const FIELDS: &'static [FieldMetadata] = &[
         FieldMetadata {
@@ -21325,7 +22666,7 @@ impl<'a> Metadata for BuyExploitRpc<'a> {
     ];
 }
 
-impl<'a> FieldAccess for BuyExploitRpc<'a> {
+impl FieldAccess for BuyExploitRpc<'_> {
     fn fields(&self) -> &'static [FieldMetadata] {
         Self::FIELDS
     }
@@ -21342,13 +22683,13 @@ impl<'a> FieldAccess for BuyExploitRpc<'a> {
     }
 }
 
-impl<'a> AsValueRef for BuyExploitRpc<'a> {
+impl AsValueRef for BuyExploitRpc<'_> {
     fn as_value_ref(&self) -> ValueRef<'_> {
         ValueRef::Struct(self)
     }
 }
 
-impl<'a> Encode<Binary> for BuyExploitRpc<'a> {
+impl Encode<Binary> for BuyExploitRpc<'_> {
     fn encode(&self, writer: &mut BinaryWriter) -> Result<(), typecast_binary::Error> {
         let mut flags = [0; 1];
         if self.compile {
@@ -21365,26 +22706,30 @@ impl<'a> Encode<Binary> for BuyExploitRpc<'a> {
 }
 
 impl<'a> Decode<Binary> for BuyExploitRpc<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(1)?];
-        let request: u32 = Decode::<Binary>::decode(reader)?;
-        let library: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
-        let version: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
-        let exploit: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
-        let folder: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
-        let compile: bool = flags[0] & 1 != 0;
+        let field_request: u32 = Decode::<Binary>::decode(reader)?;
+        let field_library: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
+        let field_version: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
+        let field_exploit: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
+        let field_folder: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
+        let field_compile: bool = flags[0] & 1 != 0;
         Ok(Self {
-            request,
-            library,
-            version,
-            exploit,
-            folder,
-            compile,
+            request: field_request,
+            library: field_library,
+            version: field_version,
+            exploit: field_exploit,
+            folder: field_folder,
+            compile: field_compile,
         })
     }
 }
 
-impl<'a> ValidatedDecode<Binary> for BuyExploitRpc<'a> {
+impl ValidatedDecode<Binary> for BuyExploitRpc<'_> {
     fn decode_with_validation(
         reader: &mut BinaryReader<'_>,
         _: &Validation,
@@ -21404,23 +22749,27 @@ pub struct BuyExploitRpcRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for BuyExploitRpcRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(1)?];
-        let request: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let library: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let version: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let exploit: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let folder: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let compile: bool = flags[0] & 1 != 0;
+        let field_request: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_library: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_version: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_exploit: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_folder: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_compile: bool = flags[0] & 1 != 0;
         Ok(Self {
-            request,
-            library,
-            version,
-            exploit,
-            folder,
-            compile,
+            request: field_request,
+            library: field_library,
+            version: field_version,
+            exploit: field_exploit,
+            folder: field_folder,
+            compile: field_compile,
         })
     }
     fn decode_ref_with_validation(
@@ -21431,7 +22780,7 @@ impl<'a> BorrowDecode<'a, Binary> for BuyExploitRpcRef<'a> {
     }
 }
 
-impl<'a> BuyExploitRpcRef<'a> {
+impl BuyExploitRpcRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> BuyExploitRpc<'static> {
         BuyExploitRpc {
@@ -21453,7 +22802,7 @@ impl Message for BuyExploitRpc<'_> {
     const ID: u32 = 46;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
-        limit: 16777216,
+        limit: 16_777_216,
         message_item_size: None,
         response_item_size: None,
         message_items: Validation::Any,
@@ -21529,11 +22878,18 @@ impl Encode<Binary> for RebootPlayerRpc {
 }
 
 impl Decode<Binary> for RebootPlayerRpc {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(1)?];
-        let request: u32 = Decode::<Binary>::decode(reader)?;
-        let safe_mode: bool = flags[0] & 1 != 0;
-        Ok(Self { request, safe_mode })
+        let field_request: u32 = Decode::<Binary>::decode(reader)?;
+        let field_safe_mode: bool = flags[0] & 1 != 0;
+        Ok(Self {
+            request: field_request,
+            safe_mode: field_safe_mode,
+        })
     }
 }
 
@@ -21568,7 +22924,7 @@ impl Message for RebootPlayerRpc {
     const ID: u32 = 47;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
-        limit: 16777216,
+        limit: 16_777_216,
         message_item_size: None,
         response_item_size: None,
         message_items: Validation::Any,
@@ -21634,8 +22990,8 @@ impl Encode<Binary> for DisconnectPlayerRpc {
 
 impl Decode<Binary> for DisconnectPlayerRpc {
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let request: u32 = Decode::<Binary>::decode(reader)?;
-        Ok(Self { request })
+        let field_request: u32 = Decode::<Binary>::decode(reader)?;
+        Ok(Self { request: field_request })
     }
 }
 
@@ -21670,7 +23026,7 @@ impl Message for DisconnectPlayerRpc {
     const ID: u32 = 48;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
-        limit: 16777216,
+        limit: 16_777_216,
         message_item_size: None,
         response_item_size: None,
         message_items: Validation::Any,
@@ -21694,13 +23050,13 @@ pub struct ReportLibraryUpdateRpc<'a> {
     pub library: Cow<'a, str>,
 }
 
-impl<'a> Validatable for ReportLibraryUpdateRpc<'a> {
+impl Validatable for ReportLibraryUpdateRpc<'_> {
     fn validate(&self, _: &Validation) -> Result<(), ValidationError> {
         Ok(())
     }
 }
 
-impl<'a> Metadata for ReportLibraryUpdateRpc<'a> {
+impl Metadata for ReportLibraryUpdateRpc<'_> {
     const TAGS: &'static [Tag] = &[];
     const FIELDS: &'static [FieldMetadata] = &[
         FieldMetadata {
@@ -21718,7 +23074,7 @@ impl<'a> Metadata for ReportLibraryUpdateRpc<'a> {
     ];
 }
 
-impl<'a> FieldAccess for ReportLibraryUpdateRpc<'a> {
+impl FieldAccess for ReportLibraryUpdateRpc<'_> {
     fn fields(&self) -> &'static [FieldMetadata] {
         Self::FIELDS
     }
@@ -21732,13 +23088,13 @@ impl<'a> FieldAccess for ReportLibraryUpdateRpc<'a> {
     }
 }
 
-impl<'a> AsValueRef for ReportLibraryUpdateRpc<'a> {
+impl AsValueRef for ReportLibraryUpdateRpc<'_> {
     fn as_value_ref(&self) -> ValueRef<'_> {
         ValueRef::Struct(self)
     }
 }
 
-impl<'a> Encode<Binary> for ReportLibraryUpdateRpc<'a> {
+impl Encode<Binary> for ReportLibraryUpdateRpc<'_> {
     fn encode(&self, writer: &mut BinaryWriter) -> Result<(), typecast_binary::Error> {
         Encode::<Binary>::encode(&self.request, writer)?;
         Encode::<Binary>::encode(&self.public_ip, writer)?;
@@ -21748,19 +23104,23 @@ impl<'a> Encode<Binary> for ReportLibraryUpdateRpc<'a> {
 }
 
 impl<'a> Decode<Binary> for ReportLibraryUpdateRpc<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let request: u32 = Decode::<Binary>::decode(reader)?;
-        let public_ip: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
-        let library: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
+        let field_request: u32 = Decode::<Binary>::decode(reader)?;
+        let field_public_ip: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
+        let field_library: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
         Ok(Self {
-            request,
-            public_ip,
-            library,
+            request: field_request,
+            public_ip: field_public_ip,
+            library: field_library,
         })
     }
 }
 
-impl<'a> ValidatedDecode<Binary> for ReportLibraryUpdateRpc<'a> {
+impl ValidatedDecode<Binary> for ReportLibraryUpdateRpc<'_> {
     fn decode_with_validation(
         reader: &mut BinaryReader<'_>,
         _: &Validation,
@@ -21777,16 +23137,20 @@ pub struct ReportLibraryUpdateRpcRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for ReportLibraryUpdateRpcRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
-        let request: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let public_ip: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let library: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_request: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_public_ip: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_library: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
         Ok(Self {
-            request,
-            public_ip,
-            library,
+            request: field_request,
+            public_ip: field_public_ip,
+            library: field_library,
         })
     }
     fn decode_ref_with_validation(
@@ -21797,7 +23161,7 @@ impl<'a> BorrowDecode<'a, Binary> for ReportLibraryUpdateRpcRef<'a> {
     }
 }
 
-impl<'a> ReportLibraryUpdateRpcRef<'a> {
+impl ReportLibraryUpdateRpcRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> ReportLibraryUpdateRpc<'static> {
         ReportLibraryUpdateRpc {
@@ -21816,7 +23180,7 @@ impl Message for ReportLibraryUpdateRpc<'_> {
     const ID: u32 = 49;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
-        limit: 16777216,
+        limit: 16_777_216,
         message_item_size: None,
         response_item_size: None,
         message_items: Validation::Any,
@@ -21842,13 +23206,13 @@ pub struct RentNetworkRpc<'a> {
     pub home: bool,
 }
 
-impl<'a> Validatable for RentNetworkRpc<'a> {
+impl Validatable for RentNetworkRpc<'_> {
     fn validate(&self, _: &Validation) -> Result<(), ValidationError> {
         Ok(())
     }
 }
 
-impl<'a> Metadata for RentNetworkRpc<'a> {
+impl Metadata for RentNetworkRpc<'_> {
     const TAGS: &'static [Tag] = &[];
     const FIELDS: &'static [FieldMetadata] = &[
         FieldMetadata {
@@ -21870,7 +23234,7 @@ impl<'a> Metadata for RentNetworkRpc<'a> {
     ];
 }
 
-impl<'a> FieldAccess for RentNetworkRpc<'a> {
+impl FieldAccess for RentNetworkRpc<'_> {
     fn fields(&self) -> &'static [FieldMetadata] {
         Self::FIELDS
     }
@@ -21885,13 +23249,13 @@ impl<'a> FieldAccess for RentNetworkRpc<'a> {
     }
 }
 
-impl<'a> AsValueRef for RentNetworkRpc<'a> {
+impl AsValueRef for RentNetworkRpc<'_> {
     fn as_value_ref(&self) -> ValueRef<'_> {
         ValueRef::Struct(self)
     }
 }
 
-impl<'a> Encode<Binary> for RentNetworkRpc<'a> {
+impl Encode<Binary> for RentNetworkRpc<'_> {
     fn encode(&self, writer: &mut BinaryWriter) -> Result<(), typecast_binary::Error> {
         let mut flags = [0; 1];
         if self.home {
@@ -21906,22 +23270,26 @@ impl<'a> Encode<Binary> for RentNetworkRpc<'a> {
 }
 
 impl<'a> Decode<Binary> for RentNetworkRpc<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(1)?];
-        let request: u32 = Decode::<Binary>::decode(reader)?;
-        let public_ip: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
-        let amount: i64 = Decode::<Binary>::decode(reader)?;
-        let home: bool = flags[0] & 1 != 0;
+        let field_request: u32 = Decode::<Binary>::decode(reader)?;
+        let field_public_ip: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
+        let field_amount: i64 = Decode::<Binary>::decode(reader)?;
+        let field_home: bool = flags[0] & 1 != 0;
         Ok(Self {
-            request,
-            public_ip,
-            amount,
-            home,
+            request: field_request,
+            public_ip: field_public_ip,
+            amount: field_amount,
+            home: field_home,
         })
     }
 }
 
-impl<'a> ValidatedDecode<Binary> for RentNetworkRpc<'a> {
+impl ValidatedDecode<Binary> for RentNetworkRpc<'_> {
     fn decode_with_validation(
         reader: &mut BinaryReader<'_>,
         _: &Validation,
@@ -21939,19 +23307,23 @@ pub struct RentNetworkRpcRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for RentNetworkRpcRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(1)?];
-        let request: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let public_ip: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let amount: i64 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let home: bool = flags[0] & 1 != 0;
+        let field_request: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_public_ip: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_amount: i64 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_home: bool = flags[0] & 1 != 0;
         Ok(Self {
-            request,
-            public_ip,
-            amount,
-            home,
+            request: field_request,
+            public_ip: field_public_ip,
+            amount: field_amount,
+            home: field_home,
         })
     }
     fn decode_ref_with_validation(
@@ -21962,7 +23334,7 @@ impl<'a> BorrowDecode<'a, Binary> for RentNetworkRpcRef<'a> {
     }
 }
 
-impl<'a> RentNetworkRpcRef<'a> {
+impl RentNetworkRpcRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> RentNetworkRpc<'static> {
         RentNetworkRpc {
@@ -21982,7 +23354,7 @@ impl Message for RentNetworkRpc<'_> {
     const ID: u32 = 50;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
-        limit: 16777216,
+        limit: 16_777_216,
         message_item_size: None,
         response_item_size: None,
         message_items: Validation::Any,
@@ -22006,13 +23378,13 @@ pub struct RentalAdminServiceRpc<'a> {
     pub hire: bool,
 }
 
-impl<'a> Validatable for RentalAdminServiceRpc<'a> {
+impl Validatable for RentalAdminServiceRpc<'_> {
     fn validate(&self, _: &Validation) -> Result<(), ValidationError> {
         Ok(())
     }
 }
 
-impl<'a> Metadata for RentalAdminServiceRpc<'a> {
+impl Metadata for RentalAdminServiceRpc<'_> {
     const TAGS: &'static [Tag] = &[];
     const FIELDS: &'static [FieldMetadata] = &[
         FieldMetadata {
@@ -22030,7 +23402,7 @@ impl<'a> Metadata for RentalAdminServiceRpc<'a> {
     ];
 }
 
-impl<'a> FieldAccess for RentalAdminServiceRpc<'a> {
+impl FieldAccess for RentalAdminServiceRpc<'_> {
     fn fields(&self) -> &'static [FieldMetadata] {
         Self::FIELDS
     }
@@ -22044,13 +23416,13 @@ impl<'a> FieldAccess for RentalAdminServiceRpc<'a> {
     }
 }
 
-impl<'a> AsValueRef for RentalAdminServiceRpc<'a> {
+impl AsValueRef for RentalAdminServiceRpc<'_> {
     fn as_value_ref(&self) -> ValueRef<'_> {
         ValueRef::Struct(self)
     }
 }
 
-impl<'a> Encode<Binary> for RentalAdminServiceRpc<'a> {
+impl Encode<Binary> for RentalAdminServiceRpc<'_> {
     fn encode(&self, writer: &mut BinaryWriter) -> Result<(), typecast_binary::Error> {
         let mut flags = [0; 1];
         if self.hire {
@@ -22064,16 +23436,24 @@ impl<'a> Encode<Binary> for RentalAdminServiceRpc<'a> {
 }
 
 impl<'a> Decode<Binary> for RentalAdminServiceRpc<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(1)?];
-        let request: u32 = Decode::<Binary>::decode(reader)?;
-        let public_ip: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
-        let hire: bool = flags[0] & 1 != 0;
-        Ok(Self { request, public_ip, hire })
+        let field_request: u32 = Decode::<Binary>::decode(reader)?;
+        let field_public_ip: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
+        let field_hire: bool = flags[0] & 1 != 0;
+        Ok(Self {
+            request: field_request,
+            public_ip: field_public_ip,
+            hire: field_hire,
+        })
     }
 }
 
-impl<'a> ValidatedDecode<Binary> for RentalAdminServiceRpc<'a> {
+impl ValidatedDecode<Binary> for RentalAdminServiceRpc<'_> {
     fn decode_with_validation(
         reader: &mut BinaryReader<'_>,
         _: &Validation,
@@ -22090,14 +23470,22 @@ pub struct RentalAdminServiceRpcRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for RentalAdminServiceRpcRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(1)?];
-        let request: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let public_ip: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let hire: bool = flags[0] & 1 != 0;
-        Ok(Self { request, public_ip, hire })
+        let field_request: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_public_ip: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_hire: bool = flags[0] & 1 != 0;
+        Ok(Self {
+            request: field_request,
+            public_ip: field_public_ip,
+            hire: field_hire,
+        })
     }
     fn decode_ref_with_validation(
         reader: &mut BinaryReader<'a>,
@@ -22107,7 +23495,7 @@ impl<'a> BorrowDecode<'a, Binary> for RentalAdminServiceRpcRef<'a> {
     }
 }
 
-impl<'a> RentalAdminServiceRpcRef<'a> {
+impl RentalAdminServiceRpcRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> RentalAdminServiceRpc<'static> {
         RentalAdminServiceRpc {
@@ -22126,7 +23514,7 @@ impl Message for RentalAdminServiceRpc<'_> {
     const ID: u32 = 51;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
-        limit: 16777216,
+        limit: 16_777_216,
         message_item_size: None,
         response_item_size: None,
         message_items: Validation::Any,
@@ -22191,8 +23579,8 @@ impl Encode<Binary> for RunPaymentsRpc {
 
 impl Decode<Binary> for RunPaymentsRpc {
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let request: u32 = Decode::<Binary>::decode(reader)?;
-        Ok(Self { request })
+        let field_request: u32 = Decode::<Binary>::decode(reader)?;
+        Ok(Self { request: field_request })
     }
 }
 
@@ -22227,7 +23615,7 @@ impl Message for RunPaymentsRpc {
     const ID: u32 = 52;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
-        limit: 16777216,
+        limit: 16_777_216,
         message_item_size: None,
         response_item_size: None,
         message_items: Validation::Any,
@@ -22297,10 +23685,17 @@ impl Encode<Binary> for SetPlayerMoneyRpc {
 }
 
 impl Decode<Binary> for SetPlayerMoneyRpc {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let request: u32 = Decode::<Binary>::decode(reader)?;
-        let money: f64 = Decode::<Binary>::decode(reader)?;
-        Ok(Self { request, money })
+        let field_request: u32 = Decode::<Binary>::decode(reader)?;
+        let field_money: f64 = Decode::<Binary>::decode(reader)?;
+        Ok(Self {
+            request: field_request,
+            money: field_money,
+        })
     }
 }
 
@@ -22335,7 +23730,7 @@ impl Message for SetPlayerMoneyRpc {
     const ID: u32 = 53;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
-        limit: 16777216,
+        limit: 16_777_216,
         message_item_size: None,
         response_item_size: None,
         message_items: Validation::Any,
@@ -22360,13 +23755,13 @@ pub struct MissionRpc<'a> {
     pub index: u32,
 }
 
-impl<'a> Validatable for MissionRpc<'a> {
+impl Validatable for MissionRpc<'_> {
     fn validate(&self, _: &Validation) -> Result<(), ValidationError> {
         Ok(())
     }
 }
 
-impl<'a> Metadata for MissionRpc<'a> {
+impl Metadata for MissionRpc<'_> {
     const TAGS: &'static [Tag] = &[];
     const FIELDS: &'static [FieldMetadata] = &[
         FieldMetadata {
@@ -22384,7 +23779,7 @@ impl<'a> Metadata for MissionRpc<'a> {
     ];
 }
 
-impl<'a> FieldAccess for MissionRpc<'a> {
+impl FieldAccess for MissionRpc<'_> {
     fn fields(&self) -> &'static [FieldMetadata] {
         Self::FIELDS
     }
@@ -22398,13 +23793,13 @@ impl<'a> FieldAccess for MissionRpc<'a> {
     }
 }
 
-impl<'a> AsValueRef for MissionRpc<'a> {
+impl AsValueRef for MissionRpc<'_> {
     fn as_value_ref(&self) -> ValueRef<'_> {
         ValueRef::Struct(self)
     }
 }
 
-impl<'a> Encode<Binary> for MissionRpc<'a> {
+impl Encode<Binary> for MissionRpc<'_> {
     fn encode(&self, writer: &mut BinaryWriter) -> Result<(), typecast_binary::Error> {
         Encode::<Binary>::encode(&self.request, writer)?;
         Encode::<Binary>::encode(&self.kind, writer)?;
@@ -22414,15 +23809,23 @@ impl<'a> Encode<Binary> for MissionRpc<'a> {
 }
 
 impl<'a> Decode<Binary> for MissionRpc<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let request: u32 = Decode::<Binary>::decode(reader)?;
-        let kind: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
-        let index: u32 = Decode::<Binary>::decode(reader)?;
-        Ok(Self { request, kind, index })
+        let field_request: u32 = Decode::<Binary>::decode(reader)?;
+        let field_kind: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
+        let field_index: u32 = Decode::<Binary>::decode(reader)?;
+        Ok(Self {
+            request: field_request,
+            kind: field_kind,
+            index: field_index,
+        })
     }
 }
 
-impl<'a> ValidatedDecode<Binary> for MissionRpc<'a> {
+impl ValidatedDecode<Binary> for MissionRpc<'_> {
     fn decode_with_validation(
         reader: &mut BinaryReader<'_>,
         _: &Validation,
@@ -22439,13 +23842,21 @@ pub struct MissionRpcRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for MissionRpcRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
-        let request: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let kind: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let index: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        Ok(Self { request, kind, index })
+        let field_request: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_kind: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_index: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        Ok(Self {
+            request: field_request,
+            kind: field_kind,
+            index: field_index,
+        })
     }
     fn decode_ref_with_validation(
         reader: &mut BinaryReader<'a>,
@@ -22455,7 +23866,7 @@ impl<'a> BorrowDecode<'a, Binary> for MissionRpcRef<'a> {
     }
 }
 
-impl<'a> MissionRpcRef<'a> {
+impl MissionRpcRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> MissionRpc<'static> {
         MissionRpc {
@@ -22474,7 +23885,7 @@ impl Message for MissionRpc<'_> {
     const ID: u32 = 54;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
-        limit: 16777216,
+        limit: 16_777_216,
         message_item_size: None,
         response_item_size: None,
         message_items: Validation::Any,
@@ -22539,8 +23950,8 @@ impl Encode<Binary> for ZeroDayRumorRpc {
 
 impl Decode<Binary> for ZeroDayRumorRpc {
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let request: u32 = Decode::<Binary>::decode(reader)?;
-        Ok(Self { request })
+        let field_request: u32 = Decode::<Binary>::decode(reader)?;
+        Ok(Self { request: field_request })
     }
 }
 
@@ -22575,7 +23986,7 @@ impl Message for ZeroDayRumorRpc {
     const ID: u32 = 55;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
-        limit: 16777216,
+        limit: 16_777_216,
         message_item_size: None,
         response_item_size: None,
         message_items: Validation::Any,
@@ -22640,8 +24051,8 @@ impl Encode<Binary> for CreateZeroDayChainRpc {
 
 impl Decode<Binary> for CreateZeroDayChainRpc {
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let request: u32 = Decode::<Binary>::decode(reader)?;
-        Ok(Self { request })
+        let field_request: u32 = Decode::<Binary>::decode(reader)?;
+        Ok(Self { request: field_request })
     }
 }
 
@@ -22676,7 +24087,7 @@ impl Message for CreateZeroDayChainRpc {
     const ID: u32 = 56;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
-        limit: 16777216,
+        limit: 16_777_216,
         message_item_size: None,
         response_item_size: None,
         message_items: Validation::Any,
@@ -22740,8 +24151,8 @@ impl Encode<Binary> for CreateProceduralMissionRpc {
 
 impl Decode<Binary> for CreateProceduralMissionRpc {
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let request: u32 = Decode::<Binary>::decode(reader)?;
-        Ok(Self { request })
+        let field_request: u32 = Decode::<Binary>::decode(reader)?;
+        Ok(Self { request: field_request })
     }
 }
 
@@ -22776,7 +24187,7 @@ impl Message for CreateProceduralMissionRpc {
     const ID: u32 = 57;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
-        limit: 16777216,
+        limit: 16_777_216,
         message_item_size: None,
         response_item_size: None,
         message_items: Validation::Any,
@@ -22800,13 +24211,13 @@ pub struct UnlockDebugLibraryRpc<'a> {
     pub path: Cow<'a, str>,
 }
 
-impl<'a> Validatable for UnlockDebugLibraryRpc<'a> {
+impl Validatable for UnlockDebugLibraryRpc<'_> {
     fn validate(&self, _: &Validation) -> Result<(), ValidationError> {
         Ok(())
     }
 }
 
-impl<'a> Metadata for UnlockDebugLibraryRpc<'a> {
+impl Metadata for UnlockDebugLibraryRpc<'_> {
     const TAGS: &'static [Tag] = &[];
     const FIELDS: &'static [FieldMetadata] = &[
         FieldMetadata {
@@ -22828,7 +24239,7 @@ impl<'a> Metadata for UnlockDebugLibraryRpc<'a> {
     ];
 }
 
-impl<'a> FieldAccess for UnlockDebugLibraryRpc<'a> {
+impl FieldAccess for UnlockDebugLibraryRpc<'_> {
     fn fields(&self) -> &'static [FieldMetadata] {
         Self::FIELDS
     }
@@ -22843,13 +24254,13 @@ impl<'a> FieldAccess for UnlockDebugLibraryRpc<'a> {
     }
 }
 
-impl<'a> AsValueRef for UnlockDebugLibraryRpc<'a> {
+impl AsValueRef for UnlockDebugLibraryRpc<'_> {
     fn as_value_ref(&self) -> ValueRef<'_> {
         ValueRef::Struct(self)
     }
 }
 
-impl<'a> Encode<Binary> for UnlockDebugLibraryRpc<'a> {
+impl Encode<Binary> for UnlockDebugLibraryRpc<'_> {
     fn encode(&self, writer: &mut BinaryWriter) -> Result<(), typecast_binary::Error> {
         Encode::<Binary>::encode(&self.request, writer)?;
         Encode::<Binary>::encode(&self.public_ip, writer)?;
@@ -22860,21 +24271,25 @@ impl<'a> Encode<Binary> for UnlockDebugLibraryRpc<'a> {
 }
 
 impl<'a> Decode<Binary> for UnlockDebugLibraryRpc<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let request: u32 = Decode::<Binary>::decode(reader)?;
-        let public_ip: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
-        let lan_ip: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
-        let path: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
+        let field_request: u32 = Decode::<Binary>::decode(reader)?;
+        let field_public_ip: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
+        let field_lan_ip: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
+        let field_path: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
         Ok(Self {
-            request,
-            public_ip,
-            lan_ip,
-            path,
+            request: field_request,
+            public_ip: field_public_ip,
+            lan_ip: field_lan_ip,
+            path: field_path,
         })
     }
 }
 
-impl<'a> ValidatedDecode<Binary> for UnlockDebugLibraryRpc<'a> {
+impl ValidatedDecode<Binary> for UnlockDebugLibraryRpc<'_> {
     fn decode_with_validation(
         reader: &mut BinaryReader<'_>,
         _: &Validation,
@@ -22892,18 +24307,22 @@ pub struct UnlockDebugLibraryRpcRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for UnlockDebugLibraryRpcRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
-        let request: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let public_ip: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let lan_ip: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let path: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_request: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_public_ip: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_lan_ip: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_path: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
         Ok(Self {
-            request,
-            public_ip,
-            lan_ip,
-            path,
+            request: field_request,
+            public_ip: field_public_ip,
+            lan_ip: field_lan_ip,
+            path: field_path,
         })
     }
     fn decode_ref_with_validation(
@@ -22914,7 +24333,7 @@ impl<'a> BorrowDecode<'a, Binary> for UnlockDebugLibraryRpcRef<'a> {
     }
 }
 
-impl<'a> UnlockDebugLibraryRpcRef<'a> {
+impl UnlockDebugLibraryRpcRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> UnlockDebugLibraryRpc<'static> {
         UnlockDebugLibraryRpc {
@@ -22934,7 +24353,7 @@ impl Message for UnlockDebugLibraryRpc<'_> {
     const ID: u32 = 58;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
-        limit: 16777216,
+        limit: 16_777_216,
         message_item_size: None,
         response_item_size: None,
         message_items: Validation::Any,
@@ -22967,13 +24386,13 @@ pub struct SetupGuildRpc<'a> {
     pub admin_restore_off: bool,
 }
 
-impl<'a> Validatable for SetupGuildRpc<'a> {
+impl Validatable for SetupGuildRpc<'_> {
     fn validate(&self, _: &Validation) -> Result<(), ValidationError> {
         Ok(())
     }
 }
 
-impl<'a> Metadata for SetupGuildRpc<'a> {
+impl Metadata for SetupGuildRpc<'_> {
     const TAGS: &'static [Tag] = &[];
     const FIELDS: &'static [FieldMetadata] = &[
         FieldMetadata {
@@ -23023,7 +24442,7 @@ impl<'a> Metadata for SetupGuildRpc<'a> {
     ];
 }
 
-impl<'a> FieldAccess for SetupGuildRpc<'a> {
+impl FieldAccess for SetupGuildRpc<'_> {
     fn fields(&self) -> &'static [FieldMetadata] {
         Self::FIELDS
     }
@@ -23049,13 +24468,13 @@ impl<'a> FieldAccess for SetupGuildRpc<'a> {
     }
 }
 
-impl<'a> AsValueRef for SetupGuildRpc<'a> {
+impl AsValueRef for SetupGuildRpc<'_> {
     fn as_value_ref(&self) -> ValueRef<'_> {
         ValueRef::Struct(self)
     }
 }
 
-impl<'a> Encode<Binary> for SetupGuildRpc<'a> {
+impl Encode<Binary> for SetupGuildRpc<'_> {
     fn encode(&self, writer: &mut BinaryWriter) -> Result<(), typecast_binary::Error> {
         let mut flags = [0; 1];
         if self.join {
@@ -23081,36 +24500,40 @@ impl<'a> Encode<Binary> for SetupGuildRpc<'a> {
 }
 
 impl<'a> Decode<Binary> for SetupGuildRpc<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(7)?];
-        let request: u32 = Decode::<Binary>::decode(reader)?;
-        let name: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
-        let bank_account: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
-        let total_exp: u32 = Decode::<Binary>::decode(reader)?;
-        let investment_perks: u32 = Decode::<Binary>::decode(reader)?;
-        let join: bool = flags[0] & 1 != 0;
-        let company_ip: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
-        let crown: bool = flags[0] & 2 != 0;
-        let shield_ip: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
-        let admin_restore_perks: u32 = Decode::<Binary>::decode(reader)?;
-        let admin_restore_off: bool = flags[0] & 4 != 0;
+        let field_request: u32 = Decode::<Binary>::decode(reader)?;
+        let field_name: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
+        let field_bank_account: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
+        let field_total_exp: u32 = Decode::<Binary>::decode(reader)?;
+        let field_investment_perks: u32 = Decode::<Binary>::decode(reader)?;
+        let field_join: bool = flags[0] & 1 != 0;
+        let field_company_ip: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
+        let field_crown: bool = flags[0] & 2 != 0;
+        let field_shield_ip: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
+        let field_admin_restore_perks: u32 = Decode::<Binary>::decode(reader)?;
+        let field_admin_restore_off: bool = flags[0] & 4 != 0;
         Ok(Self {
-            request,
-            name,
-            bank_account,
-            total_exp,
-            investment_perks,
-            join,
-            company_ip,
-            crown,
-            shield_ip,
-            admin_restore_perks,
-            admin_restore_off,
+            request: field_request,
+            name: field_name,
+            bank_account: field_bank_account,
+            total_exp: field_total_exp,
+            investment_perks: field_investment_perks,
+            join: field_join,
+            company_ip: field_company_ip,
+            crown: field_crown,
+            shield_ip: field_shield_ip,
+            admin_restore_perks: field_admin_restore_perks,
+            admin_restore_off: field_admin_restore_off,
         })
     }
 }
 
-impl<'a> ValidatedDecode<Binary> for SetupGuildRpc<'a> {
+impl ValidatedDecode<Binary> for SetupGuildRpc<'_> {
     fn decode_with_validation(
         reader: &mut BinaryReader<'_>,
         _: &Validation,
@@ -23135,33 +24558,37 @@ pub struct SetupGuildRpcRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for SetupGuildRpcRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(7)?];
-        let request: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let name: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let bank_account: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let total_exp: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let investment_perks: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let join: bool = flags[0] & 1 != 0;
-        let company_ip: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let crown: bool = flags[0] & 2 != 0;
-        let shield_ip: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let admin_restore_perks: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let admin_restore_off: bool = flags[0] & 4 != 0;
+        let field_request: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_name: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_bank_account: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_total_exp: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_investment_perks: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_join: bool = flags[0] & 1 != 0;
+        let field_company_ip: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_crown: bool = flags[0] & 2 != 0;
+        let field_shield_ip: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_admin_restore_perks: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_admin_restore_off: bool = flags[0] & 4 != 0;
         Ok(Self {
-            request,
-            name,
-            bank_account,
-            total_exp,
-            investment_perks,
-            join,
-            company_ip,
-            crown,
-            shield_ip,
-            admin_restore_perks,
-            admin_restore_off,
+            request: field_request,
+            name: field_name,
+            bank_account: field_bank_account,
+            total_exp: field_total_exp,
+            investment_perks: field_investment_perks,
+            join: field_join,
+            company_ip: field_company_ip,
+            crown: field_crown,
+            shield_ip: field_shield_ip,
+            admin_restore_perks: field_admin_restore_perks,
+            admin_restore_off: field_admin_restore_off,
         })
     }
     fn decode_ref_with_validation(
@@ -23172,7 +24599,7 @@ impl<'a> BorrowDecode<'a, Binary> for SetupGuildRpcRef<'a> {
     }
 }
 
-impl<'a> SetupGuildRpcRef<'a> {
+impl SetupGuildRpcRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> SetupGuildRpc<'static> {
         SetupGuildRpc {
@@ -23199,7 +24626,7 @@ impl Message for SetupGuildRpc<'_> {
     const ID: u32 = 59;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
-        limit: 16777216,
+        limit: 16_777_216,
         message_item_size: None,
         response_item_size: None,
         message_items: Validation::Any,
@@ -23221,13 +24648,13 @@ pub struct QueryGuildsRpc<'a> {
     pub company_ips: Cow<'a, [String]>,
 }
 
-impl<'a> Validatable for QueryGuildsRpc<'a> {
+impl Validatable for QueryGuildsRpc<'_> {
     fn validate(&self, _: &Validation) -> Result<(), ValidationError> {
         Ok(())
     }
 }
 
-impl<'a> Metadata for QueryGuildsRpc<'a> {
+impl Metadata for QueryGuildsRpc<'_> {
     const TAGS: &'static [Tag] = &[];
     const FIELDS: &'static [FieldMetadata] = &[
         FieldMetadata {
@@ -23241,7 +24668,7 @@ impl<'a> Metadata for QueryGuildsRpc<'a> {
     ];
 }
 
-impl<'a> FieldAccess for QueryGuildsRpc<'a> {
+impl FieldAccess for QueryGuildsRpc<'_> {
     fn fields(&self) -> &'static [FieldMetadata] {
         Self::FIELDS
     }
@@ -23254,13 +24681,13 @@ impl<'a> FieldAccess for QueryGuildsRpc<'a> {
     }
 }
 
-impl<'a> AsValueRef for QueryGuildsRpc<'a> {
+impl AsValueRef for QueryGuildsRpc<'_> {
     fn as_value_ref(&self) -> ValueRef<'_> {
         ValueRef::Struct(self)
     }
 }
 
-impl<'a> Encode<Binary> for QueryGuildsRpc<'a> {
+impl Encode<Binary> for QueryGuildsRpc<'_> {
     fn encode(&self, writer: &mut BinaryWriter) -> Result<(), typecast_binary::Error> {
         Encode::<Binary>::encode(&self.request, writer)?;
         Encode::<Binary>::encode(&self.company_ips, writer)?;
@@ -23269,14 +24696,21 @@ impl<'a> Encode<Binary> for QueryGuildsRpc<'a> {
 }
 
 impl<'a> Decode<Binary> for QueryGuildsRpc<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let request: u32 = Decode::<Binary>::decode(reader)?;
-        let company_ips: Cow<'a, [String]> = Decode::<Binary>::decode(reader)?;
-        Ok(Self { request, company_ips })
+        let field_request: u32 = Decode::<Binary>::decode(reader)?;
+        let field_company_ips: Cow<'a, [String]> = Decode::<Binary>::decode(reader)?;
+        Ok(Self {
+            request: field_request,
+            company_ips: field_company_ips,
+        })
     }
 }
 
-impl<'a> ValidatedDecode<Binary> for QueryGuildsRpc<'a> {
+impl ValidatedDecode<Binary> for QueryGuildsRpc<'_> {
     fn decode_with_validation(
         reader: &mut BinaryReader<'_>,
         _: &Validation,
@@ -23292,12 +24726,21 @@ pub struct QueryGuildsRpcRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for QueryGuildsRpcRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
-        let request: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let company_ips: Vec<&'a str> = BorrowDecode::<Binary>::decode_ref(reader)?;
-        Ok(Self { request, company_ips })
+        let field_request: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_company_ips: Vec<&'a str> = BorrowDecode::<
+            Binary,
+        >::decode_ref(reader)?;
+        Ok(Self {
+            request: field_request,
+            company_ips: field_company_ips,
+        })
     }
     fn decode_ref_with_validation(
         reader: &mut BinaryReader<'a>,
@@ -23307,7 +24750,7 @@ impl<'a> BorrowDecode<'a, Binary> for QueryGuildsRpcRef<'a> {
     }
 }
 
-impl<'a> QueryGuildsRpcRef<'a> {
+impl QueryGuildsRpcRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> QueryGuildsRpc<'static> {
         QueryGuildsRpc {
@@ -23327,7 +24770,7 @@ impl Message for QueryGuildsRpc<'_> {
     const ID: u32 = 60;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
-        limit: 16777216,
+        limit: 16_777_216,
         message_item_size: None,
         response_item_size: None,
         message_items: Validation::Any,
@@ -23391,8 +24834,8 @@ impl Encode<Binary> for QueryTracesRpc {
 
 impl Decode<Binary> for QueryTracesRpc {
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let request: u32 = Decode::<Binary>::decode(reader)?;
-        Ok(Self { request })
+        let field_request: u32 = Decode::<Binary>::decode(reader)?;
+        Ok(Self { request: field_request })
     }
 }
 
@@ -23427,7 +24870,7 @@ impl Message for QueryTracesRpc {
     const ID: u32 = 61;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
-        limit: 16777216,
+        limit: 16_777_216,
         message_item_size: None,
         response_item_size: None,
         message_items: Validation::Any,
@@ -23492,8 +24935,8 @@ impl Encode<Binary> for QueryWordListsRpc {
 
 impl Decode<Binary> for QueryWordListsRpc {
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let request: u32 = Decode::<Binary>::decode(reader)?;
-        Ok(Self { request })
+        let field_request: u32 = Decode::<Binary>::decode(reader)?;
+        Ok(Self { request: field_request })
     }
 }
 
@@ -23528,7 +24971,7 @@ impl Message for QueryWordListsRpc {
     const ID: u32 = 62;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
-        limit: 16777216,
+        limit: 16_777_216,
         message_item_size: None,
         response_item_size: None,
         message_items: Validation::Any,
@@ -23556,13 +24999,13 @@ pub struct ExecuteInTerminalRpc<'a> {
     pub safe_terminal: bool,
 }
 
-impl<'a> Validatable for ExecuteInTerminalRpc<'a> {
+impl Validatable for ExecuteInTerminalRpc<'_> {
     fn validate(&self, _: &Validation) -> Result<(), ValidationError> {
         Ok(())
     }
 }
 
-impl<'a> Metadata for ExecuteInTerminalRpc<'a> {
+impl Metadata for ExecuteInTerminalRpc<'_> {
     const TAGS: &'static [Tag] = &[];
     const FIELDS: &'static [FieldMetadata] = &[
         FieldMetadata {
@@ -23592,7 +25035,7 @@ impl<'a> Metadata for ExecuteInTerminalRpc<'a> {
     ];
 }
 
-impl<'a> FieldAccess for ExecuteInTerminalRpc<'a> {
+impl FieldAccess for ExecuteInTerminalRpc<'_> {
     fn fields(&self) -> &'static [FieldMetadata] {
         Self::FIELDS
     }
@@ -23609,13 +25052,13 @@ impl<'a> FieldAccess for ExecuteInTerminalRpc<'a> {
     }
 }
 
-impl<'a> AsValueRef for ExecuteInTerminalRpc<'a> {
+impl AsValueRef for ExecuteInTerminalRpc<'_> {
     fn as_value_ref(&self) -> ValueRef<'_> {
         ValueRef::Struct(self)
     }
 }
 
-impl<'a> Encode<Binary> for ExecuteInTerminalRpc<'a> {
+impl Encode<Binary> for ExecuteInTerminalRpc<'_> {
     fn encode(&self, writer: &mut BinaryWriter) -> Result<(), typecast_binary::Error> {
         let mut flags = [0; 1];
         if self.safe_terminal {
@@ -23632,26 +25075,30 @@ impl<'a> Encode<Binary> for ExecuteInTerminalRpc<'a> {
 }
 
 impl<'a> Decode<Binary> for ExecuteInTerminalRpc<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(1)?];
-        let request: u32 = Decode::<Binary>::decode(reader)?;
-        let source: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
-        let filepath: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
-        let basepath: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
-        let program_name: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
-        let safe_terminal: bool = flags[0] & 1 != 0;
+        let field_request: u32 = Decode::<Binary>::decode(reader)?;
+        let field_source: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
+        let field_filepath: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
+        let field_basepath: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
+        let field_program_name: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
+        let field_safe_terminal: bool = flags[0] & 1 != 0;
         Ok(Self {
-            request,
-            source,
-            filepath,
-            basepath,
-            program_name,
-            safe_terminal,
+            request: field_request,
+            source: field_source,
+            filepath: field_filepath,
+            basepath: field_basepath,
+            program_name: field_program_name,
+            safe_terminal: field_safe_terminal,
         })
     }
 }
 
-impl<'a> ValidatedDecode<Binary> for ExecuteInTerminalRpc<'a> {
+impl ValidatedDecode<Binary> for ExecuteInTerminalRpc<'_> {
     fn decode_with_validation(
         reader: &mut BinaryReader<'_>,
         _: &Validation,
@@ -23671,23 +25118,27 @@ pub struct ExecuteInTerminalRpcRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for ExecuteInTerminalRpcRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(1)?];
-        let request: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let source: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let filepath: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let basepath: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let program_name: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let safe_terminal: bool = flags[0] & 1 != 0;
+        let field_request: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_source: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_filepath: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_basepath: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_program_name: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_safe_terminal: bool = flags[0] & 1 != 0;
         Ok(Self {
-            request,
-            source,
-            filepath,
-            basepath,
-            program_name,
-            safe_terminal,
+            request: field_request,
+            source: field_source,
+            filepath: field_filepath,
+            basepath: field_basepath,
+            program_name: field_program_name,
+            safe_terminal: field_safe_terminal,
         })
     }
     fn decode_ref_with_validation(
@@ -23698,7 +25149,7 @@ impl<'a> BorrowDecode<'a, Binary> for ExecuteInTerminalRpcRef<'a> {
     }
 }
 
-impl<'a> ExecuteInTerminalRpcRef<'a> {
+impl ExecuteInTerminalRpcRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> ExecuteInTerminalRpc<'static> {
         ExecuteInTerminalRpc {
@@ -23720,7 +25171,7 @@ impl Message for ExecuteInTerminalRpc<'_> {
     const ID: u32 = 63;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
-        limit: 16777216,
+        limit: 16_777_216,
         message_item_size: None,
         response_item_size: None,
         message_items: Validation::Any,
@@ -23745,13 +25196,13 @@ pub struct EndGameRpc<'a> {
     pub company_ip: Cow<'a, str>,
 }
 
-impl<'a> Validatable for EndGameRpc<'a> {
+impl Validatable for EndGameRpc<'_> {
     fn validate(&self, _: &Validation) -> Result<(), ValidationError> {
         Ok(())
     }
 }
 
-impl<'a> Metadata for EndGameRpc<'a> {
+impl Metadata for EndGameRpc<'_> {
     const TAGS: &'static [Tag] = &[];
     const FIELDS: &'static [FieldMetadata] = &[
         FieldMetadata {
@@ -23769,7 +25220,7 @@ impl<'a> Metadata for EndGameRpc<'a> {
     ];
 }
 
-impl<'a> FieldAccess for EndGameRpc<'a> {
+impl FieldAccess for EndGameRpc<'_> {
     fn fields(&self) -> &'static [FieldMetadata] {
         Self::FIELDS
     }
@@ -23783,13 +25234,13 @@ impl<'a> FieldAccess for EndGameRpc<'a> {
     }
 }
 
-impl<'a> AsValueRef for EndGameRpc<'a> {
+impl AsValueRef for EndGameRpc<'_> {
     fn as_value_ref(&self) -> ValueRef<'_> {
         ValueRef::Struct(self)
     }
 }
 
-impl<'a> Encode<Binary> for EndGameRpc<'a> {
+impl Encode<Binary> for EndGameRpc<'_> {
     fn encode(&self, writer: &mut BinaryWriter) -> Result<(), typecast_binary::Error> {
         Encode::<Binary>::encode(&self.request, writer)?;
         Encode::<Binary>::encode(&self.strikes, writer)?;
@@ -23799,19 +25250,23 @@ impl<'a> Encode<Binary> for EndGameRpc<'a> {
 }
 
 impl<'a> Decode<Binary> for EndGameRpc<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let request: u32 = Decode::<Binary>::decode(reader)?;
-        let strikes: u32 = Decode::<Binary>::decode(reader)?;
-        let company_ip: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
+        let field_request: u32 = Decode::<Binary>::decode(reader)?;
+        let field_strikes: u32 = Decode::<Binary>::decode(reader)?;
+        let field_company_ip: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
         Ok(Self {
-            request,
-            strikes,
-            company_ip,
+            request: field_request,
+            strikes: field_strikes,
+            company_ip: field_company_ip,
         })
     }
 }
 
-impl<'a> ValidatedDecode<Binary> for EndGameRpc<'a> {
+impl ValidatedDecode<Binary> for EndGameRpc<'_> {
     fn decode_with_validation(
         reader: &mut BinaryReader<'_>,
         _: &Validation,
@@ -23828,16 +25283,20 @@ pub struct EndGameRpcRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for EndGameRpcRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
-        let request: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let strikes: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let company_ip: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_request: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_strikes: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_company_ip: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
         Ok(Self {
-            request,
-            strikes,
-            company_ip,
+            request: field_request,
+            strikes: field_strikes,
+            company_ip: field_company_ip,
         })
     }
     fn decode_ref_with_validation(
@@ -23848,7 +25307,7 @@ impl<'a> BorrowDecode<'a, Binary> for EndGameRpcRef<'a> {
     }
 }
 
-impl<'a> EndGameRpcRef<'a> {
+impl EndGameRpcRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> EndGameRpc<'static> {
         EndGameRpc {
@@ -23867,7 +25326,7 @@ impl Message for EndGameRpc<'_> {
     const ID: u32 = 64;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
-        limit: 16777216,
+        limit: 16_777_216,
         message_item_size: None,
         response_item_size: None,
         message_items: Validation::Any,
@@ -23890,13 +25349,13 @@ pub struct RunPaymentRpc<'a> {
     pub kind: Cow<'a, str>,
 }
 
-impl<'a> Validatable for RunPaymentRpc<'a> {
+impl Validatable for RunPaymentRpc<'_> {
     fn validate(&self, _: &Validation) -> Result<(), ValidationError> {
         Ok(())
     }
 }
 
-impl<'a> Metadata for RunPaymentRpc<'a> {
+impl Metadata for RunPaymentRpc<'_> {
     const TAGS: &'static [Tag] = &[];
     const FIELDS: &'static [FieldMetadata] = &[
         FieldMetadata {
@@ -23910,7 +25369,7 @@ impl<'a> Metadata for RunPaymentRpc<'a> {
     ];
 }
 
-impl<'a> FieldAccess for RunPaymentRpc<'a> {
+impl FieldAccess for RunPaymentRpc<'_> {
     fn fields(&self) -> &'static [FieldMetadata] {
         Self::FIELDS
     }
@@ -23923,13 +25382,13 @@ impl<'a> FieldAccess for RunPaymentRpc<'a> {
     }
 }
 
-impl<'a> AsValueRef for RunPaymentRpc<'a> {
+impl AsValueRef for RunPaymentRpc<'_> {
     fn as_value_ref(&self) -> ValueRef<'_> {
         ValueRef::Struct(self)
     }
 }
 
-impl<'a> Encode<Binary> for RunPaymentRpc<'a> {
+impl Encode<Binary> for RunPaymentRpc<'_> {
     fn encode(&self, writer: &mut BinaryWriter) -> Result<(), typecast_binary::Error> {
         Encode::<Binary>::encode(&self.request, writer)?;
         Encode::<Binary>::encode(&self.kind, writer)?;
@@ -23938,14 +25397,21 @@ impl<'a> Encode<Binary> for RunPaymentRpc<'a> {
 }
 
 impl<'a> Decode<Binary> for RunPaymentRpc<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let request: u32 = Decode::<Binary>::decode(reader)?;
-        let kind: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
-        Ok(Self { request, kind })
+        let field_request: u32 = Decode::<Binary>::decode(reader)?;
+        let field_kind: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
+        Ok(Self {
+            request: field_request,
+            kind: field_kind,
+        })
     }
 }
 
-impl<'a> ValidatedDecode<Binary> for RunPaymentRpc<'a> {
+impl ValidatedDecode<Binary> for RunPaymentRpc<'_> {
     fn decode_with_validation(
         reader: &mut BinaryReader<'_>,
         _: &Validation,
@@ -23961,12 +25427,19 @@ pub struct RunPaymentRpcRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for RunPaymentRpcRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
-        let request: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let kind: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        Ok(Self { request, kind })
+        let field_request: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_kind: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        Ok(Self {
+            request: field_request,
+            kind: field_kind,
+        })
     }
     fn decode_ref_with_validation(
         reader: &mut BinaryReader<'a>,
@@ -23976,7 +25449,7 @@ impl<'a> BorrowDecode<'a, Binary> for RunPaymentRpcRef<'a> {
     }
 }
 
-impl<'a> RunPaymentRpcRef<'a> {
+impl RunPaymentRpcRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> RunPaymentRpc<'static> {
         RunPaymentRpc {
@@ -23994,7 +25467,7 @@ impl Message for RunPaymentRpc<'_> {
     const ID: u32 = 65;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
-        limit: 16777216,
+        limit: 16_777_216,
         message_item_size: None,
         response_item_size: None,
         message_items: Validation::Any,
@@ -24017,13 +25490,13 @@ pub struct ReleaseLibraryVersionRpc<'a> {
     pub library: Cow<'a, str>,
 }
 
-impl<'a> Validatable for ReleaseLibraryVersionRpc<'a> {
+impl Validatable for ReleaseLibraryVersionRpc<'_> {
     fn validate(&self, _: &Validation) -> Result<(), ValidationError> {
         Ok(())
     }
 }
 
-impl<'a> Metadata for ReleaseLibraryVersionRpc<'a> {
+impl Metadata for ReleaseLibraryVersionRpc<'_> {
     const TAGS: &'static [Tag] = &[];
     const FIELDS: &'static [FieldMetadata] = &[
         FieldMetadata {
@@ -24037,7 +25510,7 @@ impl<'a> Metadata for ReleaseLibraryVersionRpc<'a> {
     ];
 }
 
-impl<'a> FieldAccess for ReleaseLibraryVersionRpc<'a> {
+impl FieldAccess for ReleaseLibraryVersionRpc<'_> {
     fn fields(&self) -> &'static [FieldMetadata] {
         Self::FIELDS
     }
@@ -24050,13 +25523,13 @@ impl<'a> FieldAccess for ReleaseLibraryVersionRpc<'a> {
     }
 }
 
-impl<'a> AsValueRef for ReleaseLibraryVersionRpc<'a> {
+impl AsValueRef for ReleaseLibraryVersionRpc<'_> {
     fn as_value_ref(&self) -> ValueRef<'_> {
         ValueRef::Struct(self)
     }
 }
 
-impl<'a> Encode<Binary> for ReleaseLibraryVersionRpc<'a> {
+impl Encode<Binary> for ReleaseLibraryVersionRpc<'_> {
     fn encode(&self, writer: &mut BinaryWriter) -> Result<(), typecast_binary::Error> {
         Encode::<Binary>::encode(&self.request, writer)?;
         Encode::<Binary>::encode(&self.library, writer)?;
@@ -24065,14 +25538,21 @@ impl<'a> Encode<Binary> for ReleaseLibraryVersionRpc<'a> {
 }
 
 impl<'a> Decode<Binary> for ReleaseLibraryVersionRpc<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let request: u32 = Decode::<Binary>::decode(reader)?;
-        let library: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
-        Ok(Self { request, library })
+        let field_request: u32 = Decode::<Binary>::decode(reader)?;
+        let field_library: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
+        Ok(Self {
+            request: field_request,
+            library: field_library,
+        })
     }
 }
 
-impl<'a> ValidatedDecode<Binary> for ReleaseLibraryVersionRpc<'a> {
+impl ValidatedDecode<Binary> for ReleaseLibraryVersionRpc<'_> {
     fn decode_with_validation(
         reader: &mut BinaryReader<'_>,
         _: &Validation,
@@ -24088,12 +25568,19 @@ pub struct ReleaseLibraryVersionRpcRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for ReleaseLibraryVersionRpcRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
-        let request: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let library: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        Ok(Self { request, library })
+        let field_request: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_library: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        Ok(Self {
+            request: field_request,
+            library: field_library,
+        })
     }
     fn decode_ref_with_validation(
         reader: &mut BinaryReader<'a>,
@@ -24103,7 +25590,7 @@ impl<'a> BorrowDecode<'a, Binary> for ReleaseLibraryVersionRpcRef<'a> {
     }
 }
 
-impl<'a> ReleaseLibraryVersionRpcRef<'a> {
+impl ReleaseLibraryVersionRpcRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> ReleaseLibraryVersionRpc<'static> {
         ReleaseLibraryVersionRpc {
@@ -24121,7 +25608,7 @@ impl Message for ReleaseLibraryVersionRpc<'_> {
     const ID: u32 = 66;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
-        limit: 16777216,
+        limit: 16_777_216,
         message_item_size: None,
         response_item_size: None,
         message_items: Validation::Any,
@@ -24145,13 +25632,13 @@ pub struct RateCtfRpc<'a> {
     pub difficulty: i64,
 }
 
-impl<'a> Validatable for RateCtfRpc<'a> {
+impl Validatable for RateCtfRpc<'_> {
     fn validate(&self, _: &Validation) -> Result<(), ValidationError> {
         Ok(())
     }
 }
 
-impl<'a> Metadata for RateCtfRpc<'a> {
+impl Metadata for RateCtfRpc<'_> {
     const TAGS: &'static [Tag] = &[];
     const FIELDS: &'static [FieldMetadata] = &[
         FieldMetadata {
@@ -24173,7 +25660,7 @@ impl<'a> Metadata for RateCtfRpc<'a> {
     ];
 }
 
-impl<'a> FieldAccess for RateCtfRpc<'a> {
+impl FieldAccess for RateCtfRpc<'_> {
     fn fields(&self) -> &'static [FieldMetadata] {
         Self::FIELDS
     }
@@ -24188,13 +25675,13 @@ impl<'a> FieldAccess for RateCtfRpc<'a> {
     }
 }
 
-impl<'a> AsValueRef for RateCtfRpc<'a> {
+impl AsValueRef for RateCtfRpc<'_> {
     fn as_value_ref(&self) -> ValueRef<'_> {
         ValueRef::Struct(self)
     }
 }
 
-impl<'a> Encode<Binary> for RateCtfRpc<'a> {
+impl Encode<Binary> for RateCtfRpc<'_> {
     fn encode(&self, writer: &mut BinaryWriter) -> Result<(), typecast_binary::Error> {
         Encode::<Binary>::encode(&self.request, writer)?;
         Encode::<Binary>::encode(&self.event_name, writer)?;
@@ -24205,21 +25692,25 @@ impl<'a> Encode<Binary> for RateCtfRpc<'a> {
 }
 
 impl<'a> Decode<Binary> for RateCtfRpc<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let request: u32 = Decode::<Binary>::decode(reader)?;
-        let event_name: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
-        let quality: i64 = Decode::<Binary>::decode(reader)?;
-        let difficulty: i64 = Decode::<Binary>::decode(reader)?;
+        let field_request: u32 = Decode::<Binary>::decode(reader)?;
+        let field_event_name: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
+        let field_quality: i64 = Decode::<Binary>::decode(reader)?;
+        let field_difficulty: i64 = Decode::<Binary>::decode(reader)?;
         Ok(Self {
-            request,
-            event_name,
-            quality,
-            difficulty,
+            request: field_request,
+            event_name: field_event_name,
+            quality: field_quality,
+            difficulty: field_difficulty,
         })
     }
 }
 
-impl<'a> ValidatedDecode<Binary> for RateCtfRpc<'a> {
+impl ValidatedDecode<Binary> for RateCtfRpc<'_> {
     fn decode_with_validation(
         reader: &mut BinaryReader<'_>,
         _: &Validation,
@@ -24237,18 +25728,22 @@ pub struct RateCtfRpcRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for RateCtfRpcRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
-        let request: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let event_name: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let quality: i64 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let difficulty: i64 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_request: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_event_name: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_quality: i64 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_difficulty: i64 = BorrowDecode::<Binary>::decode_ref(reader)?;
         Ok(Self {
-            request,
-            event_name,
-            quality,
-            difficulty,
+            request: field_request,
+            event_name: field_event_name,
+            quality: field_quality,
+            difficulty: field_difficulty,
         })
     }
     fn decode_ref_with_validation(
@@ -24259,7 +25754,7 @@ impl<'a> BorrowDecode<'a, Binary> for RateCtfRpcRef<'a> {
     }
 }
 
-impl<'a> RateCtfRpcRef<'a> {
+impl RateCtfRpcRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> RateCtfRpc<'static> {
         RateCtfRpc {
@@ -24279,7 +25774,7 @@ impl Message for RateCtfRpc<'_> {
     const ID: u32 = 67;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
-        limit: 16777216,
+        limit: 16_777_216,
         message_item_size: None,
         response_item_size: None,
         message_items: Validation::Any,
@@ -24344,8 +25839,8 @@ impl Encode<Binary> for SpawnCtfNetworkRpc {
 
 impl Decode<Binary> for SpawnCtfNetworkRpc {
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let request: u32 = Decode::<Binary>::decode(reader)?;
-        Ok(Self { request })
+        let field_request: u32 = Decode::<Binary>::decode(reader)?;
+        Ok(Self { request: field_request })
     }
 }
 
@@ -24380,7 +25875,7 @@ impl Message for SpawnCtfNetworkRpc {
     const ID: u32 = 68;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
-        limit: 16777216,
+        limit: 16_777_216,
         message_item_size: None,
         response_item_size: None,
         message_items: Validation::Any,
@@ -24410,13 +25905,13 @@ pub struct ConfigureComputerRpc<'a> {
     pub fixture: Cow<'a, str>,
 }
 
-impl<'a> Validatable for ConfigureComputerRpc<'a> {
+impl Validatable for ConfigureComputerRpc<'_> {
     fn validate(&self, _: &Validation) -> Result<(), ValidationError> {
         Ok(())
     }
 }
 
-impl<'a> Metadata for ConfigureComputerRpc<'a> {
+impl Metadata for ConfigureComputerRpc<'_> {
     const TAGS: &'static [Tag] = &[];
     const FIELDS: &'static [FieldMetadata] = &[
         FieldMetadata {
@@ -24434,7 +25929,7 @@ impl<'a> Metadata for ConfigureComputerRpc<'a> {
     ];
 }
 
-impl<'a> FieldAccess for ConfigureComputerRpc<'a> {
+impl FieldAccess for ConfigureComputerRpc<'_> {
     fn fields(&self) -> &'static [FieldMetadata] {
         Self::FIELDS
     }
@@ -24448,13 +25943,13 @@ impl<'a> FieldAccess for ConfigureComputerRpc<'a> {
     }
 }
 
-impl<'a> AsValueRef for ConfigureComputerRpc<'a> {
+impl AsValueRef for ConfigureComputerRpc<'_> {
     fn as_value_ref(&self) -> ValueRef<'_> {
         ValueRef::Struct(self)
     }
 }
 
-impl<'a> Encode<Binary> for ConfigureComputerRpc<'a> {
+impl Encode<Binary> for ConfigureComputerRpc<'_> {
     fn encode(&self, writer: &mut BinaryWriter) -> Result<(), typecast_binary::Error> {
         Encode::<Binary>::encode(&self.request, writer)?;
         Encode::<Binary>::encode(&self.local_ip, writer)?;
@@ -24464,15 +25959,23 @@ impl<'a> Encode<Binary> for ConfigureComputerRpc<'a> {
 }
 
 impl<'a> Decode<Binary> for ConfigureComputerRpc<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let request: u32 = Decode::<Binary>::decode(reader)?;
-        let local_ip: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
-        let fixture: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
-        Ok(Self { request, local_ip, fixture })
+        let field_request: u32 = Decode::<Binary>::decode(reader)?;
+        let field_local_ip: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
+        let field_fixture: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
+        Ok(Self {
+            request: field_request,
+            local_ip: field_local_ip,
+            fixture: field_fixture,
+        })
     }
 }
 
-impl<'a> ValidatedDecode<Binary> for ConfigureComputerRpc<'a> {
+impl ValidatedDecode<Binary> for ConfigureComputerRpc<'_> {
     fn decode_with_validation(
         reader: &mut BinaryReader<'_>,
         _: &Validation,
@@ -24489,13 +25992,21 @@ pub struct ConfigureComputerRpcRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for ConfigureComputerRpcRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
-        let request: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let local_ip: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let fixture: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        Ok(Self { request, local_ip, fixture })
+        let field_request: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_local_ip: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_fixture: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        Ok(Self {
+            request: field_request,
+            local_ip: field_local_ip,
+            fixture: field_fixture,
+        })
     }
     fn decode_ref_with_validation(
         reader: &mut BinaryReader<'a>,
@@ -24505,7 +26016,7 @@ impl<'a> BorrowDecode<'a, Binary> for ConfigureComputerRpcRef<'a> {
     }
 }
 
-impl<'a> ConfigureComputerRpcRef<'a> {
+impl ConfigureComputerRpcRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> ConfigureComputerRpc<'static> {
         ConfigureComputerRpc {
@@ -24524,7 +26035,7 @@ impl Message for ConfigureComputerRpc<'_> {
     const ID: u32 = 69;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
-        limit: 16777216,
+        limit: 16_777_216,
         message_item_size: None,
         response_item_size: None,
         message_items: Validation::Any,
@@ -24552,13 +26063,13 @@ pub struct ZeroDayStateRpc<'a> {
     pub bind_to: Cow<'a, str>,
 }
 
-impl<'a> Validatable for ZeroDayStateRpc<'a> {
+impl Validatable for ZeroDayStateRpc<'_> {
     fn validate(&self, _: &Validation) -> Result<(), ValidationError> {
         Ok(())
     }
 }
 
-impl<'a> Metadata for ZeroDayStateRpc<'a> {
+impl Metadata for ZeroDayStateRpc<'_> {
     const TAGS: &'static [Tag] = &[];
     const FIELDS: &'static [FieldMetadata] = &[
         FieldMetadata {
@@ -24592,7 +26103,7 @@ impl<'a> Metadata for ZeroDayStateRpc<'a> {
     ];
 }
 
-impl<'a> FieldAccess for ZeroDayStateRpc<'a> {
+impl FieldAccess for ZeroDayStateRpc<'_> {
     fn fields(&self) -> &'static [FieldMetadata] {
         Self::FIELDS
     }
@@ -24610,13 +26121,13 @@ impl<'a> FieldAccess for ZeroDayStateRpc<'a> {
     }
 }
 
-impl<'a> AsValueRef for ZeroDayStateRpc<'a> {
+impl AsValueRef for ZeroDayStateRpc<'_> {
     fn as_value_ref(&self) -> ValueRef<'_> {
         ValueRef::Struct(self)
     }
 }
 
-impl<'a> Encode<Binary> for ZeroDayStateRpc<'a> {
+impl Encode<Binary> for ZeroDayStateRpc<'_> {
     fn encode(&self, writer: &mut BinaryWriter) -> Result<(), typecast_binary::Error> {
         let mut flags = [0; 1];
         if self.open {
@@ -24638,28 +26149,32 @@ impl<'a> Encode<Binary> for ZeroDayStateRpc<'a> {
 }
 
 impl<'a> Decode<Binary> for ZeroDayStateRpc<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(7)?];
-        let request: u32 = Decode::<Binary>::decode(reader)?;
-        let player_id: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
-        let open: bool = flags[0] & 1 != 0;
-        let fresh: bool = flags[0] & 2 != 0;
-        let first_rumor: bool = flags[0] & 4 != 0;
-        let bind_user: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
-        let bind_to: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
+        let field_request: u32 = Decode::<Binary>::decode(reader)?;
+        let field_player_id: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
+        let field_open: bool = flags[0] & 1 != 0;
+        let field_fresh: bool = flags[0] & 2 != 0;
+        let field_first_rumor: bool = flags[0] & 4 != 0;
+        let field_bind_user: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
+        let field_bind_to: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
         Ok(Self {
-            request,
-            player_id,
-            open,
-            fresh,
-            first_rumor,
-            bind_user,
-            bind_to,
+            request: field_request,
+            player_id: field_player_id,
+            open: field_open,
+            fresh: field_fresh,
+            first_rumor: field_first_rumor,
+            bind_user: field_bind_user,
+            bind_to: field_bind_to,
         })
     }
 }
 
-impl<'a> ValidatedDecode<Binary> for ZeroDayStateRpc<'a> {
+impl ValidatedDecode<Binary> for ZeroDayStateRpc<'_> {
     fn decode_with_validation(
         reader: &mut BinaryReader<'_>,
         _: &Validation,
@@ -24680,25 +26195,29 @@ pub struct ZeroDayStateRpcRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for ZeroDayStateRpcRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(7)?];
-        let request: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let player_id: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let open: bool = flags[0] & 1 != 0;
-        let fresh: bool = flags[0] & 2 != 0;
-        let first_rumor: bool = flags[0] & 4 != 0;
-        let bind_user: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let bind_to: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_request: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_player_id: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_open: bool = flags[0] & 1 != 0;
+        let field_fresh: bool = flags[0] & 2 != 0;
+        let field_first_rumor: bool = flags[0] & 4 != 0;
+        let field_bind_user: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_bind_to: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
         Ok(Self {
-            request,
-            player_id,
-            open,
-            fresh,
-            first_rumor,
-            bind_user,
-            bind_to,
+            request: field_request,
+            player_id: field_player_id,
+            open: field_open,
+            fresh: field_fresh,
+            first_rumor: field_first_rumor,
+            bind_user: field_bind_user,
+            bind_to: field_bind_to,
         })
     }
     fn decode_ref_with_validation(
@@ -24709,7 +26228,7 @@ impl<'a> BorrowDecode<'a, Binary> for ZeroDayStateRpcRef<'a> {
     }
 }
 
-impl<'a> ZeroDayStateRpcRef<'a> {
+impl ZeroDayStateRpcRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> ZeroDayStateRpc<'static> {
         ZeroDayStateRpc {
@@ -24732,7 +26251,7 @@ impl Message for ZeroDayStateRpc<'_> {
     const ID: u32 = 70;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
-        limit: 16777216,
+        limit: 16_777_216,
         message_item_size: None,
         response_item_size: None,
         message_items: Validation::Any,
@@ -24758,13 +26277,13 @@ pub struct CaptureMirrorRpc<'a> {
     pub captures: u32,
 }
 
-impl<'a> Validatable for CaptureMirrorRpc<'a> {
+impl Validatable for CaptureMirrorRpc<'_> {
     fn validate(&self, _: &Validation) -> Result<(), ValidationError> {
         Ok(())
     }
 }
 
-impl<'a> Metadata for CaptureMirrorRpc<'a> {
+impl Metadata for CaptureMirrorRpc<'_> {
     const TAGS: &'static [Tag] = &[];
     const FIELDS: &'static [FieldMetadata] = &[
         FieldMetadata {
@@ -24790,7 +26309,7 @@ impl<'a> Metadata for CaptureMirrorRpc<'a> {
     ];
 }
 
-impl<'a> FieldAccess for CaptureMirrorRpc<'a> {
+impl FieldAccess for CaptureMirrorRpc<'_> {
     fn fields(&self) -> &'static [FieldMetadata] {
         Self::FIELDS
     }
@@ -24806,13 +26325,13 @@ impl<'a> FieldAccess for CaptureMirrorRpc<'a> {
     }
 }
 
-impl<'a> AsValueRef for CaptureMirrorRpc<'a> {
+impl AsValueRef for CaptureMirrorRpc<'_> {
     fn as_value_ref(&self) -> ValueRef<'_> {
         ValueRef::Struct(self)
     }
 }
 
-impl<'a> Encode<Binary> for CaptureMirrorRpc<'a> {
+impl Encode<Binary> for CaptureMirrorRpc<'_> {
     fn encode(&self, writer: &mut BinaryWriter) -> Result<(), typecast_binary::Error> {
         Encode::<Binary>::encode(&self.request, writer)?;
         Encode::<Binary>::encode(&self.source, writer)?;
@@ -24824,23 +26343,27 @@ impl<'a> Encode<Binary> for CaptureMirrorRpc<'a> {
 }
 
 impl<'a> Decode<Binary> for CaptureMirrorRpc<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let request: u32 = Decode::<Binary>::decode(reader)?;
-        let source: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
-        let width: u32 = Decode::<Binary>::decode(reader)?;
-        let height: u32 = Decode::<Binary>::decode(reader)?;
-        let captures: u32 = Decode::<Binary>::decode(reader)?;
+        let field_request: u32 = Decode::<Binary>::decode(reader)?;
+        let field_source: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
+        let field_width: u32 = Decode::<Binary>::decode(reader)?;
+        let field_height: u32 = Decode::<Binary>::decode(reader)?;
+        let field_captures: u32 = Decode::<Binary>::decode(reader)?;
         Ok(Self {
-            request,
-            source,
-            width,
-            height,
-            captures,
+            request: field_request,
+            source: field_source,
+            width: field_width,
+            height: field_height,
+            captures: field_captures,
         })
     }
 }
 
-impl<'a> ValidatedDecode<Binary> for CaptureMirrorRpc<'a> {
+impl ValidatedDecode<Binary> for CaptureMirrorRpc<'_> {
     fn decode_with_validation(
         reader: &mut BinaryReader<'_>,
         _: &Validation,
@@ -24859,20 +26382,24 @@ pub struct CaptureMirrorRpcRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for CaptureMirrorRpcRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
-        let request: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let source: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let width: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let height: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let captures: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_request: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_source: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_width: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_height: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_captures: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
         Ok(Self {
-            request,
-            source,
-            width,
-            height,
-            captures,
+            request: field_request,
+            source: field_source,
+            width: field_width,
+            height: field_height,
+            captures: field_captures,
         })
     }
     fn decode_ref_with_validation(
@@ -24883,7 +26410,7 @@ impl<'a> BorrowDecode<'a, Binary> for CaptureMirrorRpcRef<'a> {
     }
 }
 
-impl<'a> CaptureMirrorRpcRef<'a> {
+impl CaptureMirrorRpcRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> CaptureMirrorRpc<'static> {
         CaptureMirrorRpc {
@@ -24904,7 +26431,7 @@ impl Message for CaptureMirrorRpc<'_> {
     const ID: u32 = 71;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
-        limit: 16777216,
+        limit: 16_777_216,
         message_item_size: None,
         response_item_size: None,
         message_items: Validation::Any,
@@ -24930,13 +26457,13 @@ pub struct RunInPlayerTerminalRpc<'a> {
     pub program_name: Cow<'a, str>,
 }
 
-impl<'a> Validatable for RunInPlayerTerminalRpc<'a> {
+impl Validatable for RunInPlayerTerminalRpc<'_> {
     fn validate(&self, _: &Validation) -> Result<(), ValidationError> {
         Ok(())
     }
 }
 
-impl<'a> Metadata for RunInPlayerTerminalRpc<'a> {
+impl Metadata for RunInPlayerTerminalRpc<'_> {
     const TAGS: &'static [Tag] = &[];
     const FIELDS: &'static [FieldMetadata] = &[
         FieldMetadata {
@@ -24954,7 +26481,7 @@ impl<'a> Metadata for RunInPlayerTerminalRpc<'a> {
     ];
 }
 
-impl<'a> FieldAccess for RunInPlayerTerminalRpc<'a> {
+impl FieldAccess for RunInPlayerTerminalRpc<'_> {
     fn fields(&self) -> &'static [FieldMetadata] {
         Self::FIELDS
     }
@@ -24968,13 +26495,13 @@ impl<'a> FieldAccess for RunInPlayerTerminalRpc<'a> {
     }
 }
 
-impl<'a> AsValueRef for RunInPlayerTerminalRpc<'a> {
+impl AsValueRef for RunInPlayerTerminalRpc<'_> {
     fn as_value_ref(&self) -> ValueRef<'_> {
         ValueRef::Struct(self)
     }
 }
 
-impl<'a> Encode<Binary> for RunInPlayerTerminalRpc<'a> {
+impl Encode<Binary> for RunInPlayerTerminalRpc<'_> {
     fn encode(&self, writer: &mut BinaryWriter) -> Result<(), typecast_binary::Error> {
         Encode::<Binary>::encode(&self.request, writer)?;
         Encode::<Binary>::encode(&self.source, writer)?;
@@ -24984,19 +26511,23 @@ impl<'a> Encode<Binary> for RunInPlayerTerminalRpc<'a> {
 }
 
 impl<'a> Decode<Binary> for RunInPlayerTerminalRpc<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let request: u32 = Decode::<Binary>::decode(reader)?;
-        let source: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
-        let program_name: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
+        let field_request: u32 = Decode::<Binary>::decode(reader)?;
+        let field_source: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
+        let field_program_name: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
         Ok(Self {
-            request,
-            source,
-            program_name,
+            request: field_request,
+            source: field_source,
+            program_name: field_program_name,
         })
     }
 }
 
-impl<'a> ValidatedDecode<Binary> for RunInPlayerTerminalRpc<'a> {
+impl ValidatedDecode<Binary> for RunInPlayerTerminalRpc<'_> {
     fn decode_with_validation(
         reader: &mut BinaryReader<'_>,
         _: &Validation,
@@ -25013,16 +26544,20 @@ pub struct RunInPlayerTerminalRpcRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for RunInPlayerTerminalRpcRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
-        let request: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let source: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let program_name: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_request: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_source: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_program_name: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
         Ok(Self {
-            request,
-            source,
-            program_name,
+            request: field_request,
+            source: field_source,
+            program_name: field_program_name,
         })
     }
     fn decode_ref_with_validation(
@@ -25033,7 +26568,7 @@ impl<'a> BorrowDecode<'a, Binary> for RunInPlayerTerminalRpcRef<'a> {
     }
 }
 
-impl<'a> RunInPlayerTerminalRpcRef<'a> {
+impl RunInPlayerTerminalRpcRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> RunInPlayerTerminalRpc<'static> {
         RunInPlayerTerminalRpc {
@@ -25052,7 +26587,7 @@ impl Message for RunInPlayerTerminalRpc<'_> {
     const ID: u32 = 72;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
-        limit: 16777216,
+        limit: 16_777_216,
         message_item_size: None,
         response_item_size: None,
         message_items: Validation::Any,
@@ -25077,13 +26612,13 @@ pub struct CapturePlayerTerminalRpc<'a> {
     pub title: Cow<'a, str>,
 }
 
-impl<'a> Validatable for CapturePlayerTerminalRpc<'a> {
+impl Validatable for CapturePlayerTerminalRpc<'_> {
     fn validate(&self, _: &Validation) -> Result<(), ValidationError> {
         Ok(())
     }
 }
 
-impl<'a> Metadata for CapturePlayerTerminalRpc<'a> {
+impl Metadata for CapturePlayerTerminalRpc<'_> {
     const TAGS: &'static [Tag] = &[];
     const FIELDS: &'static [FieldMetadata] = &[
         FieldMetadata {
@@ -25101,7 +26636,7 @@ impl<'a> Metadata for CapturePlayerTerminalRpc<'a> {
     ];
 }
 
-impl<'a> FieldAccess for CapturePlayerTerminalRpc<'a> {
+impl FieldAccess for CapturePlayerTerminalRpc<'_> {
     fn fields(&self) -> &'static [FieldMetadata] {
         Self::FIELDS
     }
@@ -25115,13 +26650,13 @@ impl<'a> FieldAccess for CapturePlayerTerminalRpc<'a> {
     }
 }
 
-impl<'a> AsValueRef for CapturePlayerTerminalRpc<'a> {
+impl AsValueRef for CapturePlayerTerminalRpc<'_> {
     fn as_value_ref(&self) -> ValueRef<'_> {
         ValueRef::Struct(self)
     }
 }
 
-impl<'a> Encode<Binary> for CapturePlayerTerminalRpc<'a> {
+impl Encode<Binary> for CapturePlayerTerminalRpc<'_> {
     fn encode(&self, writer: &mut BinaryWriter) -> Result<(), typecast_binary::Error> {
         Encode::<Binary>::encode(&self.request, writer)?;
         Encode::<Binary>::encode(&self.pid, writer)?;
@@ -25131,15 +26666,23 @@ impl<'a> Encode<Binary> for CapturePlayerTerminalRpc<'a> {
 }
 
 impl<'a> Decode<Binary> for CapturePlayerTerminalRpc<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let request: u32 = Decode::<Binary>::decode(reader)?;
-        let pid: i32 = Decode::<Binary>::decode(reader)?;
-        let title: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
-        Ok(Self { request, pid, title })
+        let field_request: u32 = Decode::<Binary>::decode(reader)?;
+        let field_pid: i32 = Decode::<Binary>::decode(reader)?;
+        let field_title: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
+        Ok(Self {
+            request: field_request,
+            pid: field_pid,
+            title: field_title,
+        })
     }
 }
 
-impl<'a> ValidatedDecode<Binary> for CapturePlayerTerminalRpc<'a> {
+impl ValidatedDecode<Binary> for CapturePlayerTerminalRpc<'_> {
     fn decode_with_validation(
         reader: &mut BinaryReader<'_>,
         _: &Validation,
@@ -25156,13 +26699,21 @@ pub struct CapturePlayerTerminalRpcRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for CapturePlayerTerminalRpcRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
-        let request: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let pid: i32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let title: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        Ok(Self { request, pid, title })
+        let field_request: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_pid: i32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_title: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        Ok(Self {
+            request: field_request,
+            pid: field_pid,
+            title: field_title,
+        })
     }
     fn decode_ref_with_validation(
         reader: &mut BinaryReader<'a>,
@@ -25172,7 +26723,7 @@ impl<'a> BorrowDecode<'a, Binary> for CapturePlayerTerminalRpcRef<'a> {
     }
 }
 
-impl<'a> CapturePlayerTerminalRpcRef<'a> {
+impl CapturePlayerTerminalRpcRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> CapturePlayerTerminalRpc<'static> {
         CapturePlayerTerminalRpc {
@@ -25191,7 +26742,7 @@ impl Message for CapturePlayerTerminalRpc<'_> {
     const ID: u32 = 73;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
-        limit: 16777216,
+        limit: 16_777_216,
         message_item_size: None,
         response_item_size: None,
         message_items: Validation::Any,
@@ -25218,13 +26769,13 @@ pub struct CaptureScriptWindowRpc<'a> {
     pub focus: Cow<'a, str>,
 }
 
-impl<'a> Validatable for CaptureScriptWindowRpc<'a> {
+impl Validatable for CaptureScriptWindowRpc<'_> {
     fn validate(&self, _: &Validation) -> Result<(), ValidationError> {
         Ok(())
     }
 }
 
-impl<'a> Metadata for CaptureScriptWindowRpc<'a> {
+impl Metadata for CaptureScriptWindowRpc<'_> {
     const TAGS: &'static [Tag] = &[];
     const FIELDS: &'static [FieldMetadata] = &[
         FieldMetadata {
@@ -25246,7 +26797,7 @@ impl<'a> Metadata for CaptureScriptWindowRpc<'a> {
     ];
 }
 
-impl<'a> FieldAccess for CaptureScriptWindowRpc<'a> {
+impl FieldAccess for CaptureScriptWindowRpc<'_> {
     fn fields(&self) -> &'static [FieldMetadata] {
         Self::FIELDS
     }
@@ -25261,13 +26812,13 @@ impl<'a> FieldAccess for CaptureScriptWindowRpc<'a> {
     }
 }
 
-impl<'a> AsValueRef for CaptureScriptWindowRpc<'a> {
+impl AsValueRef for CaptureScriptWindowRpc<'_> {
     fn as_value_ref(&self) -> ValueRef<'_> {
         ValueRef::Struct(self)
     }
 }
 
-impl<'a> Encode<Binary> for CaptureScriptWindowRpc<'a> {
+impl Encode<Binary> for CaptureScriptWindowRpc<'_> {
     fn encode(&self, writer: &mut BinaryWriter) -> Result<(), typecast_binary::Error> {
         Encode::<Binary>::encode(&self.request, writer)?;
         Encode::<Binary>::encode(&self.pid, writer)?;
@@ -25278,16 +26829,25 @@ impl<'a> Encode<Binary> for CaptureScriptWindowRpc<'a> {
 }
 
 impl<'a> Decode<Binary> for CaptureScriptWindowRpc<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let request: u32 = Decode::<Binary>::decode(reader)?;
-        let pid: i32 = Decode::<Binary>::decode(reader)?;
-        let title: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
-        let focus: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
-        Ok(Self { request, pid, title, focus })
+        let field_request: u32 = Decode::<Binary>::decode(reader)?;
+        let field_pid: i32 = Decode::<Binary>::decode(reader)?;
+        let field_title: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
+        let field_focus: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
+        Ok(Self {
+            request: field_request,
+            pid: field_pid,
+            title: field_title,
+            focus: field_focus,
+        })
     }
 }
 
-impl<'a> ValidatedDecode<Binary> for CaptureScriptWindowRpc<'a> {
+impl ValidatedDecode<Binary> for CaptureScriptWindowRpc<'_> {
     fn decode_with_validation(
         reader: &mut BinaryReader<'_>,
         _: &Validation,
@@ -25305,14 +26865,23 @@ pub struct CaptureScriptWindowRpcRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for CaptureScriptWindowRpcRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
-        let request: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let pid: i32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let title: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let focus: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        Ok(Self { request, pid, title, focus })
+        let field_request: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_pid: i32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_title: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_focus: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        Ok(Self {
+            request: field_request,
+            pid: field_pid,
+            title: field_title,
+            focus: field_focus,
+        })
     }
     fn decode_ref_with_validation(
         reader: &mut BinaryReader<'a>,
@@ -25322,7 +26891,7 @@ impl<'a> BorrowDecode<'a, Binary> for CaptureScriptWindowRpcRef<'a> {
     }
 }
 
-impl<'a> CaptureScriptWindowRpcRef<'a> {
+impl CaptureScriptWindowRpcRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> CaptureScriptWindowRpc<'static> {
         CaptureScriptWindowRpc {
@@ -25342,7 +26911,7 @@ impl Message for CaptureScriptWindowRpc<'_> {
     const ID: u32 = 74;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
-        limit: 16777216,
+        limit: 16_777_216,
         message_item_size: None,
         response_item_size: None,
         message_items: Validation::Any,
@@ -25366,13 +26935,13 @@ pub struct PressPlayerTerminalKeyRpc<'a> {
     pub key: Cow<'a, str>,
 }
 
-impl<'a> Validatable for PressPlayerTerminalKeyRpc<'a> {
+impl Validatable for PressPlayerTerminalKeyRpc<'_> {
     fn validate(&self, _: &Validation) -> Result<(), ValidationError> {
         Ok(())
     }
 }
 
-impl<'a> Metadata for PressPlayerTerminalKeyRpc<'a> {
+impl Metadata for PressPlayerTerminalKeyRpc<'_> {
     const TAGS: &'static [Tag] = &[];
     const FIELDS: &'static [FieldMetadata] = &[
         FieldMetadata {
@@ -25390,7 +26959,7 @@ impl<'a> Metadata for PressPlayerTerminalKeyRpc<'a> {
     ];
 }
 
-impl<'a> FieldAccess for PressPlayerTerminalKeyRpc<'a> {
+impl FieldAccess for PressPlayerTerminalKeyRpc<'_> {
     fn fields(&self) -> &'static [FieldMetadata] {
         Self::FIELDS
     }
@@ -25404,13 +26973,13 @@ impl<'a> FieldAccess for PressPlayerTerminalKeyRpc<'a> {
     }
 }
 
-impl<'a> AsValueRef for PressPlayerTerminalKeyRpc<'a> {
+impl AsValueRef for PressPlayerTerminalKeyRpc<'_> {
     fn as_value_ref(&self) -> ValueRef<'_> {
         ValueRef::Struct(self)
     }
 }
 
-impl<'a> Encode<Binary> for PressPlayerTerminalKeyRpc<'a> {
+impl Encode<Binary> for PressPlayerTerminalKeyRpc<'_> {
     fn encode(&self, writer: &mut BinaryWriter) -> Result<(), typecast_binary::Error> {
         Encode::<Binary>::encode(&self.request, writer)?;
         Encode::<Binary>::encode(&self.pid, writer)?;
@@ -25420,15 +26989,23 @@ impl<'a> Encode<Binary> for PressPlayerTerminalKeyRpc<'a> {
 }
 
 impl<'a> Decode<Binary> for PressPlayerTerminalKeyRpc<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let request: u32 = Decode::<Binary>::decode(reader)?;
-        let pid: i32 = Decode::<Binary>::decode(reader)?;
-        let key: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
-        Ok(Self { request, pid, key })
+        let field_request: u32 = Decode::<Binary>::decode(reader)?;
+        let field_pid: i32 = Decode::<Binary>::decode(reader)?;
+        let field_key: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
+        Ok(Self {
+            request: field_request,
+            pid: field_pid,
+            key: field_key,
+        })
     }
 }
 
-impl<'a> ValidatedDecode<Binary> for PressPlayerTerminalKeyRpc<'a> {
+impl ValidatedDecode<Binary> for PressPlayerTerminalKeyRpc<'_> {
     fn decode_with_validation(
         reader: &mut BinaryReader<'_>,
         _: &Validation,
@@ -25445,13 +27022,21 @@ pub struct PressPlayerTerminalKeyRpcRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for PressPlayerTerminalKeyRpcRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
-        let request: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let pid: i32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let key: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        Ok(Self { request, pid, key })
+        let field_request: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_pid: i32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_key: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        Ok(Self {
+            request: field_request,
+            pid: field_pid,
+            key: field_key,
+        })
     }
     fn decode_ref_with_validation(
         reader: &mut BinaryReader<'a>,
@@ -25461,7 +27046,7 @@ impl<'a> BorrowDecode<'a, Binary> for PressPlayerTerminalKeyRpcRef<'a> {
     }
 }
 
-impl<'a> PressPlayerTerminalKeyRpcRef<'a> {
+impl PressPlayerTerminalKeyRpcRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> PressPlayerTerminalKeyRpc<'static> {
         PressPlayerTerminalKeyRpc {
@@ -25480,7 +27065,7 @@ impl Message for PressPlayerTerminalKeyRpc<'_> {
     const ID: u32 = 75;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
-        limit: 16777216,
+        limit: 16_777_216,
         message_item_size: None,
         response_item_size: None,
         message_items: Validation::Any,
@@ -25551,10 +27136,17 @@ impl Encode<Binary> for TogglePlayerTerminalRegionRpc {
 }
 
 impl Decode<Binary> for TogglePlayerTerminalRegionRpc {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let request: u32 = Decode::<Binary>::decode(reader)?;
-        let pid: i32 = Decode::<Binary>::decode(reader)?;
-        Ok(Self { request, pid })
+        let field_request: u32 = Decode::<Binary>::decode(reader)?;
+        let field_pid: i32 = Decode::<Binary>::decode(reader)?;
+        Ok(Self {
+            request: field_request,
+            pid: field_pid,
+        })
     }
 }
 
@@ -25589,7 +27181,7 @@ impl Message for TogglePlayerTerminalRegionRpc {
     const ID: u32 = 76;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
-        limit: 16777216,
+        limit: 16_777_216,
         message_item_size: None,
         response_item_size: None,
         message_items: Validation::Any,
@@ -25660,10 +27252,17 @@ impl Encode<Binary> for ClosePlayerTerminalRpc {
 }
 
 impl Decode<Binary> for ClosePlayerTerminalRpc {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let request: u32 = Decode::<Binary>::decode(reader)?;
-        let pid: i32 = Decode::<Binary>::decode(reader)?;
-        Ok(Self { request, pid })
+        let field_request: u32 = Decode::<Binary>::decode(reader)?;
+        let field_pid: i32 = Decode::<Binary>::decode(reader)?;
+        Ok(Self {
+            request: field_request,
+            pid: field_pid,
+        })
     }
 }
 
@@ -25698,7 +27297,7 @@ impl Message for ClosePlayerTerminalRpc {
     const ID: u32 = 77;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
-        limit: 16777216,
+        limit: 16_777_216,
         message_item_size: None,
         response_item_size: None,
         message_items: Validation::Any,
@@ -25773,12 +27372,16 @@ impl Encode<Binary> for PaceFramesRpc {
 }
 
 impl Decode<Binary> for PaceFramesRpc {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let request: u32 = Decode::<Binary>::decode(reader)?;
-        let frame_milliseconds: u32 = Decode::<Binary>::decode(reader)?;
+        let field_request: u32 = Decode::<Binary>::decode(reader)?;
+        let field_frame_milliseconds: u32 = Decode::<Binary>::decode(reader)?;
         Ok(Self {
-            request,
-            frame_milliseconds,
+            request: field_request,
+            frame_milliseconds: field_frame_milliseconds,
         })
     }
 }
@@ -25814,7 +27417,7 @@ impl Message for PaceFramesRpc {
     const ID: u32 = 78;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
-        limit: 16777216,
+        limit: 16_777_216,
         message_item_size: None,
         response_item_size: None,
         message_items: Validation::Any,
@@ -25891,11 +27494,18 @@ impl Encode<Binary> for CoverWindowRpc {
 }
 
 impl Decode<Binary> for CoverWindowRpc {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(1)?];
-        let request: u32 = Decode::<Binary>::decode(reader)?;
-        let is_covered: bool = flags[0] & 1 != 0;
-        Ok(Self { request, is_covered })
+        let field_request: u32 = Decode::<Binary>::decode(reader)?;
+        let field_is_covered: bool = flags[0] & 1 != 0;
+        Ok(Self {
+            request: field_request,
+            is_covered: field_is_covered,
+        })
     }
 }
 
@@ -25930,7 +27540,7 @@ impl Message for CoverWindowRpc {
     const ID: u32 = 79;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
-        limit: 16777216,
+        limit: 16_777_216,
         message_item_size: None,
         response_item_size: None,
         message_items: Validation::Any,
@@ -25995,8 +27605,8 @@ impl Encode<Binary> for QueryHookRpc {
 
 impl Decode<Binary> for QueryHookRpc {
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let request: u32 = Decode::<Binary>::decode(reader)?;
-        Ok(Self { request })
+        let field_request: u32 = Decode::<Binary>::decode(reader)?;
+        Ok(Self { request: field_request })
     }
 }
 
@@ -26031,7 +27641,7 @@ impl Message for QueryHookRpc {
     const ID: u32 = 80;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
-        limit: 16777216,
+        limit: 16_777_216,
         message_item_size: None,
         response_item_size: None,
         message_items: Validation::Any,
@@ -26096,8 +27706,8 @@ impl Encode<Binary> for OpenHookPanelRpc {
 
 impl Decode<Binary> for OpenHookPanelRpc {
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let request: u32 = Decode::<Binary>::decode(reader)?;
-        Ok(Self { request })
+        let field_request: u32 = Decode::<Binary>::decode(reader)?;
+        Ok(Self { request: field_request })
     }
 }
 
@@ -26132,7 +27742,7 @@ impl Message for OpenHookPanelRpc {
     const ID: u32 = 81;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
-        limit: 16777216,
+        limit: 16_777_216,
         message_item_size: None,
         response_item_size: None,
         message_items: Validation::Any,
@@ -26155,13 +27765,13 @@ pub struct PressHookPanelEntryRpc<'a> {
     pub label: Cow<'a, str>,
 }
 
-impl<'a> Validatable for PressHookPanelEntryRpc<'a> {
+impl Validatable for PressHookPanelEntryRpc<'_> {
     fn validate(&self, _: &Validation) -> Result<(), ValidationError> {
         Ok(())
     }
 }
 
-impl<'a> Metadata for PressHookPanelEntryRpc<'a> {
+impl Metadata for PressHookPanelEntryRpc<'_> {
     const TAGS: &'static [Tag] = &[];
     const FIELDS: &'static [FieldMetadata] = &[
         FieldMetadata {
@@ -26175,7 +27785,7 @@ impl<'a> Metadata for PressHookPanelEntryRpc<'a> {
     ];
 }
 
-impl<'a> FieldAccess for PressHookPanelEntryRpc<'a> {
+impl FieldAccess for PressHookPanelEntryRpc<'_> {
     fn fields(&self) -> &'static [FieldMetadata] {
         Self::FIELDS
     }
@@ -26188,13 +27798,13 @@ impl<'a> FieldAccess for PressHookPanelEntryRpc<'a> {
     }
 }
 
-impl<'a> AsValueRef for PressHookPanelEntryRpc<'a> {
+impl AsValueRef for PressHookPanelEntryRpc<'_> {
     fn as_value_ref(&self) -> ValueRef<'_> {
         ValueRef::Struct(self)
     }
 }
 
-impl<'a> Encode<Binary> for PressHookPanelEntryRpc<'a> {
+impl Encode<Binary> for PressHookPanelEntryRpc<'_> {
     fn encode(&self, writer: &mut BinaryWriter) -> Result<(), typecast_binary::Error> {
         Encode::<Binary>::encode(&self.request, writer)?;
         Encode::<Binary>::encode(&self.label, writer)?;
@@ -26203,14 +27813,21 @@ impl<'a> Encode<Binary> for PressHookPanelEntryRpc<'a> {
 }
 
 impl<'a> Decode<Binary> for PressHookPanelEntryRpc<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let request: u32 = Decode::<Binary>::decode(reader)?;
-        let label: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
-        Ok(Self { request, label })
+        let field_request: u32 = Decode::<Binary>::decode(reader)?;
+        let field_label: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
+        Ok(Self {
+            request: field_request,
+            label: field_label,
+        })
     }
 }
 
-impl<'a> ValidatedDecode<Binary> for PressHookPanelEntryRpc<'a> {
+impl ValidatedDecode<Binary> for PressHookPanelEntryRpc<'_> {
     fn decode_with_validation(
         reader: &mut BinaryReader<'_>,
         _: &Validation,
@@ -26226,12 +27843,19 @@ pub struct PressHookPanelEntryRpcRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for PressHookPanelEntryRpcRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
-        let request: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let label: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        Ok(Self { request, label })
+        let field_request: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_label: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        Ok(Self {
+            request: field_request,
+            label: field_label,
+        })
     }
     fn decode_ref_with_validation(
         reader: &mut BinaryReader<'a>,
@@ -26241,7 +27865,7 @@ impl<'a> BorrowDecode<'a, Binary> for PressHookPanelEntryRpcRef<'a> {
     }
 }
 
-impl<'a> PressHookPanelEntryRpcRef<'a> {
+impl PressHookPanelEntryRpcRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> PressHookPanelEntryRpc<'static> {
         PressHookPanelEntryRpc {
@@ -26259,7 +27883,7 @@ impl Message for PressHookPanelEntryRpc<'_> {
     const ID: u32 = 82;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
-        limit: 16777216,
+        limit: 16_777_216,
         message_item_size: None,
         response_item_size: None,
         message_items: Validation::Any,
@@ -26284,13 +27908,13 @@ pub struct PressHookButtonRpc<'a> {
     pub label: Cow<'a, str>,
 }
 
-impl<'a> Validatable for PressHookButtonRpc<'a> {
+impl Validatable for PressHookButtonRpc<'_> {
     fn validate(&self, _: &Validation) -> Result<(), ValidationError> {
         Ok(())
     }
 }
 
-impl<'a> Metadata for PressHookButtonRpc<'a> {
+impl Metadata for PressHookButtonRpc<'_> {
     const TAGS: &'static [Tag] = &[];
     const FIELDS: &'static [FieldMetadata] = &[
         FieldMetadata {
@@ -26308,7 +27932,7 @@ impl<'a> Metadata for PressHookButtonRpc<'a> {
     ];
 }
 
-impl<'a> FieldAccess for PressHookButtonRpc<'a> {
+impl FieldAccess for PressHookButtonRpc<'_> {
     fn fields(&self) -> &'static [FieldMetadata] {
         Self::FIELDS
     }
@@ -26322,13 +27946,13 @@ impl<'a> FieldAccess for PressHookButtonRpc<'a> {
     }
 }
 
-impl<'a> AsValueRef for PressHookButtonRpc<'a> {
+impl AsValueRef for PressHookButtonRpc<'_> {
     fn as_value_ref(&self) -> ValueRef<'_> {
         ValueRef::Struct(self)
     }
 }
 
-impl<'a> Encode<Binary> for PressHookButtonRpc<'a> {
+impl Encode<Binary> for PressHookButtonRpc<'_> {
     fn encode(&self, writer: &mut BinaryWriter) -> Result<(), typecast_binary::Error> {
         Encode::<Binary>::encode(&self.request, writer)?;
         Encode::<Binary>::encode(&self.window, writer)?;
@@ -26338,15 +27962,23 @@ impl<'a> Encode<Binary> for PressHookButtonRpc<'a> {
 }
 
 impl<'a> Decode<Binary> for PressHookButtonRpc<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let request: u32 = Decode::<Binary>::decode(reader)?;
-        let window: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
-        let label: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
-        Ok(Self { request, window, label })
+        let field_request: u32 = Decode::<Binary>::decode(reader)?;
+        let field_window: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
+        let field_label: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
+        Ok(Self {
+            request: field_request,
+            window: field_window,
+            label: field_label,
+        })
     }
 }
 
-impl<'a> ValidatedDecode<Binary> for PressHookButtonRpc<'a> {
+impl ValidatedDecode<Binary> for PressHookButtonRpc<'_> {
     fn decode_with_validation(
         reader: &mut BinaryReader<'_>,
         _: &Validation,
@@ -26363,13 +27995,21 @@ pub struct PressHookButtonRpcRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for PressHookButtonRpcRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
-        let request: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let window: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let label: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        Ok(Self { request, window, label })
+        let field_request: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_window: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_label: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        Ok(Self {
+            request: field_request,
+            window: field_window,
+            label: field_label,
+        })
     }
     fn decode_ref_with_validation(
         reader: &mut BinaryReader<'a>,
@@ -26379,7 +28019,7 @@ impl<'a> BorrowDecode<'a, Binary> for PressHookButtonRpcRef<'a> {
     }
 }
 
-impl<'a> PressHookButtonRpcRef<'a> {
+impl PressHookButtonRpcRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> PressHookButtonRpc<'static> {
         PressHookButtonRpc {
@@ -26398,7 +28038,7 @@ impl Message for PressHookButtonRpc<'_> {
     const ID: u32 = 83;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
-        limit: 16777216,
+        limit: 16_777_216,
         message_item_size: None,
         response_item_size: None,
         message_items: Validation::Any,
@@ -26424,13 +28064,13 @@ pub struct CaptureDesktopRpc<'a> {
     pub delay: u32,
 }
 
-impl<'a> Validatable for CaptureDesktopRpc<'a> {
+impl Validatable for CaptureDesktopRpc<'_> {
     fn validate(&self, _: &Validation) -> Result<(), ValidationError> {
         Ok(())
     }
 }
 
-impl<'a> Metadata for CaptureDesktopRpc<'a> {
+impl Metadata for CaptureDesktopRpc<'_> {
     const TAGS: &'static [Tag] = &[];
     const FIELDS: &'static [FieldMetadata] = &[
         FieldMetadata {
@@ -26448,7 +28088,7 @@ impl<'a> Metadata for CaptureDesktopRpc<'a> {
     ];
 }
 
-impl<'a> FieldAccess for CaptureDesktopRpc<'a> {
+impl FieldAccess for CaptureDesktopRpc<'_> {
     fn fields(&self) -> &'static [FieldMetadata] {
         Self::FIELDS
     }
@@ -26462,13 +28102,13 @@ impl<'a> FieldAccess for CaptureDesktopRpc<'a> {
     }
 }
 
-impl<'a> AsValueRef for CaptureDesktopRpc<'a> {
+impl AsValueRef for CaptureDesktopRpc<'_> {
     fn as_value_ref(&self) -> ValueRef<'_> {
         ValueRef::Struct(self)
     }
 }
 
-impl<'a> Encode<Binary> for CaptureDesktopRpc<'a> {
+impl Encode<Binary> for CaptureDesktopRpc<'_> {
     fn encode(&self, writer: &mut BinaryWriter) -> Result<(), typecast_binary::Error> {
         Encode::<Binary>::encode(&self.request, writer)?;
         Encode::<Binary>::encode(&self.area, writer)?;
@@ -26478,15 +28118,23 @@ impl<'a> Encode<Binary> for CaptureDesktopRpc<'a> {
 }
 
 impl<'a> Decode<Binary> for CaptureDesktopRpc<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let request: u32 = Decode::<Binary>::decode(reader)?;
-        let area: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
-        let delay: u32 = Decode::<Binary>::decode(reader)?;
-        Ok(Self { request, area, delay })
+        let field_request: u32 = Decode::<Binary>::decode(reader)?;
+        let field_area: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
+        let field_delay: u32 = Decode::<Binary>::decode(reader)?;
+        Ok(Self {
+            request: field_request,
+            area: field_area,
+            delay: field_delay,
+        })
     }
 }
 
-impl<'a> ValidatedDecode<Binary> for CaptureDesktopRpc<'a> {
+impl ValidatedDecode<Binary> for CaptureDesktopRpc<'_> {
     fn decode_with_validation(
         reader: &mut BinaryReader<'_>,
         _: &Validation,
@@ -26503,13 +28151,21 @@ pub struct CaptureDesktopRpcRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for CaptureDesktopRpcRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
-        let request: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let area: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let delay: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        Ok(Self { request, area, delay })
+        let field_request: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_area: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_delay: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        Ok(Self {
+            request: field_request,
+            area: field_area,
+            delay: field_delay,
+        })
     }
     fn decode_ref_with_validation(
         reader: &mut BinaryReader<'a>,
@@ -26519,7 +28175,7 @@ impl<'a> BorrowDecode<'a, Binary> for CaptureDesktopRpcRef<'a> {
     }
 }
 
-impl<'a> CaptureDesktopRpcRef<'a> {
+impl CaptureDesktopRpcRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> CaptureDesktopRpc<'static> {
         CaptureDesktopRpc {
@@ -26538,7 +28194,7 @@ impl Message for CaptureDesktopRpc<'_> {
     const ID: u32 = 84;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
-        limit: 16777216,
+        limit: 16_777_216,
         message_item_size: None,
         response_item_size: None,
         message_items: Validation::Any,
@@ -26562,13 +28218,13 @@ pub struct ApplyThemeRpc<'a> {
     pub name: Cow<'a, str>,
 }
 
-impl<'a> Validatable for ApplyThemeRpc<'a> {
+impl Validatable for ApplyThemeRpc<'_> {
     fn validate(&self, _: &Validation) -> Result<(), ValidationError> {
         Ok(())
     }
 }
 
-impl<'a> Metadata for ApplyThemeRpc<'a> {
+impl Metadata for ApplyThemeRpc<'_> {
     const TAGS: &'static [Tag] = &[];
     const FIELDS: &'static [FieldMetadata] = &[
         FieldMetadata {
@@ -26582,7 +28238,7 @@ impl<'a> Metadata for ApplyThemeRpc<'a> {
     ];
 }
 
-impl<'a> FieldAccess for ApplyThemeRpc<'a> {
+impl FieldAccess for ApplyThemeRpc<'_> {
     fn fields(&self) -> &'static [FieldMetadata] {
         Self::FIELDS
     }
@@ -26595,13 +28251,13 @@ impl<'a> FieldAccess for ApplyThemeRpc<'a> {
     }
 }
 
-impl<'a> AsValueRef for ApplyThemeRpc<'a> {
+impl AsValueRef for ApplyThemeRpc<'_> {
     fn as_value_ref(&self) -> ValueRef<'_> {
         ValueRef::Struct(self)
     }
 }
 
-impl<'a> Encode<Binary> for ApplyThemeRpc<'a> {
+impl Encode<Binary> for ApplyThemeRpc<'_> {
     fn encode(&self, writer: &mut BinaryWriter) -> Result<(), typecast_binary::Error> {
         Encode::<Binary>::encode(&self.request, writer)?;
         Encode::<Binary>::encode(&self.name, writer)?;
@@ -26610,14 +28266,21 @@ impl<'a> Encode<Binary> for ApplyThemeRpc<'a> {
 }
 
 impl<'a> Decode<Binary> for ApplyThemeRpc<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let request: u32 = Decode::<Binary>::decode(reader)?;
-        let name: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
-        Ok(Self { request, name })
+        let field_request: u32 = Decode::<Binary>::decode(reader)?;
+        let field_name: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
+        Ok(Self {
+            request: field_request,
+            name: field_name,
+        })
     }
 }
 
-impl<'a> ValidatedDecode<Binary> for ApplyThemeRpc<'a> {
+impl ValidatedDecode<Binary> for ApplyThemeRpc<'_> {
     fn decode_with_validation(
         reader: &mut BinaryReader<'_>,
         _: &Validation,
@@ -26633,12 +28296,19 @@ pub struct ApplyThemeRpcRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for ApplyThemeRpcRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
-        let request: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let name: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        Ok(Self { request, name })
+        let field_request: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_name: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        Ok(Self {
+            request: field_request,
+            name: field_name,
+        })
     }
     fn decode_ref_with_validation(
         reader: &mut BinaryReader<'a>,
@@ -26648,7 +28318,7 @@ impl<'a> BorrowDecode<'a, Binary> for ApplyThemeRpcRef<'a> {
     }
 }
 
-impl<'a> ApplyThemeRpcRef<'a> {
+impl ApplyThemeRpcRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> ApplyThemeRpc<'static> {
         ApplyThemeRpc {
@@ -26666,7 +28336,7 @@ impl Message for ApplyThemeRpc<'_> {
     const ID: u32 = 85;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
-        limit: 16777216,
+        limit: 16_777_216,
         message_item_size: None,
         response_item_size: None,
         message_items: Validation::Any,
@@ -26731,8 +28401,8 @@ impl Encode<Binary> for QueryMemoryRpc {
 
 impl Decode<Binary> for QueryMemoryRpc {
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let request: u32 = Decode::<Binary>::decode(reader)?;
-        Ok(Self { request })
+        let field_request: u32 = Decode::<Binary>::decode(reader)?;
+        Ok(Self { request: field_request })
     }
 }
 
@@ -26767,7 +28437,7 @@ impl Message for QueryMemoryRpc {
     const ID: u32 = 86;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
-        limit: 16777216,
+        limit: 16_777_216,
         message_item_size: None,
         response_item_size: None,
         message_items: Validation::Any,
@@ -26839,10 +28509,17 @@ impl Encode<Binary> for ReplyRpc {
 }
 
 impl Decode<Binary> for ReplyRpc {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let request: u32 = Decode::<Binary>::decode(reader)?;
-        let reply: Reply = Decode::<Binary>::decode(reader)?;
-        Ok(Self { request, reply })
+        let field_request: u32 = Decode::<Binary>::decode(reader)?;
+        let field_reply: Reply = Decode::<Binary>::decode(reader)?;
+        Ok(Self {
+            request: field_request,
+            reply: field_reply,
+        })
     }
 }
 
@@ -26862,12 +28539,19 @@ pub struct ReplyRpcRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for ReplyRpcRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
-        let request: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let reply: ReplyRef<'a> = BorrowDecode::<Binary>::decode_ref(reader)?;
-        Ok(Self { request, reply })
+        let field_request: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_reply: ReplyRef<'a> = BorrowDecode::<Binary>::decode_ref(reader)?;
+        Ok(Self {
+            request: field_request,
+            reply: field_reply,
+        })
     }
     fn decode_ref_with_validation(
         reader: &mut BinaryReader<'a>,
@@ -26877,7 +28561,7 @@ impl<'a> BorrowDecode<'a, Binary> for ReplyRpcRef<'a> {
     }
 }
 
-impl<'a> ReplyRpcRef<'a> {
+impl ReplyRpcRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> ReplyRpc {
         ReplyRpc {
@@ -26895,7 +28579,7 @@ impl Message for ReplyRpc {
     const ID: u32 = 0;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
-        limit: 16777216,
+        limit: 16_777_216,
         message_item_size: None,
         response_item_size: None,
         message_items: Validation::Any,
@@ -26938,14 +28622,14 @@ pub trait TestClientRouter: 'static {
 
 pub fn attach_dispatch<D: Driver, T: Dispatch, C: Codec>(
     channel: &Channel<TestClient, D, C>,
-    dispatch: Rc<T>,
+    dispatch: &Rc<T>,
 )
 where
     ReplyRpc: Message<Sender = TestSupportPlugin, Exchange = NoResponse>
         + InboundNotification<C>,
 {
     {
-        let dispatch = Rc::clone(&dispatch);
+        let dispatch = Rc::clone(dispatch);
         channel
             .subscribe::<
                 ReplyRpc,
@@ -26955,7 +28639,15 @@ where
     }
 }
 
+#[allow(
+    clippy::trivially_copy_pass_by_ref,
+    reason = "every message is sent by reference, whatever its size"
+)]
 pub trait TestClientChannel {
+    /// # Errors
+    ///
+    /// Fails when the channel doesn't take the message: it is closed or at a limit, or the message
+    /// doesn't encode.
     fn send_setup_player_rpc(
         &self,
         message: &SetupPlayerRpc,
@@ -26963,6 +28655,10 @@ pub trait TestClientChannel {
         <<SetupPlayerRpc as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     >;
+    /// # Errors
+    ///
+    /// Fails when the channel doesn't take the message: it is closed or at a limit, or the message
+    /// doesn't encode.
     fn send_connect_network_rpc(
         &self,
         message: &ConnectNetworkRpc<'_>,
@@ -26970,6 +28666,10 @@ pub trait TestClientChannel {
         <<ConnectNetworkRpc<'static> as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     >;
+    /// # Errors
+    ///
+    /// Fails when the channel doesn't take the message: it is closed or at a limit, or the message
+    /// doesn't encode.
     fn send_write_file_rpc(
         &self,
         message: &WriteFileRpc<'_>,
@@ -26977,6 +28677,10 @@ pub trait TestClientChannel {
         <<WriteFileRpc<'static> as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     >;
+    /// # Errors
+    ///
+    /// Fails when the channel doesn't take the message: it is closed or at a limit, or the message
+    /// doesn't encode.
     fn send_create_network_rpc(
         &self,
         message: &CreateNetworkRpc<'_>,
@@ -26984,6 +28688,10 @@ pub trait TestClientChannel {
         <<CreateNetworkRpc<'static> as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     >;
+    /// # Errors
+    ///
+    /// Fails when the channel doesn't take the message: it is closed or at a limit, or the message
+    /// doesn't encode.
     fn send_create_fixture_network_rpc(
         &self,
         message: &CreateFixtureNetworkRpc<'_>,
@@ -26991,6 +28699,10 @@ pub trait TestClientChannel {
         <<CreateFixtureNetworkRpc<'static> as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     >;
+    /// # Errors
+    ///
+    /// Fails when the channel doesn't take the message: it is closed or at a limit, or the message
+    /// doesn't encode.
     fn send_setup_debug_rpc(
         &self,
         message: &SetupDebugRpc,
@@ -26998,6 +28710,10 @@ pub trait TestClientChannel {
         <<SetupDebugRpc as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     >;
+    /// # Errors
+    ///
+    /// Fails when the channel doesn't take the message: it is closed or at a limit, or the message
+    /// doesn't encode.
     fn send_setup_ctf_rpc(
         &self,
         message: &SetupCtfRpc<'_>,
@@ -27005,6 +28721,10 @@ pub trait TestClientChannel {
         <<SetupCtfRpc<'static> as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     >;
+    /// # Errors
+    ///
+    /// Fails when the channel doesn't take the message: it is closed or at a limit, or the message
+    /// doesn't encode.
     fn send_execute_rpc(
         &self,
         message: &ExecuteRpc<'_>,
@@ -27012,6 +28732,10 @@ pub trait TestClientChannel {
         <<ExecuteRpc<'static> as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     >;
+    /// # Errors
+    ///
+    /// Fails when the channel doesn't take the message: it is closed or at a limit, or the message
+    /// doesn't encode.
     fn send_execute_interactive_rpc(
         &self,
         message: &ExecuteInteractiveRpc<'_>,
@@ -27019,6 +28743,10 @@ pub trait TestClientChannel {
         <<ExecuteInteractiveRpc<'static> as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     >;
+    /// # Errors
+    ///
+    /// Fails when the channel doesn't take the message: it is closed or at a limit, or the message
+    /// doesn't encode.
     fn send_execute_until_input_rpc(
         &self,
         message: &ExecuteUntilInputRpc<'_>,
@@ -27026,6 +28754,10 @@ pub trait TestClientChannel {
         <<ExecuteUntilInputRpc<'static> as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     >;
+    /// # Errors
+    ///
+    /// Fails when the channel doesn't take the message: it is closed or at a limit, or the message
+    /// doesn't encode.
     fn send_type_input_rpc(
         &self,
         message: &TypeInputRpc<'_>,
@@ -27033,6 +28765,10 @@ pub trait TestClientChannel {
         <<TypeInputRpc<'static> as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     >;
+    /// # Errors
+    ///
+    /// Fails when the channel doesn't take the message: it is closed or at a limit, or the message
+    /// doesn't encode.
     fn send_execute_pair_rpc(
         &self,
         message: &ExecutePairRpc<'_>,
@@ -27040,6 +28776,10 @@ pub trait TestClientChannel {
         <<ExecutePairRpc<'static> as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     >;
+    /// # Errors
+    ///
+    /// Fails when the channel doesn't take the message: it is closed or at a limit, or the message
+    /// doesn't encode.
     fn send_query_player_rpc(
         &self,
         message: &QueryPlayerRpc,
@@ -27047,6 +28787,10 @@ pub trait TestClientChannel {
         <<QueryPlayerRpc as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     >;
+    /// # Errors
+    ///
+    /// Fails when the channel doesn't take the message: it is closed or at a limit, or the message
+    /// doesn't encode.
     fn send_query_file_rpc(
         &self,
         message: &QueryFileRpc<'_>,
@@ -27054,6 +28798,10 @@ pub trait TestClientChannel {
         <<QueryFileRpc<'static> as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     >;
+    /// # Errors
+    ///
+    /// Fails when the channel doesn't take the message: it is closed or at a limit, or the message
+    /// doesn't encode.
     fn send_set_router_kernel_requirement_rpc(
         &self,
         message: &SetRouterKernelRequirementRpc<'_>,
@@ -27063,6 +28811,10 @@ pub trait TestClientChannel {
         > as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     >;
+    /// # Errors
+    ///
+    /// Fails when the channel doesn't take the message: it is closed or at a limit, or the message
+    /// doesn't encode.
     fn send_write_router_kernel_rpc(
         &self,
         message: &WriteRouterKernelRpc<'_>,
@@ -27070,6 +28822,10 @@ pub trait TestClientChannel {
         <<WriteRouterKernelRpc<'static> as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     >;
+    /// # Errors
+    ///
+    /// Fails when the channel doesn't take the message: it is closed or at a limit, or the message
+    /// doesn't encode.
     fn send_query_network_rpc(
         &self,
         message: &QueryNetworkRpc,
@@ -27077,6 +28833,10 @@ pub trait TestClientChannel {
         <<QueryNetworkRpc as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     >;
+    /// # Errors
+    ///
+    /// Fails when the channel doesn't take the message: it is closed or at a limit, or the message
+    /// doesn't encode.
     fn send_install_library_rpc(
         &self,
         message: &InstallLibraryRpc<'_>,
@@ -27084,6 +28844,10 @@ pub trait TestClientChannel {
         <<InstallLibraryRpc<'static> as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     >;
+    /// # Errors
+    ///
+    /// Fails when the channel doesn't take the message: it is closed or at a limit, or the message
+    /// doesn't encode.
     fn send_install_fixture_library_rpc(
         &self,
         message: &InstallFixtureLibraryRpc<'_>,
@@ -27091,6 +28855,10 @@ pub trait TestClientChannel {
         <<InstallFixtureLibraryRpc<'static> as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     >;
+    /// # Errors
+    ///
+    /// Fails when the channel doesn't take the message: it is closed or at a limit, or the message
+    /// doesn't encode.
     fn send_setup_blockchain_rpc(
         &self,
         message: &SetupBlockchainRpc<'_>,
@@ -27098,6 +28866,10 @@ pub trait TestClientChannel {
         <<SetupBlockchainRpc<'static> as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     >;
+    /// # Errors
+    ///
+    /// Fails when the channel doesn't take the message: it is closed or at a limit, or the message
+    /// doesn't encode.
     fn send_setup_mail_rpc(
         &self,
         message: &SetupMailRpc<'_>,
@@ -27105,6 +28877,10 @@ pub trait TestClientChannel {
         <<SetupMailRpc<'static> as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     >;
+    /// # Errors
+    ///
+    /// Fails when the channel doesn't take the message: it is closed or at a limit, or the message
+    /// doesn't encode.
     fn send_setup_wallet_rpc(
         &self,
         message: &SetupWalletRpc<'_>,
@@ -27112,6 +28888,10 @@ pub trait TestClientChannel {
         <<SetupWalletRpc<'static> as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     >;
+    /// # Errors
+    ///
+    /// Fails when the channel doesn't take the message: it is closed or at a limit, or the message
+    /// doesn't encode.
     fn send_configure_mail_rpc(
         &self,
         message: &ConfigureMailRpc<'_>,
@@ -27119,6 +28899,10 @@ pub trait TestClientChannel {
         <<ConfigureMailRpc<'static> as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     >;
+    /// # Errors
+    ///
+    /// Fails when the channel doesn't take the message: it is closed or at a limit, or the message
+    /// doesn't encode.
     fn send_delete_ctf_rpc(
         &self,
         message: &DeleteCtfRpc<'_>,
@@ -27126,6 +28910,10 @@ pub trait TestClientChannel {
         <<DeleteCtfRpc<'static> as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     >;
+    /// # Errors
+    ///
+    /// Fails when the channel doesn't take the message: it is closed or at a limit, or the message
+    /// doesn't encode.
     fn send_configure_appliance_rpc(
         &self,
         message: &ConfigureApplianceRpc<'_>,
@@ -27133,6 +28921,10 @@ pub trait TestClientChannel {
         <<ConfigureApplianceRpc<'static> as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     >;
+    /// # Errors
+    ///
+    /// Fails when the channel doesn't take the message: it is closed or at a limit, or the message
+    /// doesn't encode.
     fn send_setup_foreign_coin_rpc(
         &self,
         message: &SetupForeignCoinRpc<'_>,
@@ -27140,6 +28932,10 @@ pub trait TestClientChannel {
         <<SetupForeignCoinRpc<'static> as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     >;
+    /// # Errors
+    ///
+    /// Fails when the channel doesn't take the message: it is closed or at a limit, or the message
+    /// doesn't encode.
     fn send_configure_economy_rpc(
         &self,
         message: &ConfigureEconomyRpc<'_>,
@@ -27147,6 +28943,10 @@ pub trait TestClientChannel {
         <<ConfigureEconomyRpc<'static> as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     >;
+    /// # Errors
+    ///
+    /// Fails when the channel doesn't take the message: it is closed or at a limit, or the message
+    /// doesn't encode.
     fn send_forward_service_rpc(
         &self,
         message: &ForwardServiceRpc<'_>,
@@ -27154,6 +28954,10 @@ pub trait TestClientChannel {
         <<ForwardServiceRpc<'static> as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     >;
+    /// # Errors
+    ///
+    /// Fails when the channel doesn't take the message: it is closed or at a limit, or the message
+    /// doesn't encode.
     fn send_lock_appliance_rpc(
         &self,
         message: &LockApplianceRpc<'_>,
@@ -27161,6 +28965,10 @@ pub trait TestClientChannel {
         <<LockApplianceRpc<'static> as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     >;
+    /// # Errors
+    ///
+    /// Fails when the channel doesn't take the message: it is closed or at a limit, or the message
+    /// doesn't encode.
     fn send_prime_flood_rpc(
         &self,
         message: &PrimeFloodRpc<'_>,
@@ -27168,6 +28976,10 @@ pub trait TestClientChannel {
         <<PrimeFloodRpc<'static> as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     >;
+    /// # Errors
+    ///
+    /// Fails when the channel doesn't take the message: it is closed or at a limit, or the message
+    /// doesn't encode.
     fn send_freeze_clock_rpc(
         &self,
         message: &FreezeClockRpc,
@@ -27175,6 +28987,10 @@ pub trait TestClientChannel {
         <<FreezeClockRpc as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     >;
+    /// # Errors
+    ///
+    /// Fails when the channel doesn't take the message: it is closed or at a limit, or the message
+    /// doesn't encode.
     fn send_disable_network_rpc(
         &self,
         message: &DisableNetworkRpc<'_>,
@@ -27182,6 +28998,10 @@ pub trait TestClientChannel {
         <<DisableNetworkRpc<'static> as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     >;
+    /// # Errors
+    ///
+    /// Fails when the channel doesn't take the message: it is closed or at a limit, or the message
+    /// doesn't encode.
     fn send_promote_admin_rpc(
         &self,
         message: &PromoteAdminRpc<'_>,
@@ -27189,6 +29009,10 @@ pub trait TestClientChannel {
         <<PromoteAdminRpc<'static> as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     >;
+    /// # Errors
+    ///
+    /// Fails when the channel doesn't take the message: it is closed or at a limit, or the message
+    /// doesn't encode.
     fn send_fire_npc_rpc(
         &self,
         message: &FireNpcRpc<'_>,
@@ -27196,6 +29020,10 @@ pub trait TestClientChannel {
         <<FireNpcRpc<'static> as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     >;
+    /// # Errors
+    ///
+    /// Fails when the channel doesn't take the message: it is closed or at a limit, or the message
+    /// doesn't encode.
     fn send_refresh_npc_account_rpc(
         &self,
         message: &RefreshNpcAccountRpc<'_>,
@@ -27203,6 +29031,10 @@ pub trait TestClientChannel {
         <<RefreshNpcAccountRpc<'static> as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     >;
+    /// # Errors
+    ///
+    /// Fails when the channel doesn't take the message: it is closed or at a limit, or the message
+    /// doesn't encode.
     fn send_config_zero_day_info_rpc(
         &self,
         message: &ConfigZeroDayInfoRpc<'_>,
@@ -27210,6 +29042,10 @@ pub trait TestClientChannel {
         <<ConfigZeroDayInfoRpc<'static> as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     >;
+    /// # Errors
+    ///
+    /// Fails when the channel doesn't take the message: it is closed or at a limit, or the message
+    /// doesn't encode.
     fn send_set_phone_alarm_rpc(
         &self,
         message: &SetPhoneAlarmRpc<'_>,
@@ -27217,6 +29053,10 @@ pub trait TestClientChannel {
         <<SetPhoneAlarmRpc<'static> as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     >;
+    /// # Errors
+    ///
+    /// Fails when the channel doesn't take the message: it is closed or at a limit, or the message
+    /// doesn't encode.
     fn send_setup_traffic_rpc(
         &self,
         message: &SetupTrafficRpc,
@@ -27224,6 +29064,10 @@ pub trait TestClientChannel {
         <<SetupTrafficRpc as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     >;
+    /// # Errors
+    ///
+    /// Fails when the channel doesn't take the message: it is closed or at a limit, or the message
+    /// doesn't encode.
     fn send_traffic_accident_rpc(
         &self,
         message: &TrafficAccidentRpc<'_>,
@@ -27231,6 +29075,10 @@ pub trait TestClientChannel {
         <<TrafficAccidentRpc<'static> as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     >;
+    /// # Errors
+    ///
+    /// Fails when the channel doesn't take the message: it is closed or at a limit, or the message
+    /// doesn't encode.
     fn send_reset_traffic_cooldown_rpc(
         &self,
         message: &ResetTrafficCooldownRpc,
@@ -27238,6 +29086,10 @@ pub trait TestClientChannel {
         <<ResetTrafficCooldownRpc as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     >;
+    /// # Errors
+    ///
+    /// Fails when the channel doesn't take the message: it is closed or at a limit, or the message
+    /// doesn't encode.
     fn send_allow_firewall_rpc(
         &self,
         message: &AllowFirewallRpc<'_>,
@@ -27245,6 +29097,10 @@ pub trait TestClientChannel {
         <<AllowFirewallRpc<'static> as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     >;
+    /// # Errors
+    ///
+    /// Fails when the channel doesn't take the message: it is closed or at a limit, or the message
+    /// doesn't encode.
     fn send_spawn_network_rpc(
         &self,
         message: &SpawnNetworkRpc<'_>,
@@ -27252,6 +29108,10 @@ pub trait TestClientChannel {
         <<SpawnNetworkRpc<'static> as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     >;
+    /// # Errors
+    ///
+    /// Fails when the channel doesn't take the message: it is closed or at a limit, or the message
+    /// doesn't encode.
     fn send_hire_rental_admin_rpc(
         &self,
         message: &HireRentalAdminRpc<'_>,
@@ -27259,6 +29119,10 @@ pub trait TestClientChannel {
         <<HireRentalAdminRpc<'static> as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     >;
+    /// # Errors
+    ///
+    /// Fails when the channel doesn't take the message: it is closed or at a limit, or the message
+    /// doesn't encode.
     fn send_force_admin_login_rpc(
         &self,
         message: &ForceAdminLoginRpc<'_>,
@@ -27266,6 +29130,10 @@ pub trait TestClientChannel {
         <<ForceAdminLoginRpc<'static> as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     >;
+    /// # Errors
+    ///
+    /// Fails when the channel doesn't take the message: it is closed or at a limit, or the message
+    /// doesn't encode.
     fn send_advance_clock_rpc(
         &self,
         message: &AdvanceClockRpc,
@@ -27273,6 +29141,10 @@ pub trait TestClientChannel {
         <<AdvanceClockRpc as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     >;
+    /// # Errors
+    ///
+    /// Fails when the channel doesn't take the message: it is closed or at a limit, or the message
+    /// doesn't encode.
     fn send_query_exploits_rpc(
         &self,
         message: &QueryExploitsRpc<'_>,
@@ -27280,6 +29152,10 @@ pub trait TestClientChannel {
         <<QueryExploitsRpc<'static> as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     >;
+    /// # Errors
+    ///
+    /// Fails when the channel doesn't take the message: it is closed or at a limit, or the message
+    /// doesn't encode.
     fn send_buy_exploit_rpc(
         &self,
         message: &BuyExploitRpc<'_>,
@@ -27287,6 +29163,10 @@ pub trait TestClientChannel {
         <<BuyExploitRpc<'static> as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     >;
+    /// # Errors
+    ///
+    /// Fails when the channel doesn't take the message: it is closed or at a limit, or the message
+    /// doesn't encode.
     fn send_reboot_player_rpc(
         &self,
         message: &RebootPlayerRpc,
@@ -27294,6 +29174,10 @@ pub trait TestClientChannel {
         <<RebootPlayerRpc as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     >;
+    /// # Errors
+    ///
+    /// Fails when the channel doesn't take the message: it is closed or at a limit, or the message
+    /// doesn't encode.
     fn send_disconnect_player_rpc(
         &self,
         message: &DisconnectPlayerRpc,
@@ -27301,6 +29185,10 @@ pub trait TestClientChannel {
         <<DisconnectPlayerRpc as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     >;
+    /// # Errors
+    ///
+    /// Fails when the channel doesn't take the message: it is closed or at a limit, or the message
+    /// doesn't encode.
     fn send_report_library_update_rpc(
         &self,
         message: &ReportLibraryUpdateRpc<'_>,
@@ -27308,6 +29196,10 @@ pub trait TestClientChannel {
         <<ReportLibraryUpdateRpc<'static> as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     >;
+    /// # Errors
+    ///
+    /// Fails when the channel doesn't take the message: it is closed or at a limit, or the message
+    /// doesn't encode.
     fn send_rent_network_rpc(
         &self,
         message: &RentNetworkRpc<'_>,
@@ -27315,6 +29207,10 @@ pub trait TestClientChannel {
         <<RentNetworkRpc<'static> as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     >;
+    /// # Errors
+    ///
+    /// Fails when the channel doesn't take the message: it is closed or at a limit, or the message
+    /// doesn't encode.
     fn send_rental_admin_service_rpc(
         &self,
         message: &RentalAdminServiceRpc<'_>,
@@ -27322,6 +29218,10 @@ pub trait TestClientChannel {
         <<RentalAdminServiceRpc<'static> as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     >;
+    /// # Errors
+    ///
+    /// Fails when the channel doesn't take the message: it is closed or at a limit, or the message
+    /// doesn't encode.
     fn send_run_payments_rpc(
         &self,
         message: &RunPaymentsRpc,
@@ -27329,6 +29229,10 @@ pub trait TestClientChannel {
         <<RunPaymentsRpc as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     >;
+    /// # Errors
+    ///
+    /// Fails when the channel doesn't take the message: it is closed or at a limit, or the message
+    /// doesn't encode.
     fn send_set_player_money_rpc(
         &self,
         message: &SetPlayerMoneyRpc,
@@ -27336,6 +29240,10 @@ pub trait TestClientChannel {
         <<SetPlayerMoneyRpc as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     >;
+    /// # Errors
+    ///
+    /// Fails when the channel doesn't take the message: it is closed or at a limit, or the message
+    /// doesn't encode.
     fn send_mission_rpc(
         &self,
         message: &MissionRpc<'_>,
@@ -27343,6 +29251,10 @@ pub trait TestClientChannel {
         <<MissionRpc<'static> as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     >;
+    /// # Errors
+    ///
+    /// Fails when the channel doesn't take the message: it is closed or at a limit, or the message
+    /// doesn't encode.
     fn send_zero_day_rumor_rpc(
         &self,
         message: &ZeroDayRumorRpc,
@@ -27350,6 +29262,10 @@ pub trait TestClientChannel {
         <<ZeroDayRumorRpc as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     >;
+    /// # Errors
+    ///
+    /// Fails when the channel doesn't take the message: it is closed or at a limit, or the message
+    /// doesn't encode.
     fn send_create_zero_day_chain_rpc(
         &self,
         message: &CreateZeroDayChainRpc,
@@ -27357,6 +29273,10 @@ pub trait TestClientChannel {
         <<CreateZeroDayChainRpc as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     >;
+    /// # Errors
+    ///
+    /// Fails when the channel doesn't take the message: it is closed or at a limit, or the message
+    /// doesn't encode.
     fn send_create_procedural_mission_rpc(
         &self,
         message: &CreateProceduralMissionRpc,
@@ -27364,6 +29284,10 @@ pub trait TestClientChannel {
         <<CreateProceduralMissionRpc as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     >;
+    /// # Errors
+    ///
+    /// Fails when the channel doesn't take the message: it is closed or at a limit, or the message
+    /// doesn't encode.
     fn send_unlock_debug_library_rpc(
         &self,
         message: &UnlockDebugLibraryRpc<'_>,
@@ -27371,6 +29295,10 @@ pub trait TestClientChannel {
         <<UnlockDebugLibraryRpc<'static> as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     >;
+    /// # Errors
+    ///
+    /// Fails when the channel doesn't take the message: it is closed or at a limit, or the message
+    /// doesn't encode.
     fn send_setup_guild_rpc(
         &self,
         message: &SetupGuildRpc<'_>,
@@ -27378,6 +29306,10 @@ pub trait TestClientChannel {
         <<SetupGuildRpc<'static> as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     >;
+    /// # Errors
+    ///
+    /// Fails when the channel doesn't take the message: it is closed or at a limit, or the message
+    /// doesn't encode.
     fn send_query_guilds_rpc(
         &self,
         message: &QueryGuildsRpc<'_>,
@@ -27385,6 +29317,10 @@ pub trait TestClientChannel {
         <<QueryGuildsRpc<'static> as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     >;
+    /// # Errors
+    ///
+    /// Fails when the channel doesn't take the message: it is closed or at a limit, or the message
+    /// doesn't encode.
     fn send_query_traces_rpc(
         &self,
         message: &QueryTracesRpc,
@@ -27392,6 +29328,10 @@ pub trait TestClientChannel {
         <<QueryTracesRpc as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     >;
+    /// # Errors
+    ///
+    /// Fails when the channel doesn't take the message: it is closed or at a limit, or the message
+    /// doesn't encode.
     fn send_query_word_lists_rpc(
         &self,
         message: &QueryWordListsRpc,
@@ -27399,6 +29339,10 @@ pub trait TestClientChannel {
         <<QueryWordListsRpc as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     >;
+    /// # Errors
+    ///
+    /// Fails when the channel doesn't take the message: it is closed or at a limit, or the message
+    /// doesn't encode.
     fn send_execute_in_terminal_rpc(
         &self,
         message: &ExecuteInTerminalRpc<'_>,
@@ -27406,6 +29350,10 @@ pub trait TestClientChannel {
         <<ExecuteInTerminalRpc<'static> as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     >;
+    /// # Errors
+    ///
+    /// Fails when the channel doesn't take the message: it is closed or at a limit, or the message
+    /// doesn't encode.
     fn send_end_game_rpc(
         &self,
         message: &EndGameRpc<'_>,
@@ -27413,6 +29361,10 @@ pub trait TestClientChannel {
         <<EndGameRpc<'static> as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     >;
+    /// # Errors
+    ///
+    /// Fails when the channel doesn't take the message: it is closed or at a limit, or the message
+    /// doesn't encode.
     fn send_run_payment_rpc(
         &self,
         message: &RunPaymentRpc<'_>,
@@ -27420,6 +29372,10 @@ pub trait TestClientChannel {
         <<RunPaymentRpc<'static> as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     >;
+    /// # Errors
+    ///
+    /// Fails when the channel doesn't take the message: it is closed or at a limit, or the message
+    /// doesn't encode.
     fn send_release_library_version_rpc(
         &self,
         message: &ReleaseLibraryVersionRpc<'_>,
@@ -27427,6 +29383,10 @@ pub trait TestClientChannel {
         <<ReleaseLibraryVersionRpc<'static> as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     >;
+    /// # Errors
+    ///
+    /// Fails when the channel doesn't take the message: it is closed or at a limit, or the message
+    /// doesn't encode.
     fn send_rate_ctf_rpc(
         &self,
         message: &RateCtfRpc<'_>,
@@ -27434,6 +29394,10 @@ pub trait TestClientChannel {
         <<RateCtfRpc<'static> as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     >;
+    /// # Errors
+    ///
+    /// Fails when the channel doesn't take the message: it is closed or at a limit, or the message
+    /// doesn't encode.
     fn send_spawn_ctf_network_rpc(
         &self,
         message: &SpawnCtfNetworkRpc,
@@ -27441,6 +29405,10 @@ pub trait TestClientChannel {
         <<SpawnCtfNetworkRpc as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     >;
+    /// # Errors
+    ///
+    /// Fails when the channel doesn't take the message: it is closed or at a limit, or the message
+    /// doesn't encode.
     fn send_configure_computer_rpc(
         &self,
         message: &ConfigureComputerRpc<'_>,
@@ -27448,6 +29416,10 @@ pub trait TestClientChannel {
         <<ConfigureComputerRpc<'static> as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     >;
+    /// # Errors
+    ///
+    /// Fails when the channel doesn't take the message: it is closed or at a limit, or the message
+    /// doesn't encode.
     fn send_zero_day_state_rpc(
         &self,
         message: &ZeroDayStateRpc<'_>,
@@ -27455,6 +29427,10 @@ pub trait TestClientChannel {
         <<ZeroDayStateRpc<'static> as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     >;
+    /// # Errors
+    ///
+    /// Fails when the channel doesn't take the message: it is closed or at a limit, or the message
+    /// doesn't encode.
     fn send_capture_mirror_rpc(
         &self,
         message: &CaptureMirrorRpc<'_>,
@@ -27462,6 +29438,10 @@ pub trait TestClientChannel {
         <<CaptureMirrorRpc<'static> as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     >;
+    /// # Errors
+    ///
+    /// Fails when the channel doesn't take the message: it is closed or at a limit, or the message
+    /// doesn't encode.
     fn send_run_in_player_terminal_rpc(
         &self,
         message: &RunInPlayerTerminalRpc<'_>,
@@ -27469,6 +29449,10 @@ pub trait TestClientChannel {
         <<RunInPlayerTerminalRpc<'static> as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     >;
+    /// # Errors
+    ///
+    /// Fails when the channel doesn't take the message: it is closed or at a limit, or the message
+    /// doesn't encode.
     fn send_capture_player_terminal_rpc(
         &self,
         message: &CapturePlayerTerminalRpc<'_>,
@@ -27476,6 +29460,10 @@ pub trait TestClientChannel {
         <<CapturePlayerTerminalRpc<'static> as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     >;
+    /// # Errors
+    ///
+    /// Fails when the channel doesn't take the message: it is closed or at a limit, or the message
+    /// doesn't encode.
     fn send_capture_script_window_rpc(
         &self,
         message: &CaptureScriptWindowRpc<'_>,
@@ -27483,6 +29471,10 @@ pub trait TestClientChannel {
         <<CaptureScriptWindowRpc<'static> as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     >;
+    /// # Errors
+    ///
+    /// Fails when the channel doesn't take the message: it is closed or at a limit, or the message
+    /// doesn't encode.
     fn send_press_player_terminal_key_rpc(
         &self,
         message: &PressPlayerTerminalKeyRpc<'_>,
@@ -27490,6 +29482,10 @@ pub trait TestClientChannel {
         <<PressPlayerTerminalKeyRpc<'static> as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     >;
+    /// # Errors
+    ///
+    /// Fails when the channel doesn't take the message: it is closed or at a limit, or the message
+    /// doesn't encode.
     fn send_toggle_player_terminal_region_rpc(
         &self,
         message: &TogglePlayerTerminalRegionRpc,
@@ -27497,6 +29493,10 @@ pub trait TestClientChannel {
         <<TogglePlayerTerminalRegionRpc as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     >;
+    /// # Errors
+    ///
+    /// Fails when the channel doesn't take the message: it is closed or at a limit, or the message
+    /// doesn't encode.
     fn send_close_player_terminal_rpc(
         &self,
         message: &ClosePlayerTerminalRpc,
@@ -27504,6 +29504,10 @@ pub trait TestClientChannel {
         <<ClosePlayerTerminalRpc as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     >;
+    /// # Errors
+    ///
+    /// Fails when the channel doesn't take the message: it is closed or at a limit, or the message
+    /// doesn't encode.
     fn send_pace_frames_rpc(
         &self,
         message: &PaceFramesRpc,
@@ -27511,6 +29515,10 @@ pub trait TestClientChannel {
         <<PaceFramesRpc as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     >;
+    /// # Errors
+    ///
+    /// Fails when the channel doesn't take the message: it is closed or at a limit, or the message
+    /// doesn't encode.
     fn send_cover_window_rpc(
         &self,
         message: &CoverWindowRpc,
@@ -27518,6 +29526,10 @@ pub trait TestClientChannel {
         <<CoverWindowRpc as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     >;
+    /// # Errors
+    ///
+    /// Fails when the channel doesn't take the message: it is closed or at a limit, or the message
+    /// doesn't encode.
     fn send_query_hook_rpc(
         &self,
         message: &QueryHookRpc,
@@ -27525,6 +29537,10 @@ pub trait TestClientChannel {
         <<QueryHookRpc as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     >;
+    /// # Errors
+    ///
+    /// Fails when the channel doesn't take the message: it is closed or at a limit, or the message
+    /// doesn't encode.
     fn send_open_hook_panel_rpc(
         &self,
         message: &OpenHookPanelRpc,
@@ -27532,6 +29548,10 @@ pub trait TestClientChannel {
         <<OpenHookPanelRpc as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     >;
+    /// # Errors
+    ///
+    /// Fails when the channel doesn't take the message: it is closed or at a limit, or the message
+    /// doesn't encode.
     fn send_press_hook_panel_entry_rpc(
         &self,
         message: &PressHookPanelEntryRpc<'_>,
@@ -27539,6 +29559,10 @@ pub trait TestClientChannel {
         <<PressHookPanelEntryRpc<'static> as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     >;
+    /// # Errors
+    ///
+    /// Fails when the channel doesn't take the message: it is closed or at a limit, or the message
+    /// doesn't encode.
     fn send_press_hook_button_rpc(
         &self,
         message: &PressHookButtonRpc<'_>,
@@ -27546,6 +29570,10 @@ pub trait TestClientChannel {
         <<PressHookButtonRpc<'static> as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     >;
+    /// # Errors
+    ///
+    /// Fails when the channel doesn't take the message: it is closed or at a limit, or the message
+    /// doesn't encode.
     fn send_capture_desktop_rpc(
         &self,
         message: &CaptureDesktopRpc<'_>,
@@ -27553,6 +29581,10 @@ pub trait TestClientChannel {
         <<CaptureDesktopRpc<'static> as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     >;
+    /// # Errors
+    ///
+    /// Fails when the channel doesn't take the message: it is closed or at a limit, or the message
+    /// doesn't encode.
     fn send_apply_theme_rpc(
         &self,
         message: &ApplyThemeRpc<'_>,
@@ -27560,6 +29592,10 @@ pub trait TestClientChannel {
         <<ApplyThemeRpc<'static> as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     >;
+    /// # Errors
+    ///
+    /// Fails when the channel doesn't take the message: it is closed or at a limit, or the message
+    /// doesn't encode.
     fn send_query_memory_rpc(
         &self,
         message: &QueryMemoryRpc,

@@ -61,7 +61,7 @@ pub(crate) fn attach<D: Driver>(
         }));
     });
     lifecycle::attach(&connection, channel);
-    greyhack_world_programs::protocol::attach_dispatch(channel, connection.clone());
+    greyhack_world_programs::protocol::attach_dispatch(channel, &connection);
 }
 
 impl Connection {

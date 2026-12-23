@@ -71,6 +71,7 @@ impl AsValueRef for UpdateCheckRecord {
 #[derive(Default)]
 pub struct UpdateCheckRecordJsonFieldTable {
     last_check: Option<u32>,
+    #[allow(clippy::option_option, reason = "an optional field that may be null")]
     version: Option<Option<String>>,
 }
 
@@ -87,9 +88,7 @@ impl UpdateCheckRecordJsonFieldTable {
             "version" => {
                 reader.read_field(&mut self.version, &Validation::Any)?;
             }
-            _ => {
-                return Ok(false);
-            }
+            _ => return Ok(false),
         }
         Ok(true)
     }

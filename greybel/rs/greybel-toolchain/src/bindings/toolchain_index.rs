@@ -24,10 +24,10 @@ impl Validatable for ToolchainIndex {
         {
             const VALIDATION: Validation = Validation::Entries {
                 min: 0,
-                max: 4294967295,
+                max: 4_294_967_295,
                 key: &Validation::Length {
                     min: 0,
-                    max: 4294967295,
+                    max: 4_294_967_295,
                     pattern: None,
                 },
                 value: &Validation::Any,
@@ -87,25 +87,22 @@ impl ToolchainIndexJsonFieldTable {
         key: &str,
         reader: &mut JsonReader<'_>,
     ) -> Result<bool, typecast_json::Error> {
-        match key {
-            "toolchains" => {
-                const VALIDATION: Validation = Validation::Entries {
+        if key == "toolchains" {
+            const VALIDATION: Validation = Validation::Entries {
+                min: 0,
+                max: 4_294_967_295,
+                key: &Validation::Length {
                     min: 0,
-                    max: 4294967295,
-                    key: &Validation::Length {
-                        min: 0,
-                        max: 4294967295,
-                        pattern: None,
-                    },
-                    value: &Validation::Any,
-                };
-                reader.read_field(&mut self.toolchains, &VALIDATION)?;
-            }
-            _ => {
-                return Ok(false);
-            }
+                    max: 4_294_967_295,
+                    pattern: None,
+                },
+                value: &Validation::Any,
+            };
+            reader.read_field(&mut self.toolchains, &VALIDATION)?;
+            Ok(true)
+        } else {
+            Ok(false)
         }
-        Ok(true)
     }
 }
 
@@ -259,9 +256,7 @@ impl ToolchainRecordJsonFieldTable {
             "lastUse" => {
                 reader.read_field(&mut self.last_use, &Validation::Any)?;
             }
-            _ => {
-                return Ok(false);
-            }
+            _ => return Ok(false),
         }
         Ok(true)
     }

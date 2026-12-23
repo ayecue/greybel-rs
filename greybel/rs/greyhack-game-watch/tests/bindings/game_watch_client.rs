@@ -52,7 +52,7 @@ impl AsValueRef for GameState {
                     values: vec![AsValueRef::as_value_ref(value)],
                 }
             }
-            Self::Unreachable { message } => {
+            Self::Unreachable { message: field_message } => {
                 ValueRef::Variant {
                     name: "Unreachable",
                     tags: &[],
@@ -62,7 +62,7 @@ impl AsValueRef for GameState {
                             tags: &[],
                         },
                     ],
-                    values: vec![AsValueRef::as_value_ref(message)],
+                    values: vec![AsValueRef::as_value_ref(field_message)],
                 }
             }
         }
@@ -76,9 +76,9 @@ impl Encode<Binary> for GameState {
                 writer.write_u32(0);
                 Encode::<Binary>::encode(value, writer)?;
             }
-            Self::Unreachable { message } => {
+            Self::Unreachable { message: field_message } => {
                 writer.write_u32(1);
-                Encode::<Binary>::encode(message, writer)?;
+                Encode::<Binary>::encode(field_message, writer)?;
             }
         }
         Ok(())
@@ -91,8 +91,10 @@ impl Decode<Binary> for GameState {
             match reader.read_u32()? {
                 0 => Self::Session(Decode::<Binary>::decode(reader)?),
                 1 => {
-                    let message: String = Decode::<Binary>::decode(reader)?;
-                    Self::Unreachable { message }
+                    let field_message: String = Decode::<Binary>::decode(reader)?;
+                    Self::Unreachable {
+                        message: field_message,
+                    }
                 }
                 index => {
                     return Err(
@@ -132,8 +134,12 @@ impl<'a> BorrowDecode<'a, Binary> for GameStateRef<'a> {
             match reader.read_u32()? {
                 0 => Self::Session(BorrowDecode::<Binary>::decode_ref(reader)?),
                 1 => {
-                    let message: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    Self::Unreachable { message }
+                    let field_message: &'a str = BorrowDecode::<
+                        Binary,
+                    >::decode_ref(reader)?;
+                    Self::Unreachable {
+                        message: field_message,
+                    }
                 }
                 index => {
                     return Err(
@@ -154,14 +160,14 @@ impl<'a> BorrowDecode<'a, Binary> for GameStateRef<'a> {
     }
 }
 
-impl<'a> GameStateRef<'a> {
+impl GameStateRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> GameState {
         match self {
             Self::Session(value) => GameState::Session(value.into_owned()),
-            Self::Unreachable { message } => {
+            Self::Unreachable { message: field_message } => {
                 GameState::Unreachable {
-                    message: String::from(message),
+                    message: String::from(field_message),
                 }
             }
         }
@@ -253,19 +259,23 @@ impl Encode<Binary> for GameSession {
 }
 
 impl Decode<Binary> for GameSession {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(3)?];
-        let hook_version: String = Decode::<Binary>::decode(reader)?;
-        let target_hook_version: String = Decode::<Binary>::decode(reader)?;
-        let game_version: String = Decode::<Binary>::decode(reader)?;
-        let has_player: bool = flags[0] & 1 != 0;
-        let is_single_player: bool = flags[0] & 2 != 0;
+        let field_hook_version: String = Decode::<Binary>::decode(reader)?;
+        let field_target_hook_version: String = Decode::<Binary>::decode(reader)?;
+        let field_game_version: String = Decode::<Binary>::decode(reader)?;
+        let field_has_player: bool = flags[0] & 1 != 0;
+        let field_is_single_player: bool = flags[0] & 2 != 0;
         Ok(Self {
-            hook_version,
-            target_hook_version,
-            game_version,
-            has_player,
-            is_single_player,
+            hook_version: field_hook_version,
+            target_hook_version: field_target_hook_version,
+            game_version: field_game_version,
+            has_player: field_has_player,
+            is_single_player: field_is_single_player,
         })
     }
 }
@@ -291,21 +301,27 @@ pub struct GameSessionRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for GameSessionRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(3)?];
-        let hook_version: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let target_hook_version: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let game_version: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let has_player: bool = flags[0] & 1 != 0;
-        let is_single_player: bool = flags[0] & 2 != 0;
+        let field_hook_version: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_target_hook_version: &'a str = BorrowDecode::<
+            Binary,
+        >::decode_ref(reader)?;
+        let field_game_version: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_has_player: bool = flags[0] & 1 != 0;
+        let field_is_single_player: bool = flags[0] & 2 != 0;
         Ok(Self {
-            hook_version,
-            target_hook_version,
-            game_version,
-            has_player,
-            is_single_player,
+            hook_version: field_hook_version,
+            target_hook_version: field_target_hook_version,
+            game_version: field_game_version,
+            has_player: field_has_player,
+            is_single_player: field_is_single_player,
         })
     }
     fn decode_ref_with_validation(
@@ -316,7 +332,7 @@ impl<'a> BorrowDecode<'a, Binary> for GameSessionRef<'a> {
     }
 }
 
-impl<'a> GameSessionRef<'a> {
+impl GameSessionRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> GameSession {
         GameSession {
@@ -344,11 +360,11 @@ impl Metadata for GameWatch {
 
 impl Protocol for GameWatch {
     const CHANNEL: &'static str = "greyhack-game-watch";
-    const CHANNEL_ID: u32 = 2050884250;
+    const CHANNEL_ID: u32 = 2_050_884_250;
     const VERSION: Version = Version { major: 1, minor: 0 };
     const VERSIONS: &'static [VersionInfo] = &[
         VersionInfo {
-            fingerprint: 796788849,
+            fingerprint: 796_788_849,
             status: VersionStatus::Current,
         },
     ];
@@ -499,8 +515,8 @@ impl Encode<Binary> for GameStateChange {
 
 impl Decode<Binary> for GameStateChange {
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let state: GameState = Decode::<Binary>::decode(reader)?;
-        Ok(Self { state })
+        let field_state: GameState = Decode::<Binary>::decode(reader)?;
+        Ok(Self { state: field_state })
     }
 }
 
@@ -522,8 +538,8 @@ impl<'a> BorrowDecode<'a, Binary> for GameStateChangeRef<'a> {
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
-        let state: GameStateRef<'a> = BorrowDecode::<Binary>::decode_ref(reader)?;
-        Ok(Self { state })
+        let field_state: GameStateRef<'a> = BorrowDecode::<Binary>::decode_ref(reader)?;
+        Ok(Self { state: field_state })
     }
     fn decode_ref_with_validation(
         reader: &mut BinaryReader<'a>,
@@ -533,7 +549,7 @@ impl<'a> BorrowDecode<'a, Binary> for GameStateChangeRef<'a> {
     }
 }
 
-impl<'a> GameStateChangeRef<'a> {
+impl GameStateChangeRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> GameStateChange {
         GameStateChange {
@@ -580,14 +596,14 @@ pub trait EditorRouter: 'static {
 
 pub fn attach_dispatch<D: Driver, T: Dispatch, C: Codec>(
     channel: &Channel<Editor, D, C>,
-    dispatch: Rc<T>,
+    dispatch: &Rc<T>,
 )
 where
     GameStateChange: Message<Sender = Watcher, Exchange = NoResponse>
         + InboundNotification<C>,
 {
     {
-        let dispatch = Rc::clone(&dispatch);
+        let dispatch = Rc::clone(dispatch);
         channel
             .subscribe::<
                 GameStateChange,
@@ -597,7 +613,15 @@ where
     }
 }
 
+#[allow(
+    clippy::trivially_copy_pass_by_ref,
+    reason = "every message is sent by reference, whatever its size"
+)]
 pub trait EditorChannel {
+    /// # Errors
+    ///
+    /// Fails when the channel doesn't take the message: it is closed or at a limit, or the message
+    /// doesn't encode.
     fn send_watch_game(
         &self,
         message: &WatchGame,

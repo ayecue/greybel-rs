@@ -25,7 +25,7 @@ impl Validatable for LineMap {
         {
             const VALIDATION: Validation = Validation::Items {
                 min: 0,
-                max: 4294967295,
+                max: 4_294_967_295,
                 item: &Validation::Items {
                     min: 4,
                     max: 4,
@@ -101,7 +101,7 @@ impl LineMapJsonFieldTable {
             "mappings" => {
                 const VALIDATION: Validation = Validation::Items {
                     min: 0,
-                    max: 4294967295,
+                    max: 4_294_967_295,
                     item: &Validation::Items {
                         min: 4,
                         max: 4,
@@ -110,9 +110,7 @@ impl LineMapJsonFieldTable {
                 };
                 reader.read_field(&mut self.mappings, &VALIDATION)?;
             }
-            _ => {
-                return Ok(false);
-            }
+            _ => return Ok(false),
         }
         Ok(true)
     }

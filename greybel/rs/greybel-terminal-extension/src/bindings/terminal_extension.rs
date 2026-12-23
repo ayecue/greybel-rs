@@ -87,12 +87,21 @@ impl Encode<Binary> for Area {
 }
 
 impl Decode<Binary> for Area {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let x: i32 = Decode::<Binary>::decode(reader)?;
-        let y: i32 = Decode::<Binary>::decode(reader)?;
-        let width: u32 = Decode::<Binary>::decode(reader)?;
-        let height: u32 = Decode::<Binary>::decode(reader)?;
-        Ok(Self { x, y, width, height })
+        let field_x: i32 = Decode::<Binary>::decode(reader)?;
+        let field_y: i32 = Decode::<Binary>::decode(reader)?;
+        let field_width: u32 = Decode::<Binary>::decode(reader)?;
+        let field_height: u32 = Decode::<Binary>::decode(reader)?;
+        Ok(Self {
+            x: field_x,
+            y: field_y,
+            width: field_width,
+            height: field_height,
+        })
     }
 }
 
@@ -133,22 +142,31 @@ impl Encode<Termbase> for Area {
 }
 
 impl Decode<Termbase> for Area {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(
         reader: &mut TermbaseReader<'_>,
     ) -> Result<Self, typecast_termbase::Error> {
         reader.enter_field("x");
-        let x: i32 = Decode::<Termbase>::decode(reader)?;
+        let field_x: i32 = Decode::<Termbase>::decode(reader)?;
         reader.exit();
         reader.enter_field("y");
-        let y: i32 = Decode::<Termbase>::decode(reader)?;
+        let field_y: i32 = Decode::<Termbase>::decode(reader)?;
         reader.exit();
         reader.enter_field("width");
-        let width: u32 = Decode::<Termbase>::decode(reader)?;
+        let field_width: u32 = Decode::<Termbase>::decode(reader)?;
         reader.exit();
         reader.enter_field("height");
-        let height: u32 = Decode::<Termbase>::decode(reader)?;
+        let field_height: u32 = Decode::<Termbase>::decode(reader)?;
         reader.exit();
-        Ok(Self { x, y, width, height })
+        Ok(Self {
+            x: field_x,
+            y: field_y,
+            width: field_width,
+            height: field_height,
+        })
     }
 }
 
@@ -180,9 +198,7 @@ impl AreaJsonFieldTable {
             "height" => {
                 reader.read_field(&mut self.height, &Validation::Any)?;
             }
-            _ => {
-                return Ok(false);
-            }
+            _ => return Ok(false),
         }
         Ok(true)
     }
@@ -380,12 +396,21 @@ impl Encode<Binary> for SceneRectangle {
 }
 
 impl Decode<Binary> for SceneRectangle {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let x: f64 = Decode::<Binary>::decode(reader)?;
-        let y: f64 = Decode::<Binary>::decode(reader)?;
-        let width: u32 = Decode::<Binary>::decode(reader)?;
-        let height: u32 = Decode::<Binary>::decode(reader)?;
-        Ok(Self { x, y, width, height })
+        let field_x: f64 = Decode::<Binary>::decode(reader)?;
+        let field_y: f64 = Decode::<Binary>::decode(reader)?;
+        let field_width: u32 = Decode::<Binary>::decode(reader)?;
+        let field_height: u32 = Decode::<Binary>::decode(reader)?;
+        Ok(Self {
+            x: field_x,
+            y: field_y,
+            width: field_width,
+            height: field_height,
+        })
     }
 }
 
@@ -426,22 +451,31 @@ impl Encode<Termbase> for SceneRectangle {
 }
 
 impl Decode<Termbase> for SceneRectangle {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(
         reader: &mut TermbaseReader<'_>,
     ) -> Result<Self, typecast_termbase::Error> {
         reader.enter_field("x");
-        let x: f64 = Decode::<Termbase>::decode(reader)?;
+        let field_x: f64 = Decode::<Termbase>::decode(reader)?;
         reader.exit();
         reader.enter_field("y");
-        let y: f64 = Decode::<Termbase>::decode(reader)?;
+        let field_y: f64 = Decode::<Termbase>::decode(reader)?;
         reader.exit();
         reader.enter_field("width");
-        let width: u32 = Decode::<Termbase>::decode(reader)?;
+        let field_width: u32 = Decode::<Termbase>::decode(reader)?;
         reader.exit();
         reader.enter_field("height");
-        let height: u32 = Decode::<Termbase>::decode(reader)?;
+        let field_height: u32 = Decode::<Termbase>::decode(reader)?;
         reader.exit();
-        Ok(Self { x, y, width, height })
+        Ok(Self {
+            x: field_x,
+            y: field_y,
+            width: field_width,
+            height: field_height,
+        })
     }
 }
 
@@ -473,9 +507,7 @@ impl SceneRectangleJsonFieldTable {
             "height" => {
                 reader.read_field(&mut self.height, &Validation::Any)?;
             }
-            _ => {
-                return Ok(false);
-            }
+            _ => return Ok(false),
         }
         Ok(true)
     }
@@ -659,10 +691,14 @@ impl Encode<Binary> for Point {
 }
 
 impl Decode<Binary> for Point {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let x: f64 = Decode::<Binary>::decode(reader)?;
-        let y: f64 = Decode::<Binary>::decode(reader)?;
-        Ok(Self { x, y })
+        let field_x: f64 = Decode::<Binary>::decode(reader)?;
+        let field_y: f64 = Decode::<Binary>::decode(reader)?;
+        Ok(Self { x: field_x, y: field_y })
     }
 }
 
@@ -701,16 +737,20 @@ impl Encode<Termbase> for Point {
 }
 
 impl Decode<Termbase> for Point {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(
         reader: &mut TermbaseReader<'_>,
     ) -> Result<Self, typecast_termbase::Error> {
         reader.enter_field("x");
-        let x: f64 = Decode::<Termbase>::decode(reader)?;
+        let field_x: f64 = Decode::<Termbase>::decode(reader)?;
         reader.exit();
         reader.enter_field("y");
-        let y: f64 = Decode::<Termbase>::decode(reader)?;
+        let field_y: f64 = Decode::<Termbase>::decode(reader)?;
         reader.exit();
-        Ok(Self { x, y })
+        Ok(Self { x: field_x, y: field_y })
     }
 }
 
@@ -734,9 +774,7 @@ impl PointJsonFieldTable {
             "y" => {
                 reader.read_field(&mut self.y, &Validation::Any)?;
             }
-            _ => {
-                return Ok(false);
-            }
+            _ => return Ok(false),
         }
         Ok(true)
     }
@@ -906,12 +944,21 @@ impl Encode<Binary> for ShapeArea {
 }
 
 impl Decode<Binary> for ShapeArea {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let x: f64 = Decode::<Binary>::decode(reader)?;
-        let y: f64 = Decode::<Binary>::decode(reader)?;
-        let width: f64 = Decode::<Binary>::decode(reader)?;
-        let height: f64 = Decode::<Binary>::decode(reader)?;
-        Ok(Self { x, y, width, height })
+        let field_x: f64 = Decode::<Binary>::decode(reader)?;
+        let field_y: f64 = Decode::<Binary>::decode(reader)?;
+        let field_width: f64 = Decode::<Binary>::decode(reader)?;
+        let field_height: f64 = Decode::<Binary>::decode(reader)?;
+        Ok(Self {
+            x: field_x,
+            y: field_y,
+            width: field_width,
+            height: field_height,
+        })
     }
 }
 
@@ -952,22 +999,31 @@ impl Encode<Termbase> for ShapeArea {
 }
 
 impl Decode<Termbase> for ShapeArea {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(
         reader: &mut TermbaseReader<'_>,
     ) -> Result<Self, typecast_termbase::Error> {
         reader.enter_field("x");
-        let x: f64 = Decode::<Termbase>::decode(reader)?;
+        let field_x: f64 = Decode::<Termbase>::decode(reader)?;
         reader.exit();
         reader.enter_field("y");
-        let y: f64 = Decode::<Termbase>::decode(reader)?;
+        let field_y: f64 = Decode::<Termbase>::decode(reader)?;
         reader.exit();
         reader.enter_field("width");
-        let width: f64 = Decode::<Termbase>::decode(reader)?;
+        let field_width: f64 = Decode::<Termbase>::decode(reader)?;
         reader.exit();
         reader.enter_field("height");
-        let height: f64 = Decode::<Termbase>::decode(reader)?;
+        let field_height: f64 = Decode::<Termbase>::decode(reader)?;
         reader.exit();
-        Ok(Self { x, y, width, height })
+        Ok(Self {
+            x: field_x,
+            y: field_y,
+            width: field_width,
+            height: field_height,
+        })
     }
 }
 
@@ -999,9 +1055,7 @@ impl ShapeAreaJsonFieldTable {
             "height" => {
                 reader.read_field(&mut self.height, &Validation::Any)?;
             }
-            _ => {
-                return Ok(false);
-            }
+            _ => return Ok(false),
         }
         Ok(true)
     }
@@ -1206,18 +1260,22 @@ impl Encode<Binary> for Placement {
 }
 
 impl Decode<Binary> for Placement {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let x: f64 = Decode::<Binary>::decode(reader)?;
-        let y: f64 = Decode::<Binary>::decode(reader)?;
-        let rotation: f64 = Decode::<Binary>::decode(reader)?;
-        let scale_x: f64 = Decode::<Binary>::decode(reader)?;
-        let scale_y: f64 = Decode::<Binary>::decode(reader)?;
+        let field_x: f64 = Decode::<Binary>::decode(reader)?;
+        let field_y: f64 = Decode::<Binary>::decode(reader)?;
+        let field_rotation: f64 = Decode::<Binary>::decode(reader)?;
+        let field_scale_x: f64 = Decode::<Binary>::decode(reader)?;
+        let field_scale_y: f64 = Decode::<Binary>::decode(reader)?;
         Ok(Self {
-            x,
-            y,
-            rotation,
-            scale_x,
-            scale_y,
+            x: field_x,
+            y: field_y,
+            rotation: field_rotation,
+            scale_x: field_scale_x,
+            scale_y: field_scale_y,
         })
     }
 }
@@ -1260,30 +1318,34 @@ impl Encode<Termbase> for Placement {
 }
 
 impl Decode<Termbase> for Placement {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(
         reader: &mut TermbaseReader<'_>,
     ) -> Result<Self, typecast_termbase::Error> {
         reader.enter_field("x");
-        let x: f64 = Decode::<Termbase>::decode(reader)?;
+        let field_x: f64 = Decode::<Termbase>::decode(reader)?;
         reader.exit();
         reader.enter_field("y");
-        let y: f64 = Decode::<Termbase>::decode(reader)?;
+        let field_y: f64 = Decode::<Termbase>::decode(reader)?;
         reader.exit();
         reader.enter_field("rotation");
-        let rotation: f64 = Decode::<Termbase>::decode(reader)?;
+        let field_rotation: f64 = Decode::<Termbase>::decode(reader)?;
         reader.exit();
         reader.enter_field("scale_x");
-        let scale_x: f64 = Decode::<Termbase>::decode(reader)?;
+        let field_scale_x: f64 = Decode::<Termbase>::decode(reader)?;
         reader.exit();
         reader.enter_field("scale_y");
-        let scale_y: f64 = Decode::<Termbase>::decode(reader)?;
+        let field_scale_y: f64 = Decode::<Termbase>::decode(reader)?;
         reader.exit();
         Ok(Self {
-            x,
-            y,
-            rotation,
-            scale_x,
-            scale_y,
+            x: field_x,
+            y: field_y,
+            rotation: field_rotation,
+            scale_x: field_scale_x,
+            scale_y: field_scale_y,
         })
     }
 }
@@ -1320,9 +1382,7 @@ impl PlacementJsonFieldTable {
             "scaleY" => {
                 reader.read_field(&mut self.scale_y, &Validation::Any)?;
             }
-            _ => {
-                return Ok(false);
-            }
+            _ => return Ok(false),
         }
         Ok(true)
     }
@@ -1557,22 +1617,26 @@ impl Encode<Binary> for Column {
 }
 
 impl Decode<Binary> for Column {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let x: i32 = Decode::<Binary>::decode(reader)?;
-        let top: i32 = Decode::<Binary>::decode(reader)?;
-        let height: u32 = Decode::<Binary>::decode(reader)?;
-        let source_x: u32 = Decode::<Binary>::decode(reader)?;
-        let v: i32 = Decode::<Binary>::decode(reader)?;
-        let dv: i32 = Decode::<Binary>::decode(reader)?;
-        let shade: u8 = Decode::<Binary>::decode(reader)?;
+        let field_x: i32 = Decode::<Binary>::decode(reader)?;
+        let field_top: i32 = Decode::<Binary>::decode(reader)?;
+        let field_height: u32 = Decode::<Binary>::decode(reader)?;
+        let field_source_x: u32 = Decode::<Binary>::decode(reader)?;
+        let field_v: i32 = Decode::<Binary>::decode(reader)?;
+        let field_dv: i32 = Decode::<Binary>::decode(reader)?;
+        let field_shade: u8 = Decode::<Binary>::decode(reader)?;
         Ok(Self {
-            x,
-            top,
-            height,
-            source_x,
-            v,
-            dv,
-            shade,
+            x: field_x,
+            top: field_top,
+            height: field_height,
+            source_x: field_source_x,
+            v: field_v,
+            dv: field_dv,
+            shade: field_shade,
         })
     }
 }
@@ -1617,38 +1681,42 @@ impl Encode<Termbase> for Column {
 }
 
 impl Decode<Termbase> for Column {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(
         reader: &mut TermbaseReader<'_>,
     ) -> Result<Self, typecast_termbase::Error> {
         reader.enter_field("x");
-        let x: i32 = Decode::<Termbase>::decode(reader)?;
+        let field_x: i32 = Decode::<Termbase>::decode(reader)?;
         reader.exit();
         reader.enter_field("top");
-        let top: i32 = Decode::<Termbase>::decode(reader)?;
+        let field_top: i32 = Decode::<Termbase>::decode(reader)?;
         reader.exit();
         reader.enter_field("height");
-        let height: u32 = Decode::<Termbase>::decode(reader)?;
+        let field_height: u32 = Decode::<Termbase>::decode(reader)?;
         reader.exit();
         reader.enter_field("source_x");
-        let source_x: u32 = Decode::<Termbase>::decode(reader)?;
+        let field_source_x: u32 = Decode::<Termbase>::decode(reader)?;
         reader.exit();
         reader.enter_field("v");
-        let v: i32 = Decode::<Termbase>::decode(reader)?;
+        let field_v: i32 = Decode::<Termbase>::decode(reader)?;
         reader.exit();
         reader.enter_field("dv");
-        let dv: i32 = Decode::<Termbase>::decode(reader)?;
+        let field_dv: i32 = Decode::<Termbase>::decode(reader)?;
         reader.exit();
         reader.enter_field("shade");
-        let shade: u8 = Decode::<Termbase>::decode(reader)?;
+        let field_shade: u8 = Decode::<Termbase>::decode(reader)?;
         reader.exit();
         Ok(Self {
-            x,
-            top,
-            height,
-            source_x,
-            v,
-            dv,
-            shade,
+            x: field_x,
+            top: field_top,
+            height: field_height,
+            source_x: field_source_x,
+            v: field_v,
+            dv: field_dv,
+            shade: field_shade,
         })
     }
 }
@@ -1693,9 +1761,7 @@ impl ColumnJsonFieldTable {
             "shade" => {
                 reader.read_field(&mut self.shade, &Validation::Any)?;
             }
-            _ => {
-                return Ok(false);
-            }
+            _ => return Ok(false),
         }
         Ok(true)
     }
@@ -1963,24 +2029,28 @@ impl Encode<Binary> for Span {
 }
 
 impl Decode<Binary> for Span {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let y: i32 = Decode::<Binary>::decode(reader)?;
-        let x1: i32 = Decode::<Binary>::decode(reader)?;
-        let x2: i32 = Decode::<Binary>::decode(reader)?;
-        let u: i32 = Decode::<Binary>::decode(reader)?;
-        let v: i32 = Decode::<Binary>::decode(reader)?;
-        let du: i32 = Decode::<Binary>::decode(reader)?;
-        let dv: i32 = Decode::<Binary>::decode(reader)?;
-        let shade: u8 = Decode::<Binary>::decode(reader)?;
+        let field_y: i32 = Decode::<Binary>::decode(reader)?;
+        let field_x1: i32 = Decode::<Binary>::decode(reader)?;
+        let field_x2: i32 = Decode::<Binary>::decode(reader)?;
+        let field_u: i32 = Decode::<Binary>::decode(reader)?;
+        let field_v: i32 = Decode::<Binary>::decode(reader)?;
+        let field_du: i32 = Decode::<Binary>::decode(reader)?;
+        let field_dv: i32 = Decode::<Binary>::decode(reader)?;
+        let field_shade: u8 = Decode::<Binary>::decode(reader)?;
         Ok(Self {
-            y,
-            x1,
-            x2,
-            u,
-            v,
-            du,
-            dv,
-            shade,
+            y: field_y,
+            x1: field_x1,
+            x2: field_x2,
+            u: field_u,
+            v: field_v,
+            du: field_du,
+            dv: field_dv,
+            shade: field_shade,
         })
     }
 }
@@ -2026,42 +2096,46 @@ impl Encode<Termbase> for Span {
 }
 
 impl Decode<Termbase> for Span {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(
         reader: &mut TermbaseReader<'_>,
     ) -> Result<Self, typecast_termbase::Error> {
         reader.enter_field("y");
-        let y: i32 = Decode::<Termbase>::decode(reader)?;
+        let field_y: i32 = Decode::<Termbase>::decode(reader)?;
         reader.exit();
         reader.enter_field("x1");
-        let x1: i32 = Decode::<Termbase>::decode(reader)?;
+        let field_x1: i32 = Decode::<Termbase>::decode(reader)?;
         reader.exit();
         reader.enter_field("x2");
-        let x2: i32 = Decode::<Termbase>::decode(reader)?;
+        let field_x2: i32 = Decode::<Termbase>::decode(reader)?;
         reader.exit();
         reader.enter_field("u");
-        let u: i32 = Decode::<Termbase>::decode(reader)?;
+        let field_u: i32 = Decode::<Termbase>::decode(reader)?;
         reader.exit();
         reader.enter_field("v");
-        let v: i32 = Decode::<Termbase>::decode(reader)?;
+        let field_v: i32 = Decode::<Termbase>::decode(reader)?;
         reader.exit();
         reader.enter_field("du");
-        let du: i32 = Decode::<Termbase>::decode(reader)?;
+        let field_du: i32 = Decode::<Termbase>::decode(reader)?;
         reader.exit();
         reader.enter_field("dv");
-        let dv: i32 = Decode::<Termbase>::decode(reader)?;
+        let field_dv: i32 = Decode::<Termbase>::decode(reader)?;
         reader.exit();
         reader.enter_field("shade");
-        let shade: u8 = Decode::<Termbase>::decode(reader)?;
+        let field_shade: u8 = Decode::<Termbase>::decode(reader)?;
         reader.exit();
         Ok(Self {
-            y,
-            x1,
-            x2,
-            u,
-            v,
-            du,
-            dv,
-            shade,
+            y: field_y,
+            x1: field_x1,
+            x2: field_x2,
+            u: field_u,
+            v: field_v,
+            du: field_du,
+            dv: field_dv,
+            shade: field_shade,
         })
     }
 }
@@ -2110,9 +2184,7 @@ impl SpanJsonFieldTable {
             "shade" => {
                 reader.read_field(&mut self.shade, &Validation::Any)?;
             }
-            _ => {
-                return Ok(false);
-            }
+            _ => return Ok(false),
         }
         Ok(true)
     }
@@ -2149,6 +2221,7 @@ impl JsonStruct for Span {
     ) -> Result<bool, typecast_json::Error> {
         fields.decode_field(key, reader)
     }
+    #[allow(clippy::too_many_lines, reason = "one part per item of the schema")]
     fn finish_fields(
         fields: SpanJsonFieldTable,
         reader: &JsonReader<'_>,
@@ -2373,13 +2446,23 @@ impl Encode<Binary> for Line {
 }
 
 impl Decode<Binary> for Line {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let x0: i32 = Decode::<Binary>::decode(reader)?;
-        let y0: i32 = Decode::<Binary>::decode(reader)?;
-        let x1: i32 = Decode::<Binary>::decode(reader)?;
-        let y1: i32 = Decode::<Binary>::decode(reader)?;
-        let color: u16 = Decode::<Binary>::decode(reader)?;
-        Ok(Self { x0, y0, x1, y1, color })
+        let field_x0: i32 = Decode::<Binary>::decode(reader)?;
+        let field_y0: i32 = Decode::<Binary>::decode(reader)?;
+        let field_x1: i32 = Decode::<Binary>::decode(reader)?;
+        let field_y1: i32 = Decode::<Binary>::decode(reader)?;
+        let field_color: u16 = Decode::<Binary>::decode(reader)?;
+        Ok(Self {
+            x0: field_x0,
+            y0: field_y0,
+            x1: field_x1,
+            y1: field_y1,
+            color: field_color,
+        })
     }
 }
 
@@ -2421,25 +2504,35 @@ impl Encode<Termbase> for Line {
 }
 
 impl Decode<Termbase> for Line {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(
         reader: &mut TermbaseReader<'_>,
     ) -> Result<Self, typecast_termbase::Error> {
         reader.enter_field("x0");
-        let x0: i32 = Decode::<Termbase>::decode(reader)?;
+        let field_x0: i32 = Decode::<Termbase>::decode(reader)?;
         reader.exit();
         reader.enter_field("y0");
-        let y0: i32 = Decode::<Termbase>::decode(reader)?;
+        let field_y0: i32 = Decode::<Termbase>::decode(reader)?;
         reader.exit();
         reader.enter_field("x1");
-        let x1: i32 = Decode::<Termbase>::decode(reader)?;
+        let field_x1: i32 = Decode::<Termbase>::decode(reader)?;
         reader.exit();
         reader.enter_field("y1");
-        let y1: i32 = Decode::<Termbase>::decode(reader)?;
+        let field_y1: i32 = Decode::<Termbase>::decode(reader)?;
         reader.exit();
         reader.enter_field("color");
-        let color: u16 = Decode::<Termbase>::decode(reader)?;
+        let field_color: u16 = Decode::<Termbase>::decode(reader)?;
         reader.exit();
-        Ok(Self { x0, y0, x1, y1, color })
+        Ok(Self {
+            x0: field_x0,
+            y0: field_y0,
+            x1: field_x1,
+            y1: field_y1,
+            color: field_color,
+        })
     }
 }
 
@@ -2475,9 +2568,7 @@ impl LineJsonFieldTable {
             "color" => {
                 reader.read_field(&mut self.color, &Validation::Any)?;
             }
-            _ => {
-                return Ok(false);
-            }
+            _ => return Ok(false),
         }
         Ok(true)
     }
@@ -2676,10 +2767,17 @@ impl Encode<Binary> for BlendPixel {
 }
 
 impl Decode<Binary> for BlendPixel {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let pixel: u32 = Decode::<Binary>::decode(reader)?;
-        let color: u32 = Decode::<Binary>::decode(reader)?;
-        Ok(Self { pixel, color })
+        let field_pixel: u32 = Decode::<Binary>::decode(reader)?;
+        let field_color: u32 = Decode::<Binary>::decode(reader)?;
+        Ok(Self {
+            pixel: field_pixel,
+            color: field_color,
+        })
     }
 }
 
@@ -2718,16 +2816,23 @@ impl Encode<Termbase> for BlendPixel {
 }
 
 impl Decode<Termbase> for BlendPixel {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(
         reader: &mut TermbaseReader<'_>,
     ) -> Result<Self, typecast_termbase::Error> {
         reader.enter_field("pixel");
-        let pixel: u32 = Decode::<Termbase>::decode(reader)?;
+        let field_pixel: u32 = Decode::<Termbase>::decode(reader)?;
         reader.exit();
         reader.enter_field("color");
-        let color: u32 = Decode::<Termbase>::decode(reader)?;
+        let field_color: u32 = Decode::<Termbase>::decode(reader)?;
         reader.exit();
-        Ok(Self { pixel, color })
+        Ok(Self {
+            pixel: field_pixel,
+            color: field_color,
+        })
     }
 }
 
@@ -2751,9 +2856,7 @@ impl BlendPixelJsonFieldTable {
             "color" => {
                 reader.read_field(&mut self.color, &Validation::Any)?;
             }
-            _ => {
-                return Ok(false);
-            }
+            _ => return Ok(false),
         }
         Ok(true)
     }
@@ -2904,8 +3007,8 @@ impl Encode<Binary> for Failure {
 
 impl Decode<Binary> for Failure {
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let kind: u32 = Decode::<Binary>::decode(reader)?;
-        Ok(Self { kind })
+        let field_kind: u32 = Decode::<Binary>::decode(reader)?;
+        Ok(Self { kind: field_kind })
     }
 }
 
@@ -2947,9 +3050,9 @@ impl Decode<Termbase> for Failure {
         reader: &mut TermbaseReader<'_>,
     ) -> Result<Self, typecast_termbase::Error> {
         reader.enter_field("kind");
-        let kind: u32 = Decode::<Termbase>::decode(reader)?;
+        let field_kind: u32 = Decode::<Termbase>::decode(reader)?;
         reader.exit();
-        Ok(Self { kind })
+        Ok(Self { kind: field_kind })
     }
 }
 
@@ -2965,15 +3068,12 @@ impl FailureJsonFieldTable {
         key: &str,
         reader: &mut JsonReader<'_>,
     ) -> Result<bool, typecast_json::Error> {
-        match key {
-            "kind" => {
-                reader.read_field(&mut self.kind, &Validation::Any)?;
-            }
-            _ => {
-                return Ok(false);
-            }
+        if key == "kind" {
+            reader.read_field(&mut self.kind, &Validation::Any)?;
+            Ok(true)
+        } else {
+            Ok(false)
         }
-        Ok(true)
     }
 }
 
@@ -3121,11 +3221,19 @@ impl Encode<Binary> for KeyPress {
 }
 
 impl Decode<Binary> for KeyPress {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let id: u32 = Decode::<Binary>::decode(reader)?;
-        let key: u16 = Decode::<Binary>::decode(reader)?;
-        let time: u32 = Decode::<Binary>::decode(reader)?;
-        Ok(Self { id, key, time })
+        let field_id: u32 = Decode::<Binary>::decode(reader)?;
+        let field_key: u16 = Decode::<Binary>::decode(reader)?;
+        let field_time: u32 = Decode::<Binary>::decode(reader)?;
+        Ok(Self {
+            id: field_id,
+            key: field_key,
+            time: field_time,
+        })
     }
 }
 
@@ -3165,19 +3273,27 @@ impl Encode<Termbase> for KeyPress {
 }
 
 impl Decode<Termbase> for KeyPress {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(
         reader: &mut TermbaseReader<'_>,
     ) -> Result<Self, typecast_termbase::Error> {
         reader.enter_field("id");
-        let id: u32 = Decode::<Termbase>::decode(reader)?;
+        let field_id: u32 = Decode::<Termbase>::decode(reader)?;
         reader.exit();
         reader.enter_field("key");
-        let key: u16 = Decode::<Termbase>::decode(reader)?;
+        let field_key: u16 = Decode::<Termbase>::decode(reader)?;
         reader.exit();
         reader.enter_field("time");
-        let time: u32 = Decode::<Termbase>::decode(reader)?;
+        let field_time: u32 = Decode::<Termbase>::decode(reader)?;
         reader.exit();
-        Ok(Self { id, key, time })
+        Ok(Self {
+            id: field_id,
+            key: field_key,
+            time: field_time,
+        })
     }
 }
 
@@ -3205,9 +3321,7 @@ impl KeyPressJsonFieldTable {
             "time" => {
                 reader.read_field(&mut self.time, &Validation::Any)?;
             }
-            _ => {
-                return Ok(false);
-            }
+            _ => return Ok(false),
         }
         Ok(true)
     }
@@ -3379,10 +3493,17 @@ impl Encode<Binary> for FailureEntry {
 }
 
 impl Decode<Binary> for FailureEntry {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let id: u32 = Decode::<Binary>::decode(reader)?;
-        let kind: u32 = Decode::<Binary>::decode(reader)?;
-        Ok(Self { id, kind })
+        let field_id: u32 = Decode::<Binary>::decode(reader)?;
+        let field_kind: u32 = Decode::<Binary>::decode(reader)?;
+        Ok(Self {
+            id: field_id,
+            kind: field_kind,
+        })
     }
 }
 
@@ -3421,16 +3542,23 @@ impl Encode<Termbase> for FailureEntry {
 }
 
 impl Decode<Termbase> for FailureEntry {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(
         reader: &mut TermbaseReader<'_>,
     ) -> Result<Self, typecast_termbase::Error> {
         reader.enter_field("id");
-        let id: u32 = Decode::<Termbase>::decode(reader)?;
+        let field_id: u32 = Decode::<Termbase>::decode(reader)?;
         reader.exit();
         reader.enter_field("kind");
-        let kind: u32 = Decode::<Termbase>::decode(reader)?;
+        let field_kind: u32 = Decode::<Termbase>::decode(reader)?;
         reader.exit();
-        Ok(Self { id, kind })
+        Ok(Self {
+            id: field_id,
+            kind: field_kind,
+        })
     }
 }
 
@@ -3454,9 +3582,7 @@ impl FailureEntryJsonFieldTable {
             "kind" => {
                 reader.read_field(&mut self.kind, &Validation::Any)?;
             }
-            _ => {
-                return Ok(false);
-            }
+            _ => return Ok(false),
         }
         Ok(true)
     }
@@ -3617,11 +3743,18 @@ impl Encode<Binary> for KeyHistory {
 }
 
 impl Decode<Binary> for KeyHistory {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(1)?];
-        let presses: Vec<KeyPress> = Decode::<Binary>::decode(reader)?;
-        let is_truncated: bool = flags[0] & 1 != 0;
-        Ok(Self { presses, is_truncated })
+        let field_presses: Vec<KeyPress> = Decode::<Binary>::decode(reader)?;
+        let field_is_truncated: bool = flags[0] & 1 != 0;
+        Ok(Self {
+            presses: field_presses,
+            is_truncated: field_is_truncated,
+        })
     }
 }
 
@@ -3660,16 +3793,23 @@ impl Encode<Termbase> for KeyHistory {
 }
 
 impl Decode<Termbase> for KeyHistory {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(
         reader: &mut TermbaseReader<'_>,
     ) -> Result<Self, typecast_termbase::Error> {
         reader.enter_field("presses");
-        let presses: Vec<KeyPress> = Decode::<Termbase>::decode(reader)?;
+        let field_presses: Vec<KeyPress> = Decode::<Termbase>::decode(reader)?;
         reader.exit();
         reader.enter_field("is_truncated");
-        let is_truncated: bool = Decode::<Termbase>::decode(reader)?;
+        let field_is_truncated: bool = Decode::<Termbase>::decode(reader)?;
         reader.exit();
-        Ok(Self { presses, is_truncated })
+        Ok(Self {
+            presses: field_presses,
+            is_truncated: field_is_truncated,
+        })
     }
 }
 
@@ -3693,9 +3833,7 @@ impl KeyHistoryJsonFieldTable {
             "isTruncated" => {
                 reader.read_field(&mut self.is_truncated, &Validation::Any)?;
             }
-            _ => {
-                return Ok(false);
-            }
+            _ => return Ok(false),
         }
         Ok(true)
     }
@@ -3855,11 +3993,18 @@ impl Encode<Binary> for FailureHistory {
 }
 
 impl Decode<Binary> for FailureHistory {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(1)?];
-        let failures: Vec<FailureEntry> = Decode::<Binary>::decode(reader)?;
-        let is_truncated: bool = flags[0] & 1 != 0;
-        Ok(Self { failures, is_truncated })
+        let field_failures: Vec<FailureEntry> = Decode::<Binary>::decode(reader)?;
+        let field_is_truncated: bool = flags[0] & 1 != 0;
+        Ok(Self {
+            failures: field_failures,
+            is_truncated: field_is_truncated,
+        })
     }
 }
 
@@ -3898,16 +4043,23 @@ impl Encode<Termbase> for FailureHistory {
 }
 
 impl Decode<Termbase> for FailureHistory {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(
         reader: &mut TermbaseReader<'_>,
     ) -> Result<Self, typecast_termbase::Error> {
         reader.enter_field("failures");
-        let failures: Vec<FailureEntry> = Decode::<Termbase>::decode(reader)?;
+        let field_failures: Vec<FailureEntry> = Decode::<Termbase>::decode(reader)?;
         reader.exit();
         reader.enter_field("is_truncated");
-        let is_truncated: bool = Decode::<Termbase>::decode(reader)?;
+        let field_is_truncated: bool = Decode::<Termbase>::decode(reader)?;
         reader.exit();
-        Ok(Self { failures, is_truncated })
+        Ok(Self {
+            failures: field_failures,
+            is_truncated: field_is_truncated,
+        })
     }
 }
 
@@ -3931,9 +4083,7 @@ impl FailureHistoryJsonFieldTable {
             "isTruncated" => {
                 reader.read_field(&mut self.is_truncated, &Validation::Any)?;
             }
-            _ => {
-                return Ok(false);
-            }
+            _ => return Ok(false),
         }
         Ok(true)
     }
@@ -4093,11 +4243,18 @@ impl Encode<Binary> for TransactionHistory {
 }
 
 impl Decode<Binary> for TransactionHistory {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(1)?];
-        let results: Vec<TransactionResult> = Decode::<Binary>::decode(reader)?;
-        let is_truncated: bool = flags[0] & 1 != 0;
-        Ok(Self { results, is_truncated })
+        let field_results: Vec<TransactionResult> = Decode::<Binary>::decode(reader)?;
+        let field_is_truncated: bool = flags[0] & 1 != 0;
+        Ok(Self {
+            results: field_results,
+            is_truncated: field_is_truncated,
+        })
     }
 }
 
@@ -4136,16 +4293,23 @@ impl Encode<Termbase> for TransactionHistory {
 }
 
 impl Decode<Termbase> for TransactionHistory {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(
         reader: &mut TermbaseReader<'_>,
     ) -> Result<Self, typecast_termbase::Error> {
         reader.enter_field("results");
-        let results: Vec<TransactionResult> = Decode::<Termbase>::decode(reader)?;
+        let field_results: Vec<TransactionResult> = Decode::<Termbase>::decode(reader)?;
         reader.exit();
         reader.enter_field("is_truncated");
-        let is_truncated: bool = Decode::<Termbase>::decode(reader)?;
+        let field_is_truncated: bool = Decode::<Termbase>::decode(reader)?;
         reader.exit();
-        Ok(Self { results, is_truncated })
+        Ok(Self {
+            results: field_results,
+            is_truncated: field_is_truncated,
+        })
     }
 }
 
@@ -4169,9 +4333,7 @@ impl TransactionHistoryJsonFieldTable {
             "isTruncated" => {
                 reader.read_field(&mut self.is_truncated, &Validation::Any)?;
             }
-            _ => {
-                return Ok(false);
-            }
+            _ => return Ok(false),
         }
         Ok(true)
     }
@@ -4401,7 +4563,7 @@ impl RecordKey for Key {
 
 impl FromStr for Key {
     type Err = MemberTextError;
-    fn from_str(text: &str) -> Result<Self, Self::Err> {
+    fn from_str(text: &str) -> Result<Self, MemberTextError> {
         Ok(
             match text {
                 "Enter" => Self::Enter,
@@ -4440,6 +4602,7 @@ impl FromStr for Key {
 }
 
 impl AsValueRef for Key {
+    #[allow(clippy::too_many_lines, reason = "one part per item of the schema")]
     fn as_value_ref(&self) -> ValueRef<'_> {
         match *self {
             Self::Enter => {
@@ -4707,7 +4870,7 @@ impl Decode<Termbase> for Key {
         let value: u32 = Decode::<Termbase>::decode(reader)?;
         Self::try_from(value)
             .map_err(|value| {
-                reader.create_error(format_args!("is {}, not a member of `Key`", value))
+                reader.create_error(format_args!("is {value}, not a member of `Key`"))
             })
     }
 }
@@ -4890,7 +5053,7 @@ impl RecordKey for DockSide {
 
 impl FromStr for DockSide {
     type Err = MemberTextError;
-    fn from_str(text: &str) -> Result<Self, Self::Err> {
+    fn from_str(text: &str) -> Result<Self, MemberTextError> {
         Ok(
             match text {
                 "Top" => Self::Top,
@@ -4981,9 +5144,7 @@ impl Decode<Termbase> for DockSide {
         Self::try_from(value)
             .map_err(|value| {
                 reader
-                    .create_error(
-                        format_args!("is {}, not a member of `DockSide`", value),
-                    )
+                    .create_error(format_args!("is {value}, not a member of `DockSide`"))
             })
     }
 }
@@ -5089,7 +5250,7 @@ impl RecordKey for SnapshotSection {
 
 impl FromStr for SnapshotSection {
     type Err = MemberTextError;
-    fn from_str(text: &str) -> Result<Self, Self::Err> {
+    fn from_str(text: &str) -> Result<Self, MemberTextError> {
         Ok(
             match text {
                 "Terminal" => Self::Terminal,
@@ -5189,7 +5350,7 @@ impl Decode<Termbase> for SnapshotSection {
             .map_err(|value| {
                 reader
                     .create_error(
-                        format_args!("is {}, not a member of `SnapshotSection`", value),
+                        format_args!("is {value}, not a member of `SnapshotSection`"),
                     )
             })
     }
@@ -5320,18 +5481,22 @@ impl Encode<Binary> for TerminalSection {
 }
 
 impl Decode<Binary> for TerminalSection {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let width: u32 = Decode::<Binary>::decode(reader)?;
-        let height: u32 = Decode::<Binary>::decode(reader)?;
-        let text_width: u32 = Decode::<Binary>::decode(reader)?;
-        let text_height: u32 = Decode::<Binary>::decode(reader)?;
-        let dock: DockSide = Decode::<Binary>::decode(reader)?;
+        let field_width: u32 = Decode::<Binary>::decode(reader)?;
+        let field_height: u32 = Decode::<Binary>::decode(reader)?;
+        let field_text_width: u32 = Decode::<Binary>::decode(reader)?;
+        let field_text_height: u32 = Decode::<Binary>::decode(reader)?;
+        let field_dock: DockSide = Decode::<Binary>::decode(reader)?;
         Ok(Self {
-            width,
-            height,
-            text_width,
-            text_height,
-            dock,
+            width: field_width,
+            height: field_height,
+            text_width: field_text_width,
+            text_height: field_text_height,
+            dock: field_dock,
         })
     }
 }
@@ -5374,30 +5539,34 @@ impl Encode<Termbase> for TerminalSection {
 }
 
 impl Decode<Termbase> for TerminalSection {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(
         reader: &mut TermbaseReader<'_>,
     ) -> Result<Self, typecast_termbase::Error> {
         reader.enter_field("width");
-        let width: u32 = Decode::<Termbase>::decode(reader)?;
+        let field_width: u32 = Decode::<Termbase>::decode(reader)?;
         reader.exit();
         reader.enter_field("height");
-        let height: u32 = Decode::<Termbase>::decode(reader)?;
+        let field_height: u32 = Decode::<Termbase>::decode(reader)?;
         reader.exit();
         reader.enter_field("text_width");
-        let text_width: u32 = Decode::<Termbase>::decode(reader)?;
+        let field_text_width: u32 = Decode::<Termbase>::decode(reader)?;
         reader.exit();
         reader.enter_field("text_height");
-        let text_height: u32 = Decode::<Termbase>::decode(reader)?;
+        let field_text_height: u32 = Decode::<Termbase>::decode(reader)?;
         reader.exit();
         reader.enter_field("dock");
-        let dock: DockSide = Decode::<Termbase>::decode(reader)?;
+        let field_dock: DockSide = Decode::<Termbase>::decode(reader)?;
         reader.exit();
         Ok(Self {
-            width,
-            height,
-            text_width,
-            text_height,
-            dock,
+            width: field_width,
+            height: field_height,
+            text_width: field_text_width,
+            text_height: field_text_height,
+            dock: field_dock,
         })
     }
 }
@@ -5434,9 +5603,7 @@ impl TerminalSectionJsonFieldTable {
             "dock" => {
                 reader.read_field(&mut self.dock, &Validation::Any)?;
             }
-            _ => {
-                return Ok(false);
-            }
+            _ => return Ok(false),
         }
         Ok(true)
     }
@@ -5665,25 +5832,29 @@ impl Encode<Binary> for InputSection {
 }
 
 impl Decode<Binary> for InputSection {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(3)?];
-        let active_keys: Vec<u16> = Decode::<Binary>::decode(reader)?;
-        let key_history: KeyHistory = Decode::<Binary>::decode(reader)?;
-        let repeat_keys: Option<Vec<u16>> = if flags[0] & 1 != 0 {
+        let field_active_keys: Vec<u16> = Decode::<Binary>::decode(reader)?;
+        let field_key_history: KeyHistory = Decode::<Binary>::decode(reader)?;
+        let field_repeat_keys: Option<Vec<u16>> = if flags[0] & 1 != 0 {
             Some(Decode::<Binary>::decode(reader)?)
         } else {
             None
         };
-        let releases: Option<Vec<KeyRelease>> = if flags[0] & 2 != 0 {
+        let field_releases: Option<Vec<KeyRelease>> = if flags[0] & 2 != 0 {
             Some(Decode::<Binary>::decode(reader)?)
         } else {
             None
         };
         Ok(Self {
-            active_keys,
-            key_history,
-            repeat_keys,
-            releases,
+            active_keys: field_active_keys,
+            key_history: field_key_history,
+            repeat_keys: field_repeat_keys,
+            releases: field_releases,
         })
     }
 }
@@ -5725,26 +5896,32 @@ impl Encode<Termbase> for InputSection {
 }
 
 impl Decode<Termbase> for InputSection {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(
         reader: &mut TermbaseReader<'_>,
     ) -> Result<Self, typecast_termbase::Error> {
         reader.enter_field("active_keys");
-        let active_keys: Vec<u16> = Decode::<Termbase>::decode(reader)?;
+        let field_active_keys: Vec<u16> = Decode::<Termbase>::decode(reader)?;
         reader.exit();
         reader.enter_field("key_history");
-        let key_history: KeyHistory = Decode::<Termbase>::decode(reader)?;
+        let field_key_history: KeyHistory = Decode::<Termbase>::decode(reader)?;
         reader.exit();
         reader.enter_field("repeat_keys");
-        let repeat_keys: Option<Vec<u16>> = Decode::<Termbase>::decode(reader)?;
+        let field_repeat_keys: Option<Vec<u16>> = Decode::<Termbase>::decode(reader)?;
         reader.exit();
         reader.enter_field("releases");
-        let releases: Option<Vec<KeyRelease>> = Decode::<Termbase>::decode(reader)?;
+        let field_releases: Option<Vec<KeyRelease>> = Decode::<
+            Termbase,
+        >::decode(reader)?;
         reader.exit();
         Ok(Self {
-            active_keys,
-            key_history,
-            repeat_keys,
-            releases,
+            active_keys: field_active_keys,
+            key_history: field_key_history,
+            repeat_keys: field_repeat_keys,
+            releases: field_releases,
         })
     }
 }
@@ -5754,7 +5931,9 @@ impl Decode<Termbase> for InputSection {
 pub struct InputSectionJsonFieldTable {
     active_keys: Option<Vec<u16>>,
     key_history: Option<KeyHistory>,
+    #[allow(clippy::option_option, reason = "an optional field that may be null")]
     repeat_keys: Option<Option<Vec<u16>>>,
+    #[allow(clippy::option_option, reason = "an optional field that may be null")]
     releases: Option<Option<Vec<KeyRelease>>>,
 }
 
@@ -5777,9 +5956,7 @@ impl InputSectionJsonFieldTable {
             "releases" => {
                 reader.read_field(&mut self.releases, &Validation::Any)?;
             }
-            _ => {
-                return Ok(false);
-            }
+            _ => return Ok(false),
         }
         Ok(true)
     }
@@ -5965,10 +6142,17 @@ impl Encode<Binary> for KeyRelease {
 }
 
 impl Decode<Binary> for KeyRelease {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let key: u16 = Decode::<Binary>::decode(reader)?;
-        let time: u32 = Decode::<Binary>::decode(reader)?;
-        Ok(Self { key, time })
+        let field_key: u16 = Decode::<Binary>::decode(reader)?;
+        let field_time: u32 = Decode::<Binary>::decode(reader)?;
+        Ok(Self {
+            key: field_key,
+            time: field_time,
+        })
     }
 }
 
@@ -6007,16 +6191,23 @@ impl Encode<Termbase> for KeyRelease {
 }
 
 impl Decode<Termbase> for KeyRelease {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(
         reader: &mut TermbaseReader<'_>,
     ) -> Result<Self, typecast_termbase::Error> {
         reader.enter_field("key");
-        let key: u16 = Decode::<Termbase>::decode(reader)?;
+        let field_key: u16 = Decode::<Termbase>::decode(reader)?;
         reader.exit();
         reader.enter_field("time");
-        let time: u32 = Decode::<Termbase>::decode(reader)?;
+        let field_time: u32 = Decode::<Termbase>::decode(reader)?;
         reader.exit();
-        Ok(Self { key, time })
+        Ok(Self {
+            key: field_key,
+            time: field_time,
+        })
     }
 }
 
@@ -6040,9 +6231,7 @@ impl KeyReleaseJsonFieldTable {
             "time" => {
                 reader.read_field(&mut self.time, &Validation::Any)?;
             }
-            _ => {
-                return Ok(false);
-            }
+            _ => return Ok(false),
         }
         Ok(true)
     }
@@ -6224,18 +6413,22 @@ impl Encode<Binary> for StatsSection {
 }
 
 impl Decode<Binary> for StatsSection {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let failures: FailureHistory = Decode::<Binary>::decode(reader)?;
-        let transactions: TransactionHistory = Decode::<Binary>::decode(reader)?;
-        let truncation_count: u32 = Decode::<Binary>::decode(reader)?;
-        let missing_line_count: u32 = Decode::<Binary>::decode(reader)?;
-        let memory: u32 = Decode::<Binary>::decode(reader)?;
+        let field_failures: FailureHistory = Decode::<Binary>::decode(reader)?;
+        let field_transactions: TransactionHistory = Decode::<Binary>::decode(reader)?;
+        let field_truncation_count: u32 = Decode::<Binary>::decode(reader)?;
+        let field_missing_line_count: u32 = Decode::<Binary>::decode(reader)?;
+        let field_memory: u32 = Decode::<Binary>::decode(reader)?;
         Ok(Self {
-            failures,
-            transactions,
-            truncation_count,
-            missing_line_count,
-            memory,
+            failures: field_failures,
+            transactions: field_transactions,
+            truncation_count: field_truncation_count,
+            missing_line_count: field_missing_line_count,
+            memory: field_memory,
         })
     }
 }
@@ -6278,30 +6471,34 @@ impl Encode<Termbase> for StatsSection {
 }
 
 impl Decode<Termbase> for StatsSection {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(
         reader: &mut TermbaseReader<'_>,
     ) -> Result<Self, typecast_termbase::Error> {
         reader.enter_field("failures");
-        let failures: FailureHistory = Decode::<Termbase>::decode(reader)?;
+        let field_failures: FailureHistory = Decode::<Termbase>::decode(reader)?;
         reader.exit();
         reader.enter_field("transactions");
-        let transactions: TransactionHistory = Decode::<Termbase>::decode(reader)?;
+        let field_transactions: TransactionHistory = Decode::<Termbase>::decode(reader)?;
         reader.exit();
         reader.enter_field("truncation_count");
-        let truncation_count: u32 = Decode::<Termbase>::decode(reader)?;
+        let field_truncation_count: u32 = Decode::<Termbase>::decode(reader)?;
         reader.exit();
         reader.enter_field("missing_line_count");
-        let missing_line_count: u32 = Decode::<Termbase>::decode(reader)?;
+        let field_missing_line_count: u32 = Decode::<Termbase>::decode(reader)?;
         reader.exit();
         reader.enter_field("memory");
-        let memory: u32 = Decode::<Termbase>::decode(reader)?;
+        let field_memory: u32 = Decode::<Termbase>::decode(reader)?;
         reader.exit();
         Ok(Self {
-            failures,
-            transactions,
-            truncation_count,
-            missing_line_count,
-            memory,
+            failures: field_failures,
+            transactions: field_transactions,
+            truncation_count: field_truncation_count,
+            missing_line_count: field_missing_line_count,
+            memory: field_memory,
         })
     }
 }
@@ -6338,9 +6535,7 @@ impl StatsSectionJsonFieldTable {
             "memory" => {
                 reader.read_field(&mut self.memory, &Validation::Any)?;
             }
-            _ => {
-                return Ok(false);
-            }
+            _ => return Ok(false),
         }
         Ok(true)
     }
@@ -6542,7 +6737,7 @@ impl RecordKey for SceneKind {
 
 impl FromStr for SceneKind {
     type Err = MemberTextError;
-    fn from_str(text: &str) -> Result<Self, Self::Err> {
+    fn from_str(text: &str) -> Result<Self, MemberTextError> {
         Ok(
             match text {
                 "Flat" => Self::Flat,
@@ -6642,7 +6837,7 @@ impl Decode<Termbase> for SceneKind {
             .map_err(|value| {
                 reader
                     .create_error(
-                        format_args!("is {}, not a member of `SceneKind`", value),
+                        format_args!("is {value}, not a member of `SceneKind`"),
                     )
             })
     }
@@ -6788,22 +6983,26 @@ impl Encode<Binary> for SpacePlace {
 }
 
 impl Decode<Binary> for SpacePlace {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let object: u32 = Decode::<Binary>::decode(reader)?;
-        let x: f64 = Decode::<Binary>::decode(reader)?;
-        let y: f64 = Decode::<Binary>::decode(reader)?;
-        let z: f64 = Decode::<Binary>::decode(reader)?;
-        let yaw: f64 = Decode::<Binary>::decode(reader)?;
-        let pitch: f64 = Decode::<Binary>::decode(reader)?;
-        let roll: f64 = Decode::<Binary>::decode(reader)?;
+        let field_object: u32 = Decode::<Binary>::decode(reader)?;
+        let field_x: f64 = Decode::<Binary>::decode(reader)?;
+        let field_y: f64 = Decode::<Binary>::decode(reader)?;
+        let field_z: f64 = Decode::<Binary>::decode(reader)?;
+        let field_yaw: f64 = Decode::<Binary>::decode(reader)?;
+        let field_pitch: f64 = Decode::<Binary>::decode(reader)?;
+        let field_roll: f64 = Decode::<Binary>::decode(reader)?;
         Ok(Self {
-            object,
-            x,
-            y,
-            z,
-            yaw,
-            pitch,
-            roll,
+            object: field_object,
+            x: field_x,
+            y: field_y,
+            z: field_z,
+            yaw: field_yaw,
+            pitch: field_pitch,
+            roll: field_roll,
         })
     }
 }
@@ -6848,38 +7047,42 @@ impl Encode<Termbase> for SpacePlace {
 }
 
 impl Decode<Termbase> for SpacePlace {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(
         reader: &mut TermbaseReader<'_>,
     ) -> Result<Self, typecast_termbase::Error> {
         reader.enter_field("object");
-        let object: u32 = Decode::<Termbase>::decode(reader)?;
+        let field_object: u32 = Decode::<Termbase>::decode(reader)?;
         reader.exit();
         reader.enter_field("x");
-        let x: f64 = Decode::<Termbase>::decode(reader)?;
+        let field_x: f64 = Decode::<Termbase>::decode(reader)?;
         reader.exit();
         reader.enter_field("y");
-        let y: f64 = Decode::<Termbase>::decode(reader)?;
+        let field_y: f64 = Decode::<Termbase>::decode(reader)?;
         reader.exit();
         reader.enter_field("z");
-        let z: f64 = Decode::<Termbase>::decode(reader)?;
+        let field_z: f64 = Decode::<Termbase>::decode(reader)?;
         reader.exit();
         reader.enter_field("yaw");
-        let yaw: f64 = Decode::<Termbase>::decode(reader)?;
+        let field_yaw: f64 = Decode::<Termbase>::decode(reader)?;
         reader.exit();
         reader.enter_field("pitch");
-        let pitch: f64 = Decode::<Termbase>::decode(reader)?;
+        let field_pitch: f64 = Decode::<Termbase>::decode(reader)?;
         reader.exit();
         reader.enter_field("roll");
-        let roll: f64 = Decode::<Termbase>::decode(reader)?;
+        let field_roll: f64 = Decode::<Termbase>::decode(reader)?;
         reader.exit();
         Ok(Self {
-            object,
-            x,
-            y,
-            z,
-            yaw,
-            pitch,
-            roll,
+            object: field_object,
+            x: field_x,
+            y: field_y,
+            z: field_z,
+            yaw: field_yaw,
+            pitch: field_pitch,
+            roll: field_roll,
         })
     }
 }
@@ -6924,9 +7127,7 @@ impl SpacePlaceJsonFieldTable {
             "roll" => {
                 reader.read_field(&mut self.roll, &Validation::Any)?;
             }
-            _ => {
-                return Ok(false);
-            }
+            _ => return Ok(false),
         }
         Ok(true)
     }
@@ -7173,13 +7374,23 @@ impl Encode<Binary> for MeshVertex {
 }
 
 impl Decode<Binary> for MeshVertex {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let x: f64 = Decode::<Binary>::decode(reader)?;
-        let y: f64 = Decode::<Binary>::decode(reader)?;
-        let z: f64 = Decode::<Binary>::decode(reader)?;
-        let u: f64 = Decode::<Binary>::decode(reader)?;
-        let v: f64 = Decode::<Binary>::decode(reader)?;
-        Ok(Self { x, y, z, u, v })
+        let field_x: f64 = Decode::<Binary>::decode(reader)?;
+        let field_y: f64 = Decode::<Binary>::decode(reader)?;
+        let field_z: f64 = Decode::<Binary>::decode(reader)?;
+        let field_u: f64 = Decode::<Binary>::decode(reader)?;
+        let field_v: f64 = Decode::<Binary>::decode(reader)?;
+        Ok(Self {
+            x: field_x,
+            y: field_y,
+            z: field_z,
+            u: field_u,
+            v: field_v,
+        })
     }
 }
 
@@ -7221,25 +7432,35 @@ impl Encode<Termbase> for MeshVertex {
 }
 
 impl Decode<Termbase> for MeshVertex {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(
         reader: &mut TermbaseReader<'_>,
     ) -> Result<Self, typecast_termbase::Error> {
         reader.enter_field("x");
-        let x: f64 = Decode::<Termbase>::decode(reader)?;
+        let field_x: f64 = Decode::<Termbase>::decode(reader)?;
         reader.exit();
         reader.enter_field("y");
-        let y: f64 = Decode::<Termbase>::decode(reader)?;
+        let field_y: f64 = Decode::<Termbase>::decode(reader)?;
         reader.exit();
         reader.enter_field("z");
-        let z: f64 = Decode::<Termbase>::decode(reader)?;
+        let field_z: f64 = Decode::<Termbase>::decode(reader)?;
         reader.exit();
         reader.enter_field("u");
-        let u: f64 = Decode::<Termbase>::decode(reader)?;
+        let field_u: f64 = Decode::<Termbase>::decode(reader)?;
         reader.exit();
         reader.enter_field("v");
-        let v: f64 = Decode::<Termbase>::decode(reader)?;
+        let field_v: f64 = Decode::<Termbase>::decode(reader)?;
         reader.exit();
-        Ok(Self { x, y, z, u, v })
+        Ok(Self {
+            x: field_x,
+            y: field_y,
+            z: field_z,
+            u: field_u,
+            v: field_v,
+        })
     }
 }
 
@@ -7275,9 +7496,7 @@ impl MeshVertexJsonFieldTable {
             "v" => {
                 reader.read_field(&mut self.v, &Validation::Any)?;
             }
-            _ => {
-                return Ok(false);
-            }
+            _ => return Ok(false),
         }
         Ok(true)
     }
@@ -7482,11 +7701,19 @@ impl Encode<Binary> for MeshTriangle {
 }
 
 impl Decode<Binary> for MeshTriangle {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let a: u32 = Decode::<Binary>::decode(reader)?;
-        let b: u32 = Decode::<Binary>::decode(reader)?;
-        let c: u32 = Decode::<Binary>::decode(reader)?;
-        Ok(Self { a, b, c })
+        let field_a: u32 = Decode::<Binary>::decode(reader)?;
+        let field_b: u32 = Decode::<Binary>::decode(reader)?;
+        let field_c: u32 = Decode::<Binary>::decode(reader)?;
+        Ok(Self {
+            a: field_a,
+            b: field_b,
+            c: field_c,
+        })
     }
 }
 
@@ -7526,19 +7753,27 @@ impl Encode<Termbase> for MeshTriangle {
 }
 
 impl Decode<Termbase> for MeshTriangle {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(
         reader: &mut TermbaseReader<'_>,
     ) -> Result<Self, typecast_termbase::Error> {
         reader.enter_field("a");
-        let a: u32 = Decode::<Termbase>::decode(reader)?;
+        let field_a: u32 = Decode::<Termbase>::decode(reader)?;
         reader.exit();
         reader.enter_field("b");
-        let b: u32 = Decode::<Termbase>::decode(reader)?;
+        let field_b: u32 = Decode::<Termbase>::decode(reader)?;
         reader.exit();
         reader.enter_field("c");
-        let c: u32 = Decode::<Termbase>::decode(reader)?;
+        let field_c: u32 = Decode::<Termbase>::decode(reader)?;
         reader.exit();
-        Ok(Self { a, b, c })
+        Ok(Self {
+            a: field_a,
+            b: field_b,
+            c: field_c,
+        })
     }
 }
 
@@ -7566,9 +7801,7 @@ impl MeshTriangleJsonFieldTable {
             "c" => {
                 reader.read_field(&mut self.c, &Validation::Any)?;
             }
-            _ => {
-                return Ok(false);
-            }
+            _ => return Ok(false),
         }
         Ok(true)
     }
@@ -7752,12 +7985,21 @@ impl Encode<Binary> for FlatPlace {
 }
 
 impl Decode<Binary> for FlatPlace {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let object: u32 = Decode::<Binary>::decode(reader)?;
-        let x: f64 = Decode::<Binary>::decode(reader)?;
-        let y: f64 = Decode::<Binary>::decode(reader)?;
-        let rotation: f64 = Decode::<Binary>::decode(reader)?;
-        Ok(Self { object, x, y, rotation })
+        let field_object: u32 = Decode::<Binary>::decode(reader)?;
+        let field_x: f64 = Decode::<Binary>::decode(reader)?;
+        let field_y: f64 = Decode::<Binary>::decode(reader)?;
+        let field_rotation: f64 = Decode::<Binary>::decode(reader)?;
+        Ok(Self {
+            object: field_object,
+            x: field_x,
+            y: field_y,
+            rotation: field_rotation,
+        })
     }
 }
 
@@ -7798,22 +8040,31 @@ impl Encode<Termbase> for FlatPlace {
 }
 
 impl Decode<Termbase> for FlatPlace {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(
         reader: &mut TermbaseReader<'_>,
     ) -> Result<Self, typecast_termbase::Error> {
         reader.enter_field("object");
-        let object: u32 = Decode::<Termbase>::decode(reader)?;
+        let field_object: u32 = Decode::<Termbase>::decode(reader)?;
         reader.exit();
         reader.enter_field("x");
-        let x: f64 = Decode::<Termbase>::decode(reader)?;
+        let field_x: f64 = Decode::<Termbase>::decode(reader)?;
         reader.exit();
         reader.enter_field("y");
-        let y: f64 = Decode::<Termbase>::decode(reader)?;
+        let field_y: f64 = Decode::<Termbase>::decode(reader)?;
         reader.exit();
         reader.enter_field("rotation");
-        let rotation: f64 = Decode::<Termbase>::decode(reader)?;
+        let field_rotation: f64 = Decode::<Termbase>::decode(reader)?;
         reader.exit();
-        Ok(Self { object, x, y, rotation })
+        Ok(Self {
+            object: field_object,
+            x: field_x,
+            y: field_y,
+            rotation: field_rotation,
+        })
     }
 }
 
@@ -7845,9 +8096,7 @@ impl FlatPlaceJsonFieldTable {
             "rotation" => {
                 reader.read_field(&mut self.rotation, &Validation::Any)?;
             }
-            _ => {
-                return Ok(false);
-            }
+            _ => return Ok(false),
         }
         Ok(true)
     }
@@ -8045,12 +8294,21 @@ impl Encode<Binary> for LevelPlace {
 }
 
 impl Decode<Binary> for LevelPlace {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let object: u32 = Decode::<Binary>::decode(reader)?;
-        let x: f64 = Decode::<Binary>::decode(reader)?;
-        let y: f64 = Decode::<Binary>::decode(reader)?;
-        let z: f64 = Decode::<Binary>::decode(reader)?;
-        Ok(Self { object, x, y, z })
+        let field_object: u32 = Decode::<Binary>::decode(reader)?;
+        let field_x: f64 = Decode::<Binary>::decode(reader)?;
+        let field_y: f64 = Decode::<Binary>::decode(reader)?;
+        let field_z: f64 = Decode::<Binary>::decode(reader)?;
+        Ok(Self {
+            object: field_object,
+            x: field_x,
+            y: field_y,
+            z: field_z,
+        })
     }
 }
 
@@ -8091,22 +8349,31 @@ impl Encode<Termbase> for LevelPlace {
 }
 
 impl Decode<Termbase> for LevelPlace {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(
         reader: &mut TermbaseReader<'_>,
     ) -> Result<Self, typecast_termbase::Error> {
         reader.enter_field("object");
-        let object: u32 = Decode::<Termbase>::decode(reader)?;
+        let field_object: u32 = Decode::<Termbase>::decode(reader)?;
         reader.exit();
         reader.enter_field("x");
-        let x: f64 = Decode::<Termbase>::decode(reader)?;
+        let field_x: f64 = Decode::<Termbase>::decode(reader)?;
         reader.exit();
         reader.enter_field("y");
-        let y: f64 = Decode::<Termbase>::decode(reader)?;
+        let field_y: f64 = Decode::<Termbase>::decode(reader)?;
         reader.exit();
         reader.enter_field("z");
-        let z: f64 = Decode::<Termbase>::decode(reader)?;
+        let field_z: f64 = Decode::<Termbase>::decode(reader)?;
         reader.exit();
-        Ok(Self { object, x, y, z })
+        Ok(Self {
+            object: field_object,
+            x: field_x,
+            y: field_y,
+            z: field_z,
+        })
     }
 }
 
@@ -8138,9 +8405,7 @@ impl LevelPlaceJsonFieldTable {
             "z" => {
                 reader.read_field(&mut self.z, &Validation::Any)?;
             }
-            _ => {
-                return Ok(false);
-            }
+            _ => return Ok(false),
         }
         Ok(true)
     }
@@ -8340,16 +8605,20 @@ impl Encode<Binary> for TransactionResult {
 }
 
 impl Decode<Binary> for TransactionResult {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let transaction: u32 = Decode::<Binary>::decode(reader)?;
-        let status: TransactionStatus = Decode::<Binary>::decode(reader)?;
-        let arrival_count: u32 = Decode::<Binary>::decode(reader)?;
-        let failures: Vec<Failure> = Decode::<Binary>::decode(reader)?;
+        let field_transaction: u32 = Decode::<Binary>::decode(reader)?;
+        let field_status: TransactionStatus = Decode::<Binary>::decode(reader)?;
+        let field_arrival_count: u32 = Decode::<Binary>::decode(reader)?;
+        let field_failures: Vec<Failure> = Decode::<Binary>::decode(reader)?;
         Ok(Self {
-            transaction,
-            status,
-            arrival_count,
-            failures,
+            transaction: field_transaction,
+            status: field_status,
+            arrival_count: field_arrival_count,
+            failures: field_failures,
         })
     }
 }
@@ -8391,26 +8660,30 @@ impl Encode<Termbase> for TransactionResult {
 }
 
 impl Decode<Termbase> for TransactionResult {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(
         reader: &mut TermbaseReader<'_>,
     ) -> Result<Self, typecast_termbase::Error> {
         reader.enter_field("transaction");
-        let transaction: u32 = Decode::<Termbase>::decode(reader)?;
+        let field_transaction: u32 = Decode::<Termbase>::decode(reader)?;
         reader.exit();
         reader.enter_field("status");
-        let status: TransactionStatus = Decode::<Termbase>::decode(reader)?;
+        let field_status: TransactionStatus = Decode::<Termbase>::decode(reader)?;
         reader.exit();
         reader.enter_field("arrival_count");
-        let arrival_count: u32 = Decode::<Termbase>::decode(reader)?;
+        let field_arrival_count: u32 = Decode::<Termbase>::decode(reader)?;
         reader.exit();
         reader.enter_field("failures");
-        let failures: Vec<Failure> = Decode::<Termbase>::decode(reader)?;
+        let field_failures: Vec<Failure> = Decode::<Termbase>::decode(reader)?;
         reader.exit();
         Ok(Self {
-            transaction,
-            status,
-            arrival_count,
-            failures,
+            transaction: field_transaction,
+            status: field_status,
+            arrival_count: field_arrival_count,
+            failures: field_failures,
         })
     }
 }
@@ -8443,9 +8716,7 @@ impl TransactionResultJsonFieldTable {
             "failures" => {
                 reader.read_field(&mut self.failures, &Validation::Any)?;
             }
-            _ => {
-                return Ok(false);
-            }
+            _ => return Ok(false),
         }
         Ok(true)
     }
@@ -8631,7 +8902,7 @@ impl RecordKey for TransactionStatus {
 
 impl FromStr for TransactionStatus {
     type Err = MemberTextError;
-    fn from_str(text: &str) -> Result<Self, Self::Err> {
+    fn from_str(text: &str) -> Result<Self, MemberTextError> {
         Ok(
             match text {
                 "Success" => Self::Success,
@@ -8739,7 +9010,7 @@ impl Decode<Termbase> for TransactionStatus {
             .map_err(|value| {
                 reader
                     .create_error(
-                        format_args!("is {}, not a member of `TransactionStatus`", value),
+                        format_args!("is {value}, not a member of `TransactionStatus`"),
                     )
             })
     }
@@ -9152,9 +9423,14 @@ impl Metadata for Command {
 }
 
 impl AsValueRef for Command {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
+    #[allow(clippy::too_many_lines, reason = "one part per item of the schema")]
     fn as_value_ref(&self) -> ValueRef<'_> {
         match self {
-            Self::Hello { request, version } => {
+            Self::Hello { request: field_request, version: field_version } => {
                 ValueRef::Variant {
                     name: "Hello",
                     tags: &[],
@@ -9169,12 +9445,12 @@ impl AsValueRef for Command {
                         },
                     ],
                     values: vec![
-                        AsValueRef::as_value_ref(request),
-                        AsValueRef::as_value_ref(version)
+                        AsValueRef::as_value_ref(field_request),
+                        AsValueRef::as_value_ref(field_version)
                     ],
                 }
             }
-            Self::Size { request } => {
+            Self::Size { request: field_request } => {
                 ValueRef::Variant {
                     name: "Size",
                     tags: &[],
@@ -9184,10 +9460,10 @@ impl AsValueRef for Command {
                             tags: &[],
                         },
                     ],
-                    values: vec![AsValueRef::as_value_ref(request)],
+                    values: vec![AsValueRef::as_value_ref(field_request)],
                 }
             }
-            Self::TextSize { request } => {
+            Self::TextSize { request: field_request } => {
                 ValueRef::Variant {
                     name: "TextSize",
                     tags: &[],
@@ -9197,10 +9473,10 @@ impl AsValueRef for Command {
                             tags: &[],
                         },
                     ],
-                    values: vec![AsValueRef::as_value_ref(request)],
+                    values: vec![AsValueRef::as_value_ref(field_request)],
                 }
             }
-            Self::Resize { width, height } => {
+            Self::Resize { width: field_width, height: field_height } => {
                 ValueRef::Variant {
                     name: "Resize",
                     tags: &[],
@@ -9215,7 +9491,8 @@ impl AsValueRef for Command {
                         },
                     ],
                     values: vec![
-                        AsValueRef::as_value_ref(width), AsValueRef::as_value_ref(height)
+                        AsValueRef::as_value_ref(field_width),
+                        AsValueRef::as_value_ref(field_height)
                     ],
                 }
             }
@@ -9235,7 +9512,7 @@ impl AsValueRef for Command {
                     values: Vec::new(),
                 }
             }
-            Self::Move { x, y } => {
+            Self::Move { x: field_x, y: field_y } => {
                 ValueRef::Variant {
                     name: "Move",
                     tags: &[],
@@ -9250,11 +9527,12 @@ impl AsValueRef for Command {
                         },
                     ],
                     values: vec![
-                        AsValueRef::as_value_ref(x), AsValueRef::as_value_ref(y)
+                        AsValueRef::as_value_ref(field_x),
+                        AsValueRef::as_value_ref(field_y)
                     ],
                 }
             }
-            Self::Title { text } => {
+            Self::Title { text: field_text } => {
                 ValueRef::Variant {
                     name: "Title",
                     tags: &[],
@@ -9264,10 +9542,10 @@ impl AsValueRef for Command {
                             tags: &[],
                         },
                     ],
-                    values: vec![AsValueRef::as_value_ref(text)],
+                    values: vec![AsValueRef::as_value_ref(field_text)],
                 }
             }
-            Self::Dock { side } => {
+            Self::Dock { side: field_side } => {
                 ValueRef::Variant {
                     name: "Dock",
                     tags: &[],
@@ -9277,10 +9555,10 @@ impl AsValueRef for Command {
                             tags: &[],
                         },
                     ],
-                    values: vec![AsValueRef::as_value_ref(side)],
+                    values: vec![AsValueRef::as_value_ref(field_side)],
                 }
             }
-            Self::RemoveLines { count } => {
+            Self::RemoveLines { count: field_count } => {
                 ValueRef::Variant {
                     name: "RemoveLines",
                     tags: &[],
@@ -9290,10 +9568,10 @@ impl AsValueRef for Command {
                             tags: &[],
                         },
                     ],
-                    values: vec![AsValueRef::as_value_ref(count)],
+                    values: vec![AsValueRef::as_value_ref(field_count)],
                 }
             }
-            Self::ReplaceLine { index, text } => {
+            Self::ReplaceLine { index: field_index, text: field_text } => {
                 ValueRef::Variant {
                     name: "ReplaceLine",
                     tags: &[],
@@ -9308,11 +9586,12 @@ impl AsValueRef for Command {
                         },
                     ],
                     values: vec![
-                        AsValueRef::as_value_ref(index), AsValueRef::as_value_ref(text)
+                        AsValueRef::as_value_ref(field_index),
+                        AsValueRef::as_value_ref(field_text)
                     ],
                 }
             }
-            Self::ScrollLock { is_locked } => {
+            Self::ScrollLock { is_locked: field_is_locked } => {
                 ValueRef::Variant {
                     name: "ScrollLock",
                     tags: &[],
@@ -9322,10 +9601,10 @@ impl AsValueRef for Command {
                             tags: &[],
                         },
                     ],
-                    values: vec![AsValueRef::as_value_ref(is_locked)],
+                    values: vec![AsValueRef::as_value_ref(field_is_locked)],
                 }
             }
-            Self::Begin { transaction } => {
+            Self::Begin { transaction: field_transaction } => {
                 ValueRef::Variant {
                     name: "Begin",
                     tags: &[],
@@ -9335,10 +9614,13 @@ impl AsValueRef for Command {
                             tags: &[],
                         },
                     ],
-                    values: vec![AsValueRef::as_value_ref(transaction)],
+                    values: vec![AsValueRef::as_value_ref(field_transaction)],
                 }
             }
-            Self::Commit { transaction, command_count } => {
+            Self::Commit {
+                transaction: field_transaction,
+                command_count: field_command_count,
+            } => {
                 ValueRef::Variant {
                     name: "Commit",
                     tags: &[],
@@ -9353,12 +9635,12 @@ impl AsValueRef for Command {
                         },
                     ],
                     values: vec![
-                        AsValueRef::as_value_ref(transaction),
-                        AsValueRef::as_value_ref(command_count)
+                        AsValueRef::as_value_ref(field_transaction),
+                        AsValueRef::as_value_ref(field_command_count)
                     ],
                 }
             }
-            Self::Palette { first, colors } => {
+            Self::Palette { first: field_first, colors: field_colors } => {
                 ValueRef::Variant {
                     name: "Palette",
                     tags: &[
@@ -9378,11 +9660,19 @@ impl AsValueRef for Command {
                         },
                     ],
                     values: vec![
-                        AsValueRef::as_value_ref(first), AsValueRef::as_value_ref(colors)
+                        AsValueRef::as_value_ref(field_first),
+                        AsValueRef::as_value_ref(field_colors)
                     ],
                 }
             }
-            Self::Image { image, width, height, has_pivot, pivot, pixels } => {
+            Self::Image {
+                image: field_image,
+                width: field_width,
+                height: field_height,
+                has_pivot: field_has_pivot,
+                pivot: field_pivot,
+                pixels: field_pixels,
+            } => {
                 ValueRef::Variant {
                     name: "Image",
                     tags: &[
@@ -9423,14 +9713,16 @@ impl AsValueRef for Command {
                         },
                     ],
                     values: vec![
-                        AsValueRef::as_value_ref(image), AsValueRef::as_value_ref(width),
-                        AsValueRef::as_value_ref(height),
-                        AsValueRef::as_value_ref(has_pivot),
-                        AsValueRef::as_value_ref(pivot), AsValueRef::as_value_ref(pixels)
+                        AsValueRef::as_value_ref(field_image),
+                        AsValueRef::as_value_ref(field_width),
+                        AsValueRef::as_value_ref(field_height),
+                        AsValueRef::as_value_ref(field_has_pivot),
+                        AsValueRef::as_value_ref(field_pivot),
+                        AsValueRef::as_value_ref(field_pixels)
                     ],
                 }
             }
-            Self::Frame { image, pixels } => {
+            Self::Frame { image: field_image, pixels: field_pixels } => {
                 ValueRef::Variant {
                     name: "Frame",
                     tags: &[
@@ -9455,11 +9747,16 @@ impl AsValueRef for Command {
                         },
                     ],
                     values: vec![
-                        AsValueRef::as_value_ref(image), AsValueRef::as_value_ref(pixels)
+                        AsValueRef::as_value_ref(field_image),
+                        AsValueRef::as_value_ref(field_pixels)
                     ],
                 }
             }
-            Self::Patch { image, area, pixels } => {
+            Self::Patch {
+                image: field_image,
+                area: field_area,
+                pixels: field_pixels,
+            } => {
                 ValueRef::Variant {
                     name: "Patch",
                     tags: &[
@@ -9488,12 +9785,13 @@ impl AsValueRef for Command {
                         },
                     ],
                     values: vec![
-                        AsValueRef::as_value_ref(image), AsValueRef::as_value_ref(area),
-                        AsValueRef::as_value_ref(pixels)
+                        AsValueRef::as_value_ref(field_image),
+                        AsValueRef::as_value_ref(field_area),
+                        AsValueRef::as_value_ref(field_pixels)
                     ],
                 }
             }
-            Self::Fill { image, area, color } => {
+            Self::Fill { image: field_image, area: field_area, color: field_color } => {
                 ValueRef::Variant {
                     name: "Fill",
                     tags: &[
@@ -9517,12 +9815,19 @@ impl AsValueRef for Command {
                         },
                     ],
                     values: vec![
-                        AsValueRef::as_value_ref(image), AsValueRef::as_value_ref(area),
-                        AsValueRef::as_value_ref(color)
+                        AsValueRef::as_value_ref(field_image),
+                        AsValueRef::as_value_ref(field_area),
+                        AsValueRef::as_value_ref(field_color)
                     ],
                 }
             }
-            Self::Blit { image, source, area, source_area, shade } => {
+            Self::Blit {
+                image: field_image,
+                source: field_source,
+                area: field_area,
+                source_area: field_source_area,
+                shade: field_shade,
+            } => {
                 ValueRef::Variant {
                     name: "Blit",
                     tags: &[
@@ -9554,14 +9859,19 @@ impl AsValueRef for Command {
                         },
                     ],
                     values: vec![
-                        AsValueRef::as_value_ref(image),
-                        AsValueRef::as_value_ref(source), AsValueRef::as_value_ref(area),
-                        AsValueRef::as_value_ref(source_area),
-                        AsValueRef::as_value_ref(shade)
+                        AsValueRef::as_value_ref(field_image),
+                        AsValueRef::as_value_ref(field_source),
+                        AsValueRef::as_value_ref(field_area),
+                        AsValueRef::as_value_ref(field_source_area),
+                        AsValueRef::as_value_ref(field_shade)
                     ],
                 }
             }
-            Self::ColumnBatch { image, source, columns } => {
+            Self::ColumnBatch {
+                image: field_image,
+                source: field_source,
+                columns: field_columns,
+            } => {
                 ValueRef::Variant {
                     name: "ColumnBatch",
                     tags: &[
@@ -9585,13 +9895,17 @@ impl AsValueRef for Command {
                         },
                     ],
                     values: vec![
-                        AsValueRef::as_value_ref(image),
-                        AsValueRef::as_value_ref(source),
-                        AsValueRef::as_value_ref(columns)
+                        AsValueRef::as_value_ref(field_image),
+                        AsValueRef::as_value_ref(field_source),
+                        AsValueRef::as_value_ref(field_columns)
                     ],
                 }
             }
-            Self::SpanBatch { image, source, spans } => {
+            Self::SpanBatch {
+                image: field_image,
+                source: field_source,
+                spans: field_spans,
+            } => {
                 ValueRef::Variant {
                     name: "SpanBatch",
                     tags: &[
@@ -9615,12 +9929,13 @@ impl AsValueRef for Command {
                         },
                     ],
                     values: vec![
-                        AsValueRef::as_value_ref(image),
-                        AsValueRef::as_value_ref(source), AsValueRef::as_value_ref(spans)
+                        AsValueRef::as_value_ref(field_image),
+                        AsValueRef::as_value_ref(field_source),
+                        AsValueRef::as_value_ref(field_spans)
                     ],
                 }
             }
-            Self::LineBatch { image, lines } => {
+            Self::LineBatch { image: field_image, lines: field_lines } => {
                 ValueRef::Variant {
                     name: "LineBatch",
                     tags: &[
@@ -9640,11 +9955,12 @@ impl AsValueRef for Command {
                         },
                     ],
                     values: vec![
-                        AsValueRef::as_value_ref(image), AsValueRef::as_value_ref(lines)
+                        AsValueRef::as_value_ref(field_image),
+                        AsValueRef::as_value_ref(field_lines)
                     ],
                 }
             }
-            Self::DestroyImage { image } => {
+            Self::DestroyImage { image: field_image } => {
                 ValueRef::Variant {
                     name: "DestroyImage",
                     tags: &[
@@ -9659,10 +9975,15 @@ impl AsValueRef for Command {
                             tags: &[],
                         },
                     ],
-                    values: vec![AsValueRef::as_value_ref(image)],
+                    values: vec![AsValueRef::as_value_ref(field_image)],
                 }
             }
-            Self::Scene { kind, area, scale, background } => {
+            Self::Scene {
+                kind: field_kind,
+                area: field_area,
+                scale: field_scale,
+                background: field_background,
+            } => {
                 ValueRef::Variant {
                     name: "Scene",
                     tags: &[
@@ -9690,13 +10011,14 @@ impl AsValueRef for Command {
                         },
                     ],
                     values: vec![
-                        AsValueRef::as_value_ref(kind), AsValueRef::as_value_ref(area),
-                        AsValueRef::as_value_ref(scale),
-                        AsValueRef::as_value_ref(background)
+                        AsValueRef::as_value_ref(field_kind),
+                        AsValueRef::as_value_ref(field_area),
+                        AsValueRef::as_value_ref(field_scale),
+                        AsValueRef::as_value_ref(field_background)
                     ],
                 }
             }
-            Self::SceneArea { area, scale } => {
+            Self::SceneArea { area: field_area, scale: field_scale } => {
                 ValueRef::Variant {
                     name: "SceneArea",
                     tags: &[
@@ -9716,11 +10038,12 @@ impl AsValueRef for Command {
                         },
                     ],
                     values: vec![
-                        AsValueRef::as_value_ref(area), AsValueRef::as_value_ref(scale)
+                        AsValueRef::as_value_ref(field_area),
+                        AsValueRef::as_value_ref(field_scale)
                     ],
                 }
             }
-            Self::Camera { x, y, zoom } => {
+            Self::Camera { x: field_x, y: field_y, zoom: field_zoom } => {
                 ValueRef::Variant {
                     name: "Camera",
                     tags: &[
@@ -9744,8 +10067,9 @@ impl AsValueRef for Command {
                         },
                     ],
                     values: vec![
-                        AsValueRef::as_value_ref(x), AsValueRef::as_value_ref(y),
-                        AsValueRef::as_value_ref(zoom)
+                        AsValueRef::as_value_ref(field_x),
+                        AsValueRef::as_value_ref(field_y),
+                        AsValueRef::as_value_ref(field_zoom)
                     ],
                 }
             }
@@ -9776,13 +10100,13 @@ impl AsValueRef for Command {
                 }
             }
             Self::Sprite {
-                object,
-                image,
-                source,
-                has_pivot,
-                pivot,
-                placement,
-                order,
+                object: field_object,
+                image: field_image,
+                source: field_source,
+                has_pivot: field_has_pivot,
+                pivot: field_pivot,
+                placement: field_placement,
+                order: field_order,
             } => {
                 ValueRef::Variant {
                     name: "Sprite",
@@ -9823,24 +10147,24 @@ impl AsValueRef for Command {
                         },
                     ],
                     values: vec![
-                        AsValueRef::as_value_ref(object),
-                        AsValueRef::as_value_ref(image),
-                        AsValueRef::as_value_ref(source),
-                        AsValueRef::as_value_ref(has_pivot),
-                        AsValueRef::as_value_ref(pivot),
-                        AsValueRef::as_value_ref(placement),
-                        AsValueRef::as_value_ref(order)
+                        AsValueRef::as_value_ref(field_object),
+                        AsValueRef::as_value_ref(field_image),
+                        AsValueRef::as_value_ref(field_source),
+                        AsValueRef::as_value_ref(field_has_pivot),
+                        AsValueRef::as_value_ref(field_pivot),
+                        AsValueRef::as_value_ref(field_placement),
+                        AsValueRef::as_value_ref(field_order)
                     ],
                 }
             }
             Self::Rectangle {
-                object,
-                area,
-                fill,
-                outline,
-                outline_width,
-                placement,
-                order,
+                object: field_object,
+                area: field_area,
+                fill: field_fill,
+                outline: field_outline,
+                outline_width: field_outline_width,
+                placement: field_placement,
+                order: field_order,
             } => {
                 ValueRef::Variant {
                     name: "Rectangle",
@@ -9881,24 +10205,25 @@ impl AsValueRef for Command {
                         },
                     ],
                     values: vec![
-                        AsValueRef::as_value_ref(object), AsValueRef::as_value_ref(area),
-                        AsValueRef::as_value_ref(fill),
-                        AsValueRef::as_value_ref(outline),
-                        AsValueRef::as_value_ref(outline_width),
-                        AsValueRef::as_value_ref(placement),
-                        AsValueRef::as_value_ref(order)
+                        AsValueRef::as_value_ref(field_object),
+                        AsValueRef::as_value_ref(field_area),
+                        AsValueRef::as_value_ref(field_fill),
+                        AsValueRef::as_value_ref(field_outline),
+                        AsValueRef::as_value_ref(field_outline_width),
+                        AsValueRef::as_value_ref(field_placement),
+                        AsValueRef::as_value_ref(field_order)
                     ],
                 }
             }
             Self::Circle {
-                object,
-                center,
-                radius,
-                fill,
-                outline,
-                outline_width,
-                placement,
-                order,
+                object: field_object,
+                center: field_center,
+                radius: field_radius,
+                fill: field_fill,
+                outline: field_outline,
+                outline_width: field_outline_width,
+                placement: field_placement,
+                order: field_order,
             } => {
                 ValueRef::Variant {
                     name: "Circle",
@@ -9943,24 +10268,25 @@ impl AsValueRef for Command {
                         },
                     ],
                     values: vec![
-                        AsValueRef::as_value_ref(object),
-                        AsValueRef::as_value_ref(center),
-                        AsValueRef::as_value_ref(radius), AsValueRef::as_value_ref(fill),
-                        AsValueRef::as_value_ref(outline),
-                        AsValueRef::as_value_ref(outline_width),
-                        AsValueRef::as_value_ref(placement),
-                        AsValueRef::as_value_ref(order)
+                        AsValueRef::as_value_ref(field_object),
+                        AsValueRef::as_value_ref(field_center),
+                        AsValueRef::as_value_ref(field_radius),
+                        AsValueRef::as_value_ref(field_fill),
+                        AsValueRef::as_value_ref(field_outline),
+                        AsValueRef::as_value_ref(field_outline_width),
+                        AsValueRef::as_value_ref(field_placement),
+                        AsValueRef::as_value_ref(field_order)
                     ],
                 }
             }
             Self::Polygon {
-                object,
-                points,
-                fill,
-                outline,
-                outline_width,
-                placement,
-                order,
+                object: field_object,
+                points: field_points,
+                fill: field_fill,
+                outline: field_outline,
+                outline_width: field_outline_width,
+                placement: field_placement,
+                order: field_order,
             } => {
                 ValueRef::Variant {
                     name: "Polygon",
@@ -10001,16 +10327,27 @@ impl AsValueRef for Command {
                         },
                     ],
                     values: vec![
-                        AsValueRef::as_value_ref(object),
-                        AsValueRef::as_value_ref(points), AsValueRef::as_value_ref(fill),
-                        AsValueRef::as_value_ref(outline),
-                        AsValueRef::as_value_ref(outline_width),
-                        AsValueRef::as_value_ref(placement),
-                        AsValueRef::as_value_ref(order)
+                        AsValueRef::as_value_ref(field_object),
+                        AsValueRef::as_value_ref(field_points),
+                        AsValueRef::as_value_ref(field_fill),
+                        AsValueRef::as_value_ref(field_outline),
+                        AsValueRef::as_value_ref(field_outline_width),
+                        AsValueRef::as_value_ref(field_placement),
+                        AsValueRef::as_value_ref(field_order)
                     ],
                 }
             }
-            Self::Segment { object, x0, y0, x1, y1, color, width, placement, order } => {
+            Self::Segment {
+                object: field_object,
+                x0: field_x0,
+                y0: field_y0,
+                x1: field_x1,
+                y1: field_y1,
+                color: field_color,
+                width: field_width,
+                placement: field_placement,
+                order: field_order,
+            } => {
                 ValueRef::Variant {
                     name: "Segment",
                     tags: &[
@@ -10058,16 +10395,27 @@ impl AsValueRef for Command {
                         },
                     ],
                     values: vec![
-                        AsValueRef::as_value_ref(object), AsValueRef::as_value_ref(x0),
-                        AsValueRef::as_value_ref(y0), AsValueRef::as_value_ref(x1),
-                        AsValueRef::as_value_ref(y1), AsValueRef::as_value_ref(color),
-                        AsValueRef::as_value_ref(width),
-                        AsValueRef::as_value_ref(placement),
-                        AsValueRef::as_value_ref(order)
+                        AsValueRef::as_value_ref(field_object),
+                        AsValueRef::as_value_ref(field_x0),
+                        AsValueRef::as_value_ref(field_y0),
+                        AsValueRef::as_value_ref(field_x1),
+                        AsValueRef::as_value_ref(field_y1),
+                        AsValueRef::as_value_ref(field_color),
+                        AsValueRef::as_value_ref(field_width),
+                        AsValueRef::as_value_ref(field_placement),
+                        AsValueRef::as_value_ref(field_order)
                     ],
                 }
             }
-            Self::Text { object, text, size, color, is_sharp, placement, order } => {
+            Self::Text {
+                object: field_object,
+                text: field_text,
+                size: field_size,
+                color: field_color,
+                is_sharp: field_is_sharp,
+                placement: field_placement,
+                order: field_order,
+            } => {
                 ValueRef::Variant {
                     name: "Text",
                     tags: &[
@@ -10107,24 +10455,26 @@ impl AsValueRef for Command {
                         },
                     ],
                     values: vec![
-                        AsValueRef::as_value_ref(object), AsValueRef::as_value_ref(text),
-                        AsValueRef::as_value_ref(size), AsValueRef::as_value_ref(color),
-                        AsValueRef::as_value_ref(is_sharp),
-                        AsValueRef::as_value_ref(placement),
-                        AsValueRef::as_value_ref(order)
+                        AsValueRef::as_value_ref(field_object),
+                        AsValueRef::as_value_ref(field_text),
+                        AsValueRef::as_value_ref(field_size),
+                        AsValueRef::as_value_ref(field_color),
+                        AsValueRef::as_value_ref(field_is_sharp),
+                        AsValueRef::as_value_ref(field_placement),
+                        AsValueRef::as_value_ref(field_order)
                     ],
                 }
             }
             Self::Tilemap {
-                object,
-                image,
-                tile_width,
-                tile_height,
-                columns,
-                rows,
-                tiles,
-                placement,
-                order,
+                object: field_object,
+                image: field_image,
+                tile_width: field_tile_width,
+                tile_height: field_tile_height,
+                columns: field_columns,
+                rows: field_rows,
+                tiles: field_tiles,
+                placement: field_placement,
+                order: field_order,
             } => {
                 ValueRef::Variant {
                     name: "Tilemap",
@@ -10178,18 +10528,19 @@ impl AsValueRef for Command {
                         },
                     ],
                     values: vec![
-                        AsValueRef::as_value_ref(object),
-                        AsValueRef::as_value_ref(image),
-                        AsValueRef::as_value_ref(tile_width),
-                        AsValueRef::as_value_ref(tile_height),
-                        AsValueRef::as_value_ref(columns),
-                        AsValueRef::as_value_ref(rows), AsValueRef::as_value_ref(tiles),
-                        AsValueRef::as_value_ref(placement),
-                        AsValueRef::as_value_ref(order)
+                        AsValueRef::as_value_ref(field_object),
+                        AsValueRef::as_value_ref(field_image),
+                        AsValueRef::as_value_ref(field_tile_width),
+                        AsValueRef::as_value_ref(field_tile_height),
+                        AsValueRef::as_value_ref(field_columns),
+                        AsValueRef::as_value_ref(field_rows),
+                        AsValueRef::as_value_ref(field_tiles),
+                        AsValueRef::as_value_ref(field_placement),
+                        AsValueRef::as_value_ref(field_order)
                     ],
                 }
             }
-            Self::Place { object, x, y } => {
+            Self::Place { object: field_object, x: field_x, y: field_y } => {
                 ValueRef::Variant {
                     name: "Place",
                     tags: &[
@@ -10213,12 +10564,13 @@ impl AsValueRef for Command {
                         },
                     ],
                     values: vec![
-                        AsValueRef::as_value_ref(object), AsValueRef::as_value_ref(x),
-                        AsValueRef::as_value_ref(y)
+                        AsValueRef::as_value_ref(field_object),
+                        AsValueRef::as_value_ref(field_x),
+                        AsValueRef::as_value_ref(field_y)
                     ],
                 }
             }
-            Self::Rotate { object, rotation } => {
+            Self::Rotate { object: field_object, rotation: field_rotation } => {
                 ValueRef::Variant {
                     name: "Rotate",
                     tags: &[
@@ -10238,12 +10590,16 @@ impl AsValueRef for Command {
                         },
                     ],
                     values: vec![
-                        AsValueRef::as_value_ref(object),
-                        AsValueRef::as_value_ref(rotation)
+                        AsValueRef::as_value_ref(field_object),
+                        AsValueRef::as_value_ref(field_rotation)
                     ],
                 }
             }
-            Self::Scale { object, scale_x, scale_y } => {
+            Self::Scale {
+                object: field_object,
+                scale_x: field_scale_x,
+                scale_y: field_scale_y,
+            } => {
                 ValueRef::Variant {
                     name: "Scale",
                     tags: &[
@@ -10267,13 +10623,13 @@ impl AsValueRef for Command {
                         },
                     ],
                     values: vec![
-                        AsValueRef::as_value_ref(object),
-                        AsValueRef::as_value_ref(scale_x),
-                        AsValueRef::as_value_ref(scale_y)
+                        AsValueRef::as_value_ref(field_object),
+                        AsValueRef::as_value_ref(field_scale_x),
+                        AsValueRef::as_value_ref(field_scale_y)
                     ],
                 }
             }
-            Self::Order { object, order } => {
+            Self::Order { object: field_object, order: field_order } => {
                 ValueRef::Variant {
                     name: "Order",
                     tags: &[
@@ -10293,11 +10649,12 @@ impl AsValueRef for Command {
                         },
                     ],
                     values: vec![
-                        AsValueRef::as_value_ref(object), AsValueRef::as_value_ref(order)
+                        AsValueRef::as_value_ref(field_object),
+                        AsValueRef::as_value_ref(field_order)
                     ],
                 }
             }
-            Self::Tint { object, color } => {
+            Self::Tint { object: field_object, color: field_color } => {
                 ValueRef::Variant {
                     name: "Tint",
                     tags: &[
@@ -10317,11 +10674,12 @@ impl AsValueRef for Command {
                         },
                     ],
                     values: vec![
-                        AsValueRef::as_value_ref(object), AsValueRef::as_value_ref(color)
+                        AsValueRef::as_value_ref(field_object),
+                        AsValueRef::as_value_ref(field_color)
                     ],
                 }
             }
-            Self::Visibility { object, is_visible } => {
+            Self::Visibility { object: field_object, is_visible: field_is_visible } => {
                 ValueRef::Variant {
                     name: "Visibility",
                     tags: &[
@@ -10341,12 +10699,16 @@ impl AsValueRef for Command {
                         },
                     ],
                     values: vec![
-                        AsValueRef::as_value_ref(object),
-                        AsValueRef::as_value_ref(is_visible)
+                        AsValueRef::as_value_ref(field_object),
+                        AsValueRef::as_value_ref(field_is_visible)
                     ],
                 }
             }
-            Self::SetSprite { object, image, source } => {
+            Self::SetSprite {
+                object: field_object,
+                image: field_image,
+                source: field_source,
+            } => {
                 ValueRef::Variant {
                     name: "SetSprite",
                     tags: &[
@@ -10370,12 +10732,13 @@ impl AsValueRef for Command {
                         },
                     ],
                     values: vec![
-                        AsValueRef::as_value_ref(object),
-                        AsValueRef::as_value_ref(image), AsValueRef::as_value_ref(source)
+                        AsValueRef::as_value_ref(field_object),
+                        AsValueRef::as_value_ref(field_image),
+                        AsValueRef::as_value_ref(field_source)
                     ],
                 }
             }
-            Self::SetText { object, text } => {
+            Self::SetText { object: field_object, text: field_text } => {
                 ValueRef::Variant {
                     name: "SetText",
                     tags: &[
@@ -10395,11 +10758,16 @@ impl AsValueRef for Command {
                         },
                     ],
                     values: vec![
-                        AsValueRef::as_value_ref(object), AsValueRef::as_value_ref(text)
+                        AsValueRef::as_value_ref(field_object),
+                        AsValueRef::as_value_ref(field_text)
                     ],
                 }
             }
-            Self::SetTiles { object, area, tiles } => {
+            Self::SetTiles {
+                object: field_object,
+                area: field_area,
+                tiles: field_tiles,
+            } => {
                 ValueRef::Variant {
                     name: "SetTiles",
                     tags: &[
@@ -10428,12 +10796,13 @@ impl AsValueRef for Command {
                         },
                     ],
                     values: vec![
-                        AsValueRef::as_value_ref(object), AsValueRef::as_value_ref(area),
-                        AsValueRef::as_value_ref(tiles)
+                        AsValueRef::as_value_ref(field_object),
+                        AsValueRef::as_value_ref(field_area),
+                        AsValueRef::as_value_ref(field_tiles)
                     ],
                 }
             }
-            Self::DestroyObject { object } => {
+            Self::DestroyObject { object: field_object } => {
                 ValueRef::Variant {
                     name: "DestroyObject",
                     tags: &[
@@ -10448,10 +10817,10 @@ impl AsValueRef for Command {
                             tags: &[],
                         },
                     ],
-                    values: vec![AsValueRef::as_value_ref(object)],
+                    values: vec![AsValueRef::as_value_ref(field_object)],
                 }
             }
-            Self::Fade { distance, level } => {
+            Self::Fade { distance: field_distance, level: field_level } => {
                 ValueRef::Variant {
                     name: "Fade",
                     tags: &[
@@ -10471,12 +10840,12 @@ impl AsValueRef for Command {
                         },
                     ],
                     values: vec![
-                        AsValueRef::as_value_ref(distance),
-                        AsValueRef::as_value_ref(level)
+                        AsValueRef::as_value_ref(field_distance),
+                        AsValueRef::as_value_ref(field_level)
                     ],
                 }
             }
-            Self::Flash { color } => {
+            Self::Flash { color: field_color } => {
                 ValueRef::Variant {
                     name: "Flash",
                     tags: &[
@@ -10491,10 +10860,18 @@ impl AsValueRef for Command {
                             tags: &[],
                         },
                     ],
-                    values: vec![AsValueRef::as_value_ref(color)],
+                    values: vec![AsValueRef::as_value_ref(field_color)],
                 }
             }
-            Self::LevelCamera { x, y, z, angle, pitch, field_of_view, shift } => {
+            Self::LevelCamera {
+                x: field_x,
+                y: field_y,
+                z: field_z,
+                angle: field_angle,
+                pitch: field_pitch,
+                field_of_view: field_field_of_view,
+                shift: field_shift,
+            } => {
                 ValueRef::Variant {
                     name: "LevelCamera",
                     tags: &[
@@ -10534,15 +10911,29 @@ impl AsValueRef for Command {
                         },
                     ],
                     values: vec![
-                        AsValueRef::as_value_ref(x), AsValueRef::as_value_ref(y),
-                        AsValueRef::as_value_ref(z), AsValueRef::as_value_ref(angle),
-                        AsValueRef::as_value_ref(pitch),
-                        AsValueRef::as_value_ref(field_of_view),
-                        AsValueRef::as_value_ref(shift)
+                        AsValueRef::as_value_ref(field_x),
+                        AsValueRef::as_value_ref(field_y),
+                        AsValueRef::as_value_ref(field_z),
+                        AsValueRef::as_value_ref(field_angle),
+                        AsValueRef::as_value_ref(field_pitch),
+                        AsValueRef::as_value_ref(field_field_of_view),
+                        AsValueRef::as_value_ref(field_shift)
                     ],
                 }
             }
-            Self::Wall { object, image, x0, y0, x1, y1, bottom, top, u, v, light } => {
+            Self::Wall {
+                object: field_object,
+                image: field_image,
+                x0: field_x0,
+                y0: field_y0,
+                x1: field_x1,
+                y1: field_y1,
+                bottom: field_bottom,
+                top: field_top,
+                u: field_u,
+                v: field_v,
+                light: field_light,
+            } => {
                 ValueRef::Variant {
                     name: "Wall",
                     tags: &[
@@ -10598,16 +10989,29 @@ impl AsValueRef for Command {
                         },
                     ],
                     values: vec![
-                        AsValueRef::as_value_ref(object),
-                        AsValueRef::as_value_ref(image), AsValueRef::as_value_ref(x0),
-                        AsValueRef::as_value_ref(y0), AsValueRef::as_value_ref(x1),
-                        AsValueRef::as_value_ref(y1), AsValueRef::as_value_ref(bottom),
-                        AsValueRef::as_value_ref(top), AsValueRef::as_value_ref(u),
-                        AsValueRef::as_value_ref(v), AsValueRef::as_value_ref(light)
+                        AsValueRef::as_value_ref(field_object),
+                        AsValueRef::as_value_ref(field_image),
+                        AsValueRef::as_value_ref(field_x0),
+                        AsValueRef::as_value_ref(field_y0),
+                        AsValueRef::as_value_ref(field_x1),
+                        AsValueRef::as_value_ref(field_y1),
+                        AsValueRef::as_value_ref(field_bottom),
+                        AsValueRef::as_value_ref(field_top),
+                        AsValueRef::as_value_ref(field_u),
+                        AsValueRef::as_value_ref(field_v),
+                        AsValueRef::as_value_ref(field_light)
                     ],
                 }
             }
-            Self::Plane { object, image, points, z, u, v, light } => {
+            Self::Plane {
+                object: field_object,
+                image: field_image,
+                points: field_points,
+                z: field_z,
+                u: field_u,
+                v: field_v,
+                light: field_light,
+            } => {
                 ValueRef::Variant {
                     name: "Plane",
                     tags: &[
@@ -10647,26 +11051,28 @@ impl AsValueRef for Command {
                         },
                     ],
                     values: vec![
-                        AsValueRef::as_value_ref(object),
-                        AsValueRef::as_value_ref(image),
-                        AsValueRef::as_value_ref(points), AsValueRef::as_value_ref(z),
-                        AsValueRef::as_value_ref(u), AsValueRef::as_value_ref(v),
-                        AsValueRef::as_value_ref(light)
+                        AsValueRef::as_value_ref(field_object),
+                        AsValueRef::as_value_ref(field_image),
+                        AsValueRef::as_value_ref(field_points),
+                        AsValueRef::as_value_ref(field_z),
+                        AsValueRef::as_value_ref(field_u),
+                        AsValueRef::as_value_ref(field_v),
+                        AsValueRef::as_value_ref(field_light)
                     ],
                 }
             }
             Self::Billboard {
-                object,
-                image,
-                source,
-                has_pivot,
-                pivot,
-                x,
-                y,
-                z,
-                scale_x,
-                scale_y,
-                light,
+                object: field_object,
+                image: field_image,
+                source: field_source,
+                has_pivot: field_has_pivot,
+                pivot: field_pivot,
+                x: field_x,
+                y: field_y,
+                z: field_z,
+                scale_x: field_scale_x,
+                scale_y: field_scale_y,
+                light: field_light,
             } => {
                 ValueRef::Variant {
                     name: "Billboard",
@@ -10723,19 +11129,26 @@ impl AsValueRef for Command {
                         },
                     ],
                     values: vec![
-                        AsValueRef::as_value_ref(object),
-                        AsValueRef::as_value_ref(image),
-                        AsValueRef::as_value_ref(source),
-                        AsValueRef::as_value_ref(has_pivot),
-                        AsValueRef::as_value_ref(pivot), AsValueRef::as_value_ref(x),
-                        AsValueRef::as_value_ref(y), AsValueRef::as_value_ref(z),
-                        AsValueRef::as_value_ref(scale_x),
-                        AsValueRef::as_value_ref(scale_y),
-                        AsValueRef::as_value_ref(light)
+                        AsValueRef::as_value_ref(field_object),
+                        AsValueRef::as_value_ref(field_image),
+                        AsValueRef::as_value_ref(field_source),
+                        AsValueRef::as_value_ref(field_has_pivot),
+                        AsValueRef::as_value_ref(field_pivot),
+                        AsValueRef::as_value_ref(field_x),
+                        AsValueRef::as_value_ref(field_y),
+                        AsValueRef::as_value_ref(field_z),
+                        AsValueRef::as_value_ref(field_scale_x),
+                        AsValueRef::as_value_ref(field_scale_y),
+                        AsValueRef::as_value_ref(field_light)
                     ],
                 }
             }
-            Self::Background { object, image, turn_width, top } => {
+            Self::Background {
+                object: field_object,
+                image: field_image,
+                turn_width: field_turn_width,
+                top: field_top,
+            } => {
                 ValueRef::Variant {
                     name: "Background",
                     tags: &[
@@ -10763,14 +11176,14 @@ impl AsValueRef for Command {
                         },
                     ],
                     values: vec![
-                        AsValueRef::as_value_ref(object),
-                        AsValueRef::as_value_ref(image),
-                        AsValueRef::as_value_ref(turn_width),
-                        AsValueRef::as_value_ref(top)
+                        AsValueRef::as_value_ref(field_object),
+                        AsValueRef::as_value_ref(field_image),
+                        AsValueRef::as_value_ref(field_turn_width),
+                        AsValueRef::as_value_ref(field_top)
                     ],
                 }
             }
-            Self::Light { object, level } => {
+            Self::Light { object: field_object, level: field_level } => {
                 ValueRef::Variant {
                     name: "Light",
                     tags: &[
@@ -10790,11 +11203,12 @@ impl AsValueRef for Command {
                         },
                     ],
                     values: vec![
-                        AsValueRef::as_value_ref(object), AsValueRef::as_value_ref(level)
+                        AsValueRef::as_value_ref(field_object),
+                        AsValueRef::as_value_ref(field_level)
                     ],
                 }
             }
-            Self::PlaceBatch { places } => {
+            Self::PlaceBatch { places: field_places } => {
                 ValueRef::Variant {
                     name: "PlaceBatch",
                     tags: &[
@@ -10809,10 +11223,10 @@ impl AsValueRef for Command {
                             tags: &[],
                         },
                     ],
-                    values: vec![AsValueRef::as_value_ref(places)],
+                    values: vec![AsValueRef::as_value_ref(field_places)],
                 }
             }
-            Self::LevelPlaceBatch { places } => {
+            Self::LevelPlaceBatch { places: field_places } => {
                 ValueRef::Variant {
                     name: "LevelPlaceBatch",
                     tags: &[
@@ -10827,22 +11241,22 @@ impl AsValueRef for Command {
                             tags: &[],
                         },
                     ],
-                    values: vec![AsValueRef::as_value_ref(places)],
+                    values: vec![AsValueRef::as_value_ref(field_places)],
                 }
             }
             Self::Mesh {
-                object,
-                image,
-                vertices,
-                triangles,
-                x,
-                y,
-                z,
-                yaw,
-                pitch,
-                roll,
-                scale,
-                light,
+                object: field_object,
+                image: field_image,
+                vertices: field_vertices,
+                triangles: field_triangles,
+                x: field_x,
+                y: field_y,
+                z: field_z,
+                yaw: field_yaw,
+                pitch: field_pitch,
+                roll: field_roll,
+                scale: field_scale,
+                light: field_light,
             } => {
                 ValueRef::Variant {
                     name: "Mesh",
@@ -10903,18 +11317,22 @@ impl AsValueRef for Command {
                         },
                     ],
                     values: vec![
-                        AsValueRef::as_value_ref(object),
-                        AsValueRef::as_value_ref(image),
-                        AsValueRef::as_value_ref(vertices),
-                        AsValueRef::as_value_ref(triangles), AsValueRef::as_value_ref(x),
-                        AsValueRef::as_value_ref(y), AsValueRef::as_value_ref(z),
-                        AsValueRef::as_value_ref(yaw), AsValueRef::as_value_ref(pitch),
-                        AsValueRef::as_value_ref(roll), AsValueRef::as_value_ref(scale),
-                        AsValueRef::as_value_ref(light)
+                        AsValueRef::as_value_ref(field_object),
+                        AsValueRef::as_value_ref(field_image),
+                        AsValueRef::as_value_ref(field_vertices),
+                        AsValueRef::as_value_ref(field_triangles),
+                        AsValueRef::as_value_ref(field_x),
+                        AsValueRef::as_value_ref(field_y),
+                        AsValueRef::as_value_ref(field_z),
+                        AsValueRef::as_value_ref(field_yaw),
+                        AsValueRef::as_value_ref(field_pitch),
+                        AsValueRef::as_value_ref(field_roll),
+                        AsValueRef::as_value_ref(field_scale),
+                        AsValueRef::as_value_ref(field_light)
                     ],
                 }
             }
-            Self::SpacePlaceBatch { places } => {
+            Self::SpacePlaceBatch { places: field_places } => {
                 ValueRef::Variant {
                     name: "SpacePlaceBatch",
                     tags: &[
@@ -10929,10 +11347,10 @@ impl AsValueRef for Command {
                             tags: &[],
                         },
                     ],
-                    values: vec![AsValueRef::as_value_ref(places)],
+                    values: vec![AsValueRef::as_value_ref(field_places)],
                 }
             }
-            Self::Pivot { image, x, y } => {
+            Self::Pivot { image: field_image, x: field_x, y: field_y } => {
                 ValueRef::Variant {
                     name: "Pivot",
                     tags: &[
@@ -10956,21 +11374,22 @@ impl AsValueRef for Command {
                         },
                     ],
                     values: vec![
-                        AsValueRef::as_value_ref(image), AsValueRef::as_value_ref(x),
-                        AsValueRef::as_value_ref(y)
+                        AsValueRef::as_value_ref(field_image),
+                        AsValueRef::as_value_ref(field_x),
+                        AsValueRef::as_value_ref(field_y)
                     ],
                 }
             }
             Self::ShadedImage {
-                image,
-                width,
-                height,
-                has_pivot,
-                pivot,
-                is_wide,
-                pixels,
-                shades,
-                blends,
+                image: field_image,
+                width: field_width,
+                height: field_height,
+                has_pivot: field_has_pivot,
+                pivot: field_pivot,
+                is_wide: field_is_wide,
+                pixels: field_pixels,
+                shades: field_shades,
+                blends: field_blends,
             } => {
                 ValueRef::Variant {
                     name: "ShadedImage",
@@ -11029,18 +11448,19 @@ impl AsValueRef for Command {
                         },
                     ],
                     values: vec![
-                        AsValueRef::as_value_ref(image), AsValueRef::as_value_ref(width),
-                        AsValueRef::as_value_ref(height),
-                        AsValueRef::as_value_ref(has_pivot),
-                        AsValueRef::as_value_ref(pivot),
-                        AsValueRef::as_value_ref(is_wide),
-                        AsValueRef::as_value_ref(pixels),
-                        AsValueRef::as_value_ref(shades),
-                        AsValueRef::as_value_ref(blends)
+                        AsValueRef::as_value_ref(field_image),
+                        AsValueRef::as_value_ref(field_width),
+                        AsValueRef::as_value_ref(field_height),
+                        AsValueRef::as_value_ref(field_has_pivot),
+                        AsValueRef::as_value_ref(field_pivot),
+                        AsValueRef::as_value_ref(field_is_wide),
+                        AsValueRef::as_value_ref(field_pixels),
+                        AsValueRef::as_value_ref(field_shades),
+                        AsValueRef::as_value_ref(field_blends)
                     ],
                 }
             }
-            Self::ImageOffset { first } => {
+            Self::ImageOffset { first: field_first } => {
                 ValueRef::Variant {
                     name: "ImageOffset",
                     tags: &[],
@@ -11050,10 +11470,10 @@ impl AsValueRef for Command {
                             tags: &[],
                         },
                     ],
-                    values: vec![AsValueRef::as_value_ref(first)],
+                    values: vec![AsValueRef::as_value_ref(field_first)],
                 }
             }
-            Self::Layer { object, is_screen } => {
+            Self::Layer { object: field_object, is_screen: field_is_screen } => {
                 ValueRef::Variant {
                     name: "Layer",
                     tags: &[
@@ -11073,12 +11493,12 @@ impl AsValueRef for Command {
                         },
                     ],
                     values: vec![
-                        AsValueRef::as_value_ref(object),
-                        AsValueRef::as_value_ref(is_screen)
+                        AsValueRef::as_value_ref(field_object),
+                        AsValueRef::as_value_ref(field_is_screen)
                     ],
                 }
             }
-            Self::Scroll { object, x, y } => {
+            Self::Scroll { object: field_object, x: field_x, y: field_y } => {
                 ValueRef::Variant {
                     name: "Scroll",
                     tags: &[
@@ -11102,12 +11522,13 @@ impl AsValueRef for Command {
                         },
                     ],
                     values: vec![
-                        AsValueRef::as_value_ref(object), AsValueRef::as_value_ref(x),
-                        AsValueRef::as_value_ref(y)
+                        AsValueRef::as_value_ref(field_object),
+                        AsValueRef::as_value_ref(field_x),
+                        AsValueRef::as_value_ref(field_y)
                     ],
                 }
             }
-            Self::SetSnapshotSections { sections } => {
+            Self::SetSnapshotSections { sections: field_sections } => {
                 ValueRef::Variant {
                     name: "SetSnapshotSections",
                     tags: &[],
@@ -11117,7 +11538,7 @@ impl AsValueRef for Command {
                             tags: &[],
                         },
                     ],
-                    values: vec![AsValueRef::as_value_ref(sections)],
+                    values: vec![AsValueRef::as_value_ref(field_sections)],
                 }
             }
         }
@@ -11125,25 +11546,30 @@ impl AsValueRef for Command {
 }
 
 impl Encode<Binary> for Command {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
+    #[allow(clippy::too_many_lines, reason = "one part per item of the schema")]
     fn encode(&self, writer: &mut BinaryWriter) -> Result<(), typecast_binary::Error> {
         match self {
-            Self::Hello { request, version } => {
+            Self::Hello { request: field_request, version: field_version } => {
                 writer.write_u32(0);
-                Encode::<Binary>::encode(request, writer)?;
-                Encode::<Binary>::encode(version, writer)?;
+                Encode::<Binary>::encode(field_request, writer)?;
+                Encode::<Binary>::encode(field_version, writer)?;
             }
-            Self::Size { request } => {
+            Self::Size { request: field_request } => {
                 writer.write_u32(1);
-                Encode::<Binary>::encode(request, writer)?;
+                Encode::<Binary>::encode(field_request, writer)?;
             }
-            Self::TextSize { request } => {
+            Self::TextSize { request: field_request } => {
                 writer.write_u32(2);
-                Encode::<Binary>::encode(request, writer)?;
+                Encode::<Binary>::encode(field_request, writer)?;
             }
-            Self::Resize { width, height } => {
+            Self::Resize { width: field_width, height: field_height } => {
                 writer.write_u32(3);
-                Encode::<Binary>::encode(width, writer)?;
-                Encode::<Binary>::encode(height, writer)?;
+                Encode::<Binary>::encode(field_width, writer)?;
+                Encode::<Binary>::encode(field_height, writer)?;
             }
             Self::Maximize => {
                 writer.write_u32(4);
@@ -11151,126 +11577,159 @@ impl Encode<Binary> for Command {
             Self::Restore => {
                 writer.write_u32(5);
             }
-            Self::Move { x, y } => {
+            Self::Move { x: field_x, y: field_y } => {
                 writer.write_u32(6);
-                Encode::<Binary>::encode(x, writer)?;
-                Encode::<Binary>::encode(y, writer)?;
+                Encode::<Binary>::encode(field_x, writer)?;
+                Encode::<Binary>::encode(field_y, writer)?;
             }
-            Self::Title { text } => {
+            Self::Title { text: field_text } => {
                 writer.write_u32(7);
-                Encode::<Binary>::encode(text, writer)?;
+                Encode::<Binary>::encode(field_text, writer)?;
             }
-            Self::Dock { side } => {
+            Self::Dock { side: field_side } => {
                 writer.write_u32(8);
-                Encode::<Binary>::encode(side, writer)?;
+                Encode::<Binary>::encode(field_side, writer)?;
             }
-            Self::RemoveLines { count } => {
+            Self::RemoveLines { count: field_count } => {
                 writer.write_u32(9);
-                Encode::<Binary>::encode(count, writer)?;
+                Encode::<Binary>::encode(field_count, writer)?;
             }
-            Self::ReplaceLine { index, text } => {
+            Self::ReplaceLine { index: field_index, text: field_text } => {
                 writer.write_u32(10);
-                Encode::<Binary>::encode(index, writer)?;
-                Encode::<Binary>::encode(text, writer)?;
+                Encode::<Binary>::encode(field_index, writer)?;
+                Encode::<Binary>::encode(field_text, writer)?;
             }
-            Self::ScrollLock { is_locked } => {
+            Self::ScrollLock { is_locked: field_is_locked } => {
                 writer.write_u32(11);
                 let mut flags = [0; 1];
-                if *is_locked {
+                if *field_is_locked {
                     flags[0] |= 1;
                 }
                 writer.write_raw(&flags);
             }
-            Self::Begin { transaction } => {
+            Self::Begin { transaction: field_transaction } => {
                 writer.write_u32(12);
-                Encode::<Binary>::encode(transaction, writer)?;
+                Encode::<Binary>::encode(field_transaction, writer)?;
             }
-            Self::Commit { transaction, command_count } => {
+            Self::Commit {
+                transaction: field_transaction,
+                command_count: field_command_count,
+            } => {
                 writer.write_u32(13);
-                Encode::<Binary>::encode(transaction, writer)?;
-                Encode::<Binary>::encode(command_count, writer)?;
+                Encode::<Binary>::encode(field_transaction, writer)?;
+                Encode::<Binary>::encode(field_command_count, writer)?;
             }
-            Self::Palette { first, colors } => {
+            Self::Palette { first: field_first, colors: field_colors } => {
                 writer.write_u32(14);
-                Encode::<Binary>::encode(first, writer)?;
-                Encode::<Binary>::encode(colors, writer)?;
+                Encode::<Binary>::encode(field_first, writer)?;
+                Encode::<Binary>::encode(field_colors, writer)?;
             }
-            Self::Image { image, width, height, has_pivot, pivot, pixels } => {
+            Self::Image {
+                image: field_image,
+                width: field_width,
+                height: field_height,
+                has_pivot: field_has_pivot,
+                pivot: field_pivot,
+                pixels: field_pixels,
+            } => {
                 writer.write_u32(15);
                 let mut flags = [0; 1];
-                if *has_pivot {
+                if *field_has_pivot {
                     flags[0] |= 1;
                 }
                 writer.write_raw(&flags);
-                Encode::<Binary>::encode(image, writer)?;
-                Encode::<Binary>::encode(width, writer)?;
-                Encode::<Binary>::encode(height, writer)?;
-                Encode::<Binary>::encode(pivot, writer)?;
-                Encode::<Binary>::encode(pixels, writer)?;
+                Encode::<Binary>::encode(field_image, writer)?;
+                Encode::<Binary>::encode(field_width, writer)?;
+                Encode::<Binary>::encode(field_height, writer)?;
+                Encode::<Binary>::encode(field_pivot, writer)?;
+                Encode::<Binary>::encode(field_pixels, writer)?;
             }
-            Self::Frame { image, pixels } => {
+            Self::Frame { image: field_image, pixels: field_pixels } => {
                 writer.write_u32(16);
-                Encode::<Binary>::encode(image, writer)?;
-                Encode::<Binary>::encode(pixels, writer)?;
+                Encode::<Binary>::encode(field_image, writer)?;
+                Encode::<Binary>::encode(field_pixels, writer)?;
             }
-            Self::Patch { image, area, pixels } => {
+            Self::Patch {
+                image: field_image,
+                area: field_area,
+                pixels: field_pixels,
+            } => {
                 writer.write_u32(17);
-                Encode::<Binary>::encode(image, writer)?;
-                Encode::<Binary>::encode(area, writer)?;
-                Encode::<Binary>::encode(pixels, writer)?;
+                Encode::<Binary>::encode(field_image, writer)?;
+                Encode::<Binary>::encode(field_area, writer)?;
+                Encode::<Binary>::encode(field_pixels, writer)?;
             }
-            Self::Fill { image, area, color } => {
+            Self::Fill { image: field_image, area: field_area, color: field_color } => {
                 writer.write_u32(18);
-                Encode::<Binary>::encode(image, writer)?;
-                Encode::<Binary>::encode(area, writer)?;
-                Encode::<Binary>::encode(color, writer)?;
+                Encode::<Binary>::encode(field_image, writer)?;
+                Encode::<Binary>::encode(field_area, writer)?;
+                Encode::<Binary>::encode(field_color, writer)?;
             }
-            Self::Blit { image, source, area, source_area, shade } => {
+            Self::Blit {
+                image: field_image,
+                source: field_source,
+                area: field_area,
+                source_area: field_source_area,
+                shade: field_shade,
+            } => {
                 writer.write_u32(19);
-                Encode::<Binary>::encode(image, writer)?;
-                Encode::<Binary>::encode(source, writer)?;
-                Encode::<Binary>::encode(area, writer)?;
-                Encode::<Binary>::encode(source_area, writer)?;
-                Encode::<Binary>::encode(shade, writer)?;
+                Encode::<Binary>::encode(field_image, writer)?;
+                Encode::<Binary>::encode(field_source, writer)?;
+                Encode::<Binary>::encode(field_area, writer)?;
+                Encode::<Binary>::encode(field_source_area, writer)?;
+                Encode::<Binary>::encode(field_shade, writer)?;
             }
-            Self::ColumnBatch { image, source, columns } => {
+            Self::ColumnBatch {
+                image: field_image,
+                source: field_source,
+                columns: field_columns,
+            } => {
                 writer.write_u32(20);
-                Encode::<Binary>::encode(image, writer)?;
-                Encode::<Binary>::encode(source, writer)?;
-                Encode::<Binary>::encode(columns, writer)?;
+                Encode::<Binary>::encode(field_image, writer)?;
+                Encode::<Binary>::encode(field_source, writer)?;
+                Encode::<Binary>::encode(field_columns, writer)?;
             }
-            Self::SpanBatch { image, source, spans } => {
+            Self::SpanBatch {
+                image: field_image,
+                source: field_source,
+                spans: field_spans,
+            } => {
                 writer.write_u32(21);
-                Encode::<Binary>::encode(image, writer)?;
-                Encode::<Binary>::encode(source, writer)?;
-                Encode::<Binary>::encode(spans, writer)?;
+                Encode::<Binary>::encode(field_image, writer)?;
+                Encode::<Binary>::encode(field_source, writer)?;
+                Encode::<Binary>::encode(field_spans, writer)?;
             }
-            Self::LineBatch { image, lines } => {
+            Self::LineBatch { image: field_image, lines: field_lines } => {
                 writer.write_u32(22);
-                Encode::<Binary>::encode(image, writer)?;
-                Encode::<Binary>::encode(lines, writer)?;
+                Encode::<Binary>::encode(field_image, writer)?;
+                Encode::<Binary>::encode(field_lines, writer)?;
             }
-            Self::DestroyImage { image } => {
+            Self::DestroyImage { image: field_image } => {
                 writer.write_u32(23);
-                Encode::<Binary>::encode(image, writer)?;
+                Encode::<Binary>::encode(field_image, writer)?;
             }
-            Self::Scene { kind, area, scale, background } => {
+            Self::Scene {
+                kind: field_kind,
+                area: field_area,
+                scale: field_scale,
+                background: field_background,
+            } => {
                 writer.write_u32(24);
-                Encode::<Binary>::encode(kind, writer)?;
-                Encode::<Binary>::encode(area, writer)?;
-                Encode::<Binary>::encode(scale, writer)?;
-                Encode::<Binary>::encode(background, writer)?;
+                Encode::<Binary>::encode(field_kind, writer)?;
+                Encode::<Binary>::encode(field_area, writer)?;
+                Encode::<Binary>::encode(field_scale, writer)?;
+                Encode::<Binary>::encode(field_background, writer)?;
             }
-            Self::SceneArea { area, scale } => {
+            Self::SceneArea { area: field_area, scale: field_scale } => {
                 writer.write_u32(25);
-                Encode::<Binary>::encode(area, writer)?;
-                Encode::<Binary>::encode(scale, writer)?;
+                Encode::<Binary>::encode(field_area, writer)?;
+                Encode::<Binary>::encode(field_scale, writer)?;
             }
-            Self::Camera { x, y, zoom } => {
+            Self::Camera { x: field_x, y: field_y, zoom: field_zoom } => {
                 writer.write_u32(26);
-                Encode::<Binary>::encode(x, writer)?;
-                Encode::<Binary>::encode(y, writer)?;
-                Encode::<Binary>::encode(zoom, writer)?;
+                Encode::<Binary>::encode(field_x, writer)?;
+                Encode::<Binary>::encode(field_y, writer)?;
+                Encode::<Binary>::encode(field_zoom, writer)?;
             }
             Self::Show => {
                 writer.write_u32(27);
@@ -11279,369 +11738,432 @@ impl Encode<Binary> for Command {
                 writer.write_u32(28);
             }
             Self::Sprite {
-                object,
-                image,
-                source,
-                has_pivot,
-                pivot,
-                placement,
-                order,
+                object: field_object,
+                image: field_image,
+                source: field_source,
+                has_pivot: field_has_pivot,
+                pivot: field_pivot,
+                placement: field_placement,
+                order: field_order,
             } => {
                 writer.write_u32(29);
                 let mut flags = [0; 1];
-                if *has_pivot {
+                if *field_has_pivot {
                     flags[0] |= 1;
                 }
                 writer.write_raw(&flags);
-                Encode::<Binary>::encode(object, writer)?;
-                Encode::<Binary>::encode(image, writer)?;
-                Encode::<Binary>::encode(source, writer)?;
-                Encode::<Binary>::encode(pivot, writer)?;
-                Encode::<Binary>::encode(placement, writer)?;
-                Encode::<Binary>::encode(order, writer)?;
+                Encode::<Binary>::encode(field_object, writer)?;
+                Encode::<Binary>::encode(field_image, writer)?;
+                Encode::<Binary>::encode(field_source, writer)?;
+                Encode::<Binary>::encode(field_pivot, writer)?;
+                Encode::<Binary>::encode(field_placement, writer)?;
+                Encode::<Binary>::encode(field_order, writer)?;
             }
             Self::Rectangle {
-                object,
-                area,
-                fill,
-                outline,
-                outline_width,
-                placement,
-                order,
+                object: field_object,
+                area: field_area,
+                fill: field_fill,
+                outline: field_outline,
+                outline_width: field_outline_width,
+                placement: field_placement,
+                order: field_order,
             } => {
                 writer.write_u32(30);
-                Encode::<Binary>::encode(object, writer)?;
-                Encode::<Binary>::encode(area, writer)?;
-                Encode::<Binary>::encode(fill, writer)?;
-                Encode::<Binary>::encode(outline, writer)?;
-                Encode::<Binary>::encode(outline_width, writer)?;
-                Encode::<Binary>::encode(placement, writer)?;
-                Encode::<Binary>::encode(order, writer)?;
+                Encode::<Binary>::encode(field_object, writer)?;
+                Encode::<Binary>::encode(field_area, writer)?;
+                Encode::<Binary>::encode(field_fill, writer)?;
+                Encode::<Binary>::encode(field_outline, writer)?;
+                Encode::<Binary>::encode(field_outline_width, writer)?;
+                Encode::<Binary>::encode(field_placement, writer)?;
+                Encode::<Binary>::encode(field_order, writer)?;
             }
             Self::Circle {
-                object,
-                center,
-                radius,
-                fill,
-                outline,
-                outline_width,
-                placement,
-                order,
+                object: field_object,
+                center: field_center,
+                radius: field_radius,
+                fill: field_fill,
+                outline: field_outline,
+                outline_width: field_outline_width,
+                placement: field_placement,
+                order: field_order,
             } => {
                 writer.write_u32(31);
-                Encode::<Binary>::encode(object, writer)?;
-                Encode::<Binary>::encode(center, writer)?;
-                Encode::<Binary>::encode(radius, writer)?;
-                Encode::<Binary>::encode(fill, writer)?;
-                Encode::<Binary>::encode(outline, writer)?;
-                Encode::<Binary>::encode(outline_width, writer)?;
-                Encode::<Binary>::encode(placement, writer)?;
-                Encode::<Binary>::encode(order, writer)?;
+                Encode::<Binary>::encode(field_object, writer)?;
+                Encode::<Binary>::encode(field_center, writer)?;
+                Encode::<Binary>::encode(field_radius, writer)?;
+                Encode::<Binary>::encode(field_fill, writer)?;
+                Encode::<Binary>::encode(field_outline, writer)?;
+                Encode::<Binary>::encode(field_outline_width, writer)?;
+                Encode::<Binary>::encode(field_placement, writer)?;
+                Encode::<Binary>::encode(field_order, writer)?;
             }
             Self::Polygon {
-                object,
-                points,
-                fill,
-                outline,
-                outline_width,
-                placement,
-                order,
+                object: field_object,
+                points: field_points,
+                fill: field_fill,
+                outline: field_outline,
+                outline_width: field_outline_width,
+                placement: field_placement,
+                order: field_order,
             } => {
                 writer.write_u32(32);
-                Encode::<Binary>::encode(object, writer)?;
-                Encode::<Binary>::encode(points, writer)?;
-                Encode::<Binary>::encode(fill, writer)?;
-                Encode::<Binary>::encode(outline, writer)?;
-                Encode::<Binary>::encode(outline_width, writer)?;
-                Encode::<Binary>::encode(placement, writer)?;
-                Encode::<Binary>::encode(order, writer)?;
+                Encode::<Binary>::encode(field_object, writer)?;
+                Encode::<Binary>::encode(field_points, writer)?;
+                Encode::<Binary>::encode(field_fill, writer)?;
+                Encode::<Binary>::encode(field_outline, writer)?;
+                Encode::<Binary>::encode(field_outline_width, writer)?;
+                Encode::<Binary>::encode(field_placement, writer)?;
+                Encode::<Binary>::encode(field_order, writer)?;
             }
-            Self::Segment { object, x0, y0, x1, y1, color, width, placement, order } => {
+            Self::Segment {
+                object: field_object,
+                x0: field_x0,
+                y0: field_y0,
+                x1: field_x1,
+                y1: field_y1,
+                color: field_color,
+                width: field_width,
+                placement: field_placement,
+                order: field_order,
+            } => {
                 writer.write_u32(33);
-                Encode::<Binary>::encode(object, writer)?;
-                Encode::<Binary>::encode(x0, writer)?;
-                Encode::<Binary>::encode(y0, writer)?;
-                Encode::<Binary>::encode(x1, writer)?;
-                Encode::<Binary>::encode(y1, writer)?;
-                Encode::<Binary>::encode(color, writer)?;
-                Encode::<Binary>::encode(width, writer)?;
-                Encode::<Binary>::encode(placement, writer)?;
-                Encode::<Binary>::encode(order, writer)?;
+                Encode::<Binary>::encode(field_object, writer)?;
+                Encode::<Binary>::encode(field_x0, writer)?;
+                Encode::<Binary>::encode(field_y0, writer)?;
+                Encode::<Binary>::encode(field_x1, writer)?;
+                Encode::<Binary>::encode(field_y1, writer)?;
+                Encode::<Binary>::encode(field_color, writer)?;
+                Encode::<Binary>::encode(field_width, writer)?;
+                Encode::<Binary>::encode(field_placement, writer)?;
+                Encode::<Binary>::encode(field_order, writer)?;
             }
-            Self::Text { object, text, size, color, is_sharp, placement, order } => {
+            Self::Text {
+                object: field_object,
+                text: field_text,
+                size: field_size,
+                color: field_color,
+                is_sharp: field_is_sharp,
+                placement: field_placement,
+                order: field_order,
+            } => {
                 writer.write_u32(34);
                 let mut flags = [0; 1];
-                if *is_sharp {
+                if *field_is_sharp {
                     flags[0] |= 1;
                 }
                 writer.write_raw(&flags);
-                Encode::<Binary>::encode(object, writer)?;
-                Encode::<Binary>::encode(text, writer)?;
-                Encode::<Binary>::encode(size, writer)?;
-                Encode::<Binary>::encode(color, writer)?;
-                Encode::<Binary>::encode(placement, writer)?;
-                Encode::<Binary>::encode(order, writer)?;
+                Encode::<Binary>::encode(field_object, writer)?;
+                Encode::<Binary>::encode(field_text, writer)?;
+                Encode::<Binary>::encode(field_size, writer)?;
+                Encode::<Binary>::encode(field_color, writer)?;
+                Encode::<Binary>::encode(field_placement, writer)?;
+                Encode::<Binary>::encode(field_order, writer)?;
             }
             Self::Tilemap {
-                object,
-                image,
-                tile_width,
-                tile_height,
-                columns,
-                rows,
-                tiles,
-                placement,
-                order,
+                object: field_object,
+                image: field_image,
+                tile_width: field_tile_width,
+                tile_height: field_tile_height,
+                columns: field_columns,
+                rows: field_rows,
+                tiles: field_tiles,
+                placement: field_placement,
+                order: field_order,
             } => {
                 writer.write_u32(35);
-                Encode::<Binary>::encode(object, writer)?;
-                Encode::<Binary>::encode(image, writer)?;
-                Encode::<Binary>::encode(tile_width, writer)?;
-                Encode::<Binary>::encode(tile_height, writer)?;
-                Encode::<Binary>::encode(columns, writer)?;
-                Encode::<Binary>::encode(rows, writer)?;
-                Encode::<Binary>::encode(tiles, writer)?;
-                Encode::<Binary>::encode(placement, writer)?;
-                Encode::<Binary>::encode(order, writer)?;
+                Encode::<Binary>::encode(field_object, writer)?;
+                Encode::<Binary>::encode(field_image, writer)?;
+                Encode::<Binary>::encode(field_tile_width, writer)?;
+                Encode::<Binary>::encode(field_tile_height, writer)?;
+                Encode::<Binary>::encode(field_columns, writer)?;
+                Encode::<Binary>::encode(field_rows, writer)?;
+                Encode::<Binary>::encode(field_tiles, writer)?;
+                Encode::<Binary>::encode(field_placement, writer)?;
+                Encode::<Binary>::encode(field_order, writer)?;
             }
-            Self::Place { object, x, y } => {
+            Self::Place { object: field_object, x: field_x, y: field_y } => {
                 writer.write_u32(36);
-                Encode::<Binary>::encode(object, writer)?;
-                Encode::<Binary>::encode(x, writer)?;
-                Encode::<Binary>::encode(y, writer)?;
+                Encode::<Binary>::encode(field_object, writer)?;
+                Encode::<Binary>::encode(field_x, writer)?;
+                Encode::<Binary>::encode(field_y, writer)?;
             }
-            Self::Rotate { object, rotation } => {
+            Self::Rotate { object: field_object, rotation: field_rotation } => {
                 writer.write_u32(37);
-                Encode::<Binary>::encode(object, writer)?;
-                Encode::<Binary>::encode(rotation, writer)?;
+                Encode::<Binary>::encode(field_object, writer)?;
+                Encode::<Binary>::encode(field_rotation, writer)?;
             }
-            Self::Scale { object, scale_x, scale_y } => {
+            Self::Scale {
+                object: field_object,
+                scale_x: field_scale_x,
+                scale_y: field_scale_y,
+            } => {
                 writer.write_u32(38);
-                Encode::<Binary>::encode(object, writer)?;
-                Encode::<Binary>::encode(scale_x, writer)?;
-                Encode::<Binary>::encode(scale_y, writer)?;
+                Encode::<Binary>::encode(field_object, writer)?;
+                Encode::<Binary>::encode(field_scale_x, writer)?;
+                Encode::<Binary>::encode(field_scale_y, writer)?;
             }
-            Self::Order { object, order } => {
+            Self::Order { object: field_object, order: field_order } => {
                 writer.write_u32(39);
-                Encode::<Binary>::encode(object, writer)?;
-                Encode::<Binary>::encode(order, writer)?;
+                Encode::<Binary>::encode(field_object, writer)?;
+                Encode::<Binary>::encode(field_order, writer)?;
             }
-            Self::Tint { object, color } => {
+            Self::Tint { object: field_object, color: field_color } => {
                 writer.write_u32(40);
-                Encode::<Binary>::encode(object, writer)?;
-                Encode::<Binary>::encode(color, writer)?;
+                Encode::<Binary>::encode(field_object, writer)?;
+                Encode::<Binary>::encode(field_color, writer)?;
             }
-            Self::Visibility { object, is_visible } => {
+            Self::Visibility { object: field_object, is_visible: field_is_visible } => {
                 writer.write_u32(41);
                 let mut flags = [0; 1];
-                if *is_visible {
+                if *field_is_visible {
                     flags[0] |= 1;
                 }
                 writer.write_raw(&flags);
-                Encode::<Binary>::encode(object, writer)?;
+                Encode::<Binary>::encode(field_object, writer)?;
             }
-            Self::SetSprite { object, image, source } => {
+            Self::SetSprite {
+                object: field_object,
+                image: field_image,
+                source: field_source,
+            } => {
                 writer.write_u32(42);
-                Encode::<Binary>::encode(object, writer)?;
-                Encode::<Binary>::encode(image, writer)?;
-                Encode::<Binary>::encode(source, writer)?;
+                Encode::<Binary>::encode(field_object, writer)?;
+                Encode::<Binary>::encode(field_image, writer)?;
+                Encode::<Binary>::encode(field_source, writer)?;
             }
-            Self::SetText { object, text } => {
+            Self::SetText { object: field_object, text: field_text } => {
                 writer.write_u32(43);
-                Encode::<Binary>::encode(object, writer)?;
-                Encode::<Binary>::encode(text, writer)?;
+                Encode::<Binary>::encode(field_object, writer)?;
+                Encode::<Binary>::encode(field_text, writer)?;
             }
-            Self::SetTiles { object, area, tiles } => {
+            Self::SetTiles {
+                object: field_object,
+                area: field_area,
+                tiles: field_tiles,
+            } => {
                 writer.write_u32(44);
-                Encode::<Binary>::encode(object, writer)?;
-                Encode::<Binary>::encode(area, writer)?;
-                Encode::<Binary>::encode(tiles, writer)?;
+                Encode::<Binary>::encode(field_object, writer)?;
+                Encode::<Binary>::encode(field_area, writer)?;
+                Encode::<Binary>::encode(field_tiles, writer)?;
             }
-            Self::DestroyObject { object } => {
+            Self::DestroyObject { object: field_object } => {
                 writer.write_u32(45);
-                Encode::<Binary>::encode(object, writer)?;
+                Encode::<Binary>::encode(field_object, writer)?;
             }
-            Self::Fade { distance, level } => {
+            Self::Fade { distance: field_distance, level: field_level } => {
                 writer.write_u32(46);
-                Encode::<Binary>::encode(distance, writer)?;
-                Encode::<Binary>::encode(level, writer)?;
+                Encode::<Binary>::encode(field_distance, writer)?;
+                Encode::<Binary>::encode(field_level, writer)?;
             }
-            Self::Flash { color } => {
+            Self::Flash { color: field_color } => {
                 writer.write_u32(47);
-                Encode::<Binary>::encode(color, writer)?;
+                Encode::<Binary>::encode(field_color, writer)?;
             }
-            Self::LevelCamera { x, y, z, angle, pitch, field_of_view, shift } => {
+            Self::LevelCamera {
+                x: field_x,
+                y: field_y,
+                z: field_z,
+                angle: field_angle,
+                pitch: field_pitch,
+                field_of_view: field_field_of_view,
+                shift: field_shift,
+            } => {
                 writer.write_u32(48);
-                Encode::<Binary>::encode(x, writer)?;
-                Encode::<Binary>::encode(y, writer)?;
-                Encode::<Binary>::encode(z, writer)?;
-                Encode::<Binary>::encode(angle, writer)?;
-                Encode::<Binary>::encode(pitch, writer)?;
-                Encode::<Binary>::encode(field_of_view, writer)?;
-                Encode::<Binary>::encode(shift, writer)?;
+                Encode::<Binary>::encode(field_x, writer)?;
+                Encode::<Binary>::encode(field_y, writer)?;
+                Encode::<Binary>::encode(field_z, writer)?;
+                Encode::<Binary>::encode(field_angle, writer)?;
+                Encode::<Binary>::encode(field_pitch, writer)?;
+                Encode::<Binary>::encode(field_field_of_view, writer)?;
+                Encode::<Binary>::encode(field_shift, writer)?;
             }
-            Self::Wall { object, image, x0, y0, x1, y1, bottom, top, u, v, light } => {
+            Self::Wall {
+                object: field_object,
+                image: field_image,
+                x0: field_x0,
+                y0: field_y0,
+                x1: field_x1,
+                y1: field_y1,
+                bottom: field_bottom,
+                top: field_top,
+                u: field_u,
+                v: field_v,
+                light: field_light,
+            } => {
                 writer.write_u32(49);
-                Encode::<Binary>::encode(object, writer)?;
-                Encode::<Binary>::encode(image, writer)?;
-                Encode::<Binary>::encode(x0, writer)?;
-                Encode::<Binary>::encode(y0, writer)?;
-                Encode::<Binary>::encode(x1, writer)?;
-                Encode::<Binary>::encode(y1, writer)?;
-                Encode::<Binary>::encode(bottom, writer)?;
-                Encode::<Binary>::encode(top, writer)?;
-                Encode::<Binary>::encode(u, writer)?;
-                Encode::<Binary>::encode(v, writer)?;
-                Encode::<Binary>::encode(light, writer)?;
+                Encode::<Binary>::encode(field_object, writer)?;
+                Encode::<Binary>::encode(field_image, writer)?;
+                Encode::<Binary>::encode(field_x0, writer)?;
+                Encode::<Binary>::encode(field_y0, writer)?;
+                Encode::<Binary>::encode(field_x1, writer)?;
+                Encode::<Binary>::encode(field_y1, writer)?;
+                Encode::<Binary>::encode(field_bottom, writer)?;
+                Encode::<Binary>::encode(field_top, writer)?;
+                Encode::<Binary>::encode(field_u, writer)?;
+                Encode::<Binary>::encode(field_v, writer)?;
+                Encode::<Binary>::encode(field_light, writer)?;
             }
-            Self::Plane { object, image, points, z, u, v, light } => {
+            Self::Plane {
+                object: field_object,
+                image: field_image,
+                points: field_points,
+                z: field_z,
+                u: field_u,
+                v: field_v,
+                light: field_light,
+            } => {
                 writer.write_u32(50);
-                Encode::<Binary>::encode(object, writer)?;
-                Encode::<Binary>::encode(image, writer)?;
-                Encode::<Binary>::encode(points, writer)?;
-                Encode::<Binary>::encode(z, writer)?;
-                Encode::<Binary>::encode(u, writer)?;
-                Encode::<Binary>::encode(v, writer)?;
-                Encode::<Binary>::encode(light, writer)?;
+                Encode::<Binary>::encode(field_object, writer)?;
+                Encode::<Binary>::encode(field_image, writer)?;
+                Encode::<Binary>::encode(field_points, writer)?;
+                Encode::<Binary>::encode(field_z, writer)?;
+                Encode::<Binary>::encode(field_u, writer)?;
+                Encode::<Binary>::encode(field_v, writer)?;
+                Encode::<Binary>::encode(field_light, writer)?;
             }
             Self::Billboard {
-                object,
-                image,
-                source,
-                has_pivot,
-                pivot,
-                x,
-                y,
-                z,
-                scale_x,
-                scale_y,
-                light,
+                object: field_object,
+                image: field_image,
+                source: field_source,
+                has_pivot: field_has_pivot,
+                pivot: field_pivot,
+                x: field_x,
+                y: field_y,
+                z: field_z,
+                scale_x: field_scale_x,
+                scale_y: field_scale_y,
+                light: field_light,
             } => {
                 writer.write_u32(51);
                 let mut flags = [0; 1];
-                if *has_pivot {
+                if *field_has_pivot {
                     flags[0] |= 1;
                 }
                 writer.write_raw(&flags);
-                Encode::<Binary>::encode(object, writer)?;
-                Encode::<Binary>::encode(image, writer)?;
-                Encode::<Binary>::encode(source, writer)?;
-                Encode::<Binary>::encode(pivot, writer)?;
-                Encode::<Binary>::encode(x, writer)?;
-                Encode::<Binary>::encode(y, writer)?;
-                Encode::<Binary>::encode(z, writer)?;
-                Encode::<Binary>::encode(scale_x, writer)?;
-                Encode::<Binary>::encode(scale_y, writer)?;
-                Encode::<Binary>::encode(light, writer)?;
+                Encode::<Binary>::encode(field_object, writer)?;
+                Encode::<Binary>::encode(field_image, writer)?;
+                Encode::<Binary>::encode(field_source, writer)?;
+                Encode::<Binary>::encode(field_pivot, writer)?;
+                Encode::<Binary>::encode(field_x, writer)?;
+                Encode::<Binary>::encode(field_y, writer)?;
+                Encode::<Binary>::encode(field_z, writer)?;
+                Encode::<Binary>::encode(field_scale_x, writer)?;
+                Encode::<Binary>::encode(field_scale_y, writer)?;
+                Encode::<Binary>::encode(field_light, writer)?;
             }
-            Self::Background { object, image, turn_width, top } => {
+            Self::Background {
+                object: field_object,
+                image: field_image,
+                turn_width: field_turn_width,
+                top: field_top,
+            } => {
                 writer.write_u32(52);
-                Encode::<Binary>::encode(object, writer)?;
-                Encode::<Binary>::encode(image, writer)?;
-                Encode::<Binary>::encode(turn_width, writer)?;
-                Encode::<Binary>::encode(top, writer)?;
+                Encode::<Binary>::encode(field_object, writer)?;
+                Encode::<Binary>::encode(field_image, writer)?;
+                Encode::<Binary>::encode(field_turn_width, writer)?;
+                Encode::<Binary>::encode(field_top, writer)?;
             }
-            Self::Light { object, level } => {
+            Self::Light { object: field_object, level: field_level } => {
                 writer.write_u32(53);
-                Encode::<Binary>::encode(object, writer)?;
-                Encode::<Binary>::encode(level, writer)?;
+                Encode::<Binary>::encode(field_object, writer)?;
+                Encode::<Binary>::encode(field_level, writer)?;
             }
-            Self::PlaceBatch { places } => {
+            Self::PlaceBatch { places: field_places } => {
                 writer.write_u32(54);
-                Encode::<Binary>::encode(places, writer)?;
+                Encode::<Binary>::encode(field_places, writer)?;
             }
-            Self::LevelPlaceBatch { places } => {
+            Self::LevelPlaceBatch { places: field_places } => {
                 writer.write_u32(55);
-                Encode::<Binary>::encode(places, writer)?;
+                Encode::<Binary>::encode(field_places, writer)?;
             }
             Self::Mesh {
-                object,
-                image,
-                vertices,
-                triangles,
-                x,
-                y,
-                z,
-                yaw,
-                pitch,
-                roll,
-                scale,
-                light,
+                object: field_object,
+                image: field_image,
+                vertices: field_vertices,
+                triangles: field_triangles,
+                x: field_x,
+                y: field_y,
+                z: field_z,
+                yaw: field_yaw,
+                pitch: field_pitch,
+                roll: field_roll,
+                scale: field_scale,
+                light: field_light,
             } => {
                 writer.write_u32(56);
-                Encode::<Binary>::encode(object, writer)?;
-                Encode::<Binary>::encode(image, writer)?;
-                Encode::<Binary>::encode(vertices, writer)?;
-                Encode::<Binary>::encode(triangles, writer)?;
-                Encode::<Binary>::encode(x, writer)?;
-                Encode::<Binary>::encode(y, writer)?;
-                Encode::<Binary>::encode(z, writer)?;
-                Encode::<Binary>::encode(yaw, writer)?;
-                Encode::<Binary>::encode(pitch, writer)?;
-                Encode::<Binary>::encode(roll, writer)?;
-                Encode::<Binary>::encode(scale, writer)?;
-                Encode::<Binary>::encode(light, writer)?;
+                Encode::<Binary>::encode(field_object, writer)?;
+                Encode::<Binary>::encode(field_image, writer)?;
+                Encode::<Binary>::encode(field_vertices, writer)?;
+                Encode::<Binary>::encode(field_triangles, writer)?;
+                Encode::<Binary>::encode(field_x, writer)?;
+                Encode::<Binary>::encode(field_y, writer)?;
+                Encode::<Binary>::encode(field_z, writer)?;
+                Encode::<Binary>::encode(field_yaw, writer)?;
+                Encode::<Binary>::encode(field_pitch, writer)?;
+                Encode::<Binary>::encode(field_roll, writer)?;
+                Encode::<Binary>::encode(field_scale, writer)?;
+                Encode::<Binary>::encode(field_light, writer)?;
             }
-            Self::SpacePlaceBatch { places } => {
+            Self::SpacePlaceBatch { places: field_places } => {
                 writer.write_u32(57);
-                Encode::<Binary>::encode(places, writer)?;
+                Encode::<Binary>::encode(field_places, writer)?;
             }
-            Self::Pivot { image, x, y } => {
+            Self::Pivot { image: field_image, x: field_x, y: field_y } => {
                 writer.write_u32(58);
-                Encode::<Binary>::encode(image, writer)?;
-                Encode::<Binary>::encode(x, writer)?;
-                Encode::<Binary>::encode(y, writer)?;
+                Encode::<Binary>::encode(field_image, writer)?;
+                Encode::<Binary>::encode(field_x, writer)?;
+                Encode::<Binary>::encode(field_y, writer)?;
             }
             Self::ShadedImage {
-                image,
-                width,
-                height,
-                has_pivot,
-                pivot,
-                is_wide,
-                pixels,
-                shades,
-                blends,
+                image: field_image,
+                width: field_width,
+                height: field_height,
+                has_pivot: field_has_pivot,
+                pivot: field_pivot,
+                is_wide: field_is_wide,
+                pixels: field_pixels,
+                shades: field_shades,
+                blends: field_blends,
             } => {
                 writer.write_u32(59);
                 let mut flags = [0; 1];
-                if *has_pivot {
+                if *field_has_pivot {
                     flags[0] |= 1;
                 }
-                if *is_wide {
+                if *field_is_wide {
                     flags[0] |= 2;
                 }
                 writer.write_raw(&flags);
-                Encode::<Binary>::encode(image, writer)?;
-                Encode::<Binary>::encode(width, writer)?;
-                Encode::<Binary>::encode(height, writer)?;
-                Encode::<Binary>::encode(pivot, writer)?;
-                Encode::<Binary>::encode(pixels, writer)?;
-                Encode::<Binary>::encode(shades, writer)?;
-                Encode::<Binary>::encode(blends, writer)?;
+                Encode::<Binary>::encode(field_image, writer)?;
+                Encode::<Binary>::encode(field_width, writer)?;
+                Encode::<Binary>::encode(field_height, writer)?;
+                Encode::<Binary>::encode(field_pivot, writer)?;
+                Encode::<Binary>::encode(field_pixels, writer)?;
+                Encode::<Binary>::encode(field_shades, writer)?;
+                Encode::<Binary>::encode(field_blends, writer)?;
             }
-            Self::ImageOffset { first } => {
+            Self::ImageOffset { first: field_first } => {
                 writer.write_u32(60);
-                Encode::<Binary>::encode(first, writer)?;
+                Encode::<Binary>::encode(field_first, writer)?;
             }
-            Self::Layer { object, is_screen } => {
+            Self::Layer { object: field_object, is_screen: field_is_screen } => {
                 writer.write_u32(61);
                 let mut flags = [0; 1];
-                if *is_screen {
+                if *field_is_screen {
                     flags[0] |= 1;
                 }
                 writer.write_raw(&flags);
-                Encode::<Binary>::encode(object, writer)?;
+                Encode::<Binary>::encode(field_object, writer)?;
             }
-            Self::Scroll { object, x, y } => {
+            Self::Scroll { object: field_object, x: field_x, y: field_y } => {
                 writer.write_u32(62);
-                Encode::<Binary>::encode(object, writer)?;
-                Encode::<Binary>::encode(x, writer)?;
-                Encode::<Binary>::encode(y, writer)?;
+                Encode::<Binary>::encode(field_object, writer)?;
+                Encode::<Binary>::encode(field_x, writer)?;
+                Encode::<Binary>::encode(field_y, writer)?;
             }
-            Self::SetSnapshotSections { sections } => {
+            Self::SetSnapshotSections { sections: field_sections } => {
                 writer.write_u32(63);
-                Encode::<Binary>::encode(sections, writer)?;
+                Encode::<Binary>::encode(field_sections, writer)?;
             }
         }
         Ok(())
@@ -11649,588 +12171,694 @@ impl Encode<Binary> for Command {
 }
 
 impl Decode<Binary> for Command {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
+    #[allow(clippy::too_many_lines, reason = "one part per item of the schema")]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
         Ok(
             match reader.read_u32()? {
                 0 => {
-                    let request: u32 = Decode::<Binary>::decode(reader)?;
-                    let version: u32 = Decode::<Binary>::decode(reader)?;
-                    Self::Hello { request, version }
+                    let field_request: u32 = Decode::<Binary>::decode(reader)?;
+                    let field_version: u32 = Decode::<Binary>::decode(reader)?;
+                    Self::Hello {
+                        request: field_request,
+                        version: field_version,
+                    }
                 }
                 1 => {
-                    let request: u32 = Decode::<Binary>::decode(reader)?;
-                    Self::Size { request }
+                    let field_request: u32 = Decode::<Binary>::decode(reader)?;
+                    Self::Size {
+                        request: field_request,
+                    }
                 }
                 2 => {
-                    let request: u32 = Decode::<Binary>::decode(reader)?;
-                    Self::TextSize { request }
+                    let field_request: u32 = Decode::<Binary>::decode(reader)?;
+                    Self::TextSize {
+                        request: field_request,
+                    }
                 }
                 3 => {
-                    let width: u32 = Decode::<Binary>::decode(reader)?;
-                    let height: u32 = Decode::<Binary>::decode(reader)?;
-                    Self::Resize { width, height }
+                    let field_width: u32 = Decode::<Binary>::decode(reader)?;
+                    let field_height: u32 = Decode::<Binary>::decode(reader)?;
+                    Self::Resize {
+                        width: field_width,
+                        height: field_height,
+                    }
                 }
                 4 => Self::Maximize,
                 5 => Self::Restore,
                 6 => {
-                    let x: i32 = Decode::<Binary>::decode(reader)?;
-                    let y: i32 = Decode::<Binary>::decode(reader)?;
-                    Self::Move { x, y }
+                    let field_x: i32 = Decode::<Binary>::decode(reader)?;
+                    let field_y: i32 = Decode::<Binary>::decode(reader)?;
+                    Self::Move {
+                        x: field_x,
+                        y: field_y,
+                    }
                 }
                 7 => {
-                    let text: String = Decode::<Binary>::decode(reader)?;
-                    Self::Title { text }
+                    let field_text: String = Decode::<Binary>::decode(reader)?;
+                    Self::Title { text: field_text }
                 }
                 8 => {
-                    let side: DockSide = Decode::<Binary>::decode(reader)?;
-                    Self::Dock { side }
+                    let field_side: DockSide = Decode::<Binary>::decode(reader)?;
+                    Self::Dock { side: field_side }
                 }
                 9 => {
-                    let count: u32 = Decode::<Binary>::decode(reader)?;
-                    Self::RemoveLines { count }
+                    let field_count: u32 = Decode::<Binary>::decode(reader)?;
+                    Self::RemoveLines {
+                        count: field_count,
+                    }
                 }
                 10 => {
-                    let index: u32 = Decode::<Binary>::decode(reader)?;
-                    let text: String = Decode::<Binary>::decode(reader)?;
-                    Self::ReplaceLine { index, text }
+                    let field_index: u32 = Decode::<Binary>::decode(reader)?;
+                    let field_text: String = Decode::<Binary>::decode(reader)?;
+                    Self::ReplaceLine {
+                        index: field_index,
+                        text: field_text,
+                    }
                 }
                 11 => {
                     let flags = [reader.read_flags(1)?];
-                    let is_locked: bool = flags[0] & 1 != 0;
-                    Self::ScrollLock { is_locked }
+                    let field_is_locked: bool = flags[0] & 1 != 0;
+                    Self::ScrollLock {
+                        is_locked: field_is_locked,
+                    }
                 }
                 12 => {
-                    let transaction: u32 = Decode::<Binary>::decode(reader)?;
-                    Self::Begin { transaction }
+                    let field_transaction: u32 = Decode::<Binary>::decode(reader)?;
+                    Self::Begin {
+                        transaction: field_transaction,
+                    }
                 }
                 13 => {
-                    let transaction: u32 = Decode::<Binary>::decode(reader)?;
-                    let command_count: u32 = Decode::<Binary>::decode(reader)?;
+                    let field_transaction: u32 = Decode::<Binary>::decode(reader)?;
+                    let field_command_count: u32 = Decode::<Binary>::decode(reader)?;
                     Self::Commit {
-                        transaction,
-                        command_count,
+                        transaction: field_transaction,
+                        command_count: field_command_count,
                     }
                 }
                 14 => {
-                    let first: u32 = Decode::<Binary>::decode(reader)?;
-                    let colors: Vec<u32> = Decode::<Binary>::decode(reader)?;
-                    Self::Palette { first, colors }
+                    let field_first: u32 = Decode::<Binary>::decode(reader)?;
+                    let field_colors: Vec<u32> = Decode::<Binary>::decode(reader)?;
+                    Self::Palette {
+                        first: field_first,
+                        colors: field_colors,
+                    }
                 }
                 15 => {
                     let flags = [reader.read_flags(1)?];
-                    let image: u32 = Decode::<Binary>::decode(reader)?;
-                    let width: u32 = Decode::<Binary>::decode(reader)?;
-                    let height: u32 = Decode::<Binary>::decode(reader)?;
-                    let has_pivot: bool = flags[0] & 1 != 0;
-                    let pivot: Point = Decode::<Binary>::decode(reader)?;
-                    let pixels: Vec<u16> = Decode::<Binary>::decode(reader)?;
+                    let field_image: u32 = Decode::<Binary>::decode(reader)?;
+                    let field_width: u32 = Decode::<Binary>::decode(reader)?;
+                    let field_height: u32 = Decode::<Binary>::decode(reader)?;
+                    let field_has_pivot: bool = flags[0] & 1 != 0;
+                    let field_pivot: Point = Decode::<Binary>::decode(reader)?;
+                    let field_pixels: Vec<u16> = Decode::<Binary>::decode(reader)?;
                     Self::Image {
-                        image,
-                        width,
-                        height,
-                        has_pivot,
-                        pivot,
-                        pixels,
+                        image: field_image,
+                        width: field_width,
+                        height: field_height,
+                        has_pivot: field_has_pivot,
+                        pivot: field_pivot,
+                        pixels: field_pixels,
                     }
                 }
                 16 => {
-                    let image: u32 = Decode::<Binary>::decode(reader)?;
-                    let pixels: Vec<u16> = Decode::<Binary>::decode(reader)?;
-                    Self::Frame { image, pixels }
+                    let field_image: u32 = Decode::<Binary>::decode(reader)?;
+                    let field_pixels: Vec<u16> = Decode::<Binary>::decode(reader)?;
+                    Self::Frame {
+                        image: field_image,
+                        pixels: field_pixels,
+                    }
                 }
                 17 => {
-                    let image: u32 = Decode::<Binary>::decode(reader)?;
-                    let area: Area = Decode::<Binary>::decode(reader)?;
-                    let pixels: Vec<u16> = Decode::<Binary>::decode(reader)?;
-                    Self::Patch { image, area, pixels }
+                    let field_image: u32 = Decode::<Binary>::decode(reader)?;
+                    let field_area: Area = Decode::<Binary>::decode(reader)?;
+                    let field_pixels: Vec<u16> = Decode::<Binary>::decode(reader)?;
+                    Self::Patch {
+                        image: field_image,
+                        area: field_area,
+                        pixels: field_pixels,
+                    }
                 }
                 18 => {
-                    let image: u32 = Decode::<Binary>::decode(reader)?;
-                    let area: Area = Decode::<Binary>::decode(reader)?;
-                    let color: u16 = Decode::<Binary>::decode(reader)?;
-                    Self::Fill { image, area, color }
+                    let field_image: u32 = Decode::<Binary>::decode(reader)?;
+                    let field_area: Area = Decode::<Binary>::decode(reader)?;
+                    let field_color: u16 = Decode::<Binary>::decode(reader)?;
+                    Self::Fill {
+                        image: field_image,
+                        area: field_area,
+                        color: field_color,
+                    }
                 }
                 19 => {
-                    let image: u32 = Decode::<Binary>::decode(reader)?;
-                    let source: u32 = Decode::<Binary>::decode(reader)?;
-                    let area: Area = Decode::<Binary>::decode(reader)?;
-                    let source_area: Area = Decode::<Binary>::decode(reader)?;
-                    let shade: u8 = Decode::<Binary>::decode(reader)?;
+                    let field_image: u32 = Decode::<Binary>::decode(reader)?;
+                    let field_source: u32 = Decode::<Binary>::decode(reader)?;
+                    let field_area: Area = Decode::<Binary>::decode(reader)?;
+                    let field_source_area: Area = Decode::<Binary>::decode(reader)?;
+                    let field_shade: u8 = Decode::<Binary>::decode(reader)?;
                     Self::Blit {
-                        image,
-                        source,
-                        area,
-                        source_area,
-                        shade,
+                        image: field_image,
+                        source: field_source,
+                        area: field_area,
+                        source_area: field_source_area,
+                        shade: field_shade,
                     }
                 }
                 20 => {
-                    let image: u32 = Decode::<Binary>::decode(reader)?;
-                    let source: u32 = Decode::<Binary>::decode(reader)?;
-                    let columns: Vec<Column> = Decode::<Binary>::decode(reader)?;
+                    let field_image: u32 = Decode::<Binary>::decode(reader)?;
+                    let field_source: u32 = Decode::<Binary>::decode(reader)?;
+                    let field_columns: Vec<Column> = Decode::<Binary>::decode(reader)?;
                     Self::ColumnBatch {
-                        image,
-                        source,
-                        columns,
+                        image: field_image,
+                        source: field_source,
+                        columns: field_columns,
                     }
                 }
                 21 => {
-                    let image: u32 = Decode::<Binary>::decode(reader)?;
-                    let source: u32 = Decode::<Binary>::decode(reader)?;
-                    let spans: Vec<Span> = Decode::<Binary>::decode(reader)?;
+                    let field_image: u32 = Decode::<Binary>::decode(reader)?;
+                    let field_source: u32 = Decode::<Binary>::decode(reader)?;
+                    let field_spans: Vec<Span> = Decode::<Binary>::decode(reader)?;
                     Self::SpanBatch {
-                        image,
-                        source,
-                        spans,
+                        image: field_image,
+                        source: field_source,
+                        spans: field_spans,
                     }
                 }
                 22 => {
-                    let image: u32 = Decode::<Binary>::decode(reader)?;
-                    let lines: Vec<Line> = Decode::<Binary>::decode(reader)?;
-                    Self::LineBatch { image, lines }
+                    let field_image: u32 = Decode::<Binary>::decode(reader)?;
+                    let field_lines: Vec<Line> = Decode::<Binary>::decode(reader)?;
+                    Self::LineBatch {
+                        image: field_image,
+                        lines: field_lines,
+                    }
                 }
                 23 => {
-                    let image: u32 = Decode::<Binary>::decode(reader)?;
-                    Self::DestroyImage { image }
+                    let field_image: u32 = Decode::<Binary>::decode(reader)?;
+                    Self::DestroyImage {
+                        image: field_image,
+                    }
                 }
                 24 => {
-                    let kind: SceneKind = Decode::<Binary>::decode(reader)?;
-                    let area: SceneRectangle = Decode::<Binary>::decode(reader)?;
-                    let scale: f64 = Decode::<Binary>::decode(reader)?;
-                    let background: u32 = Decode::<Binary>::decode(reader)?;
+                    let field_kind: SceneKind = Decode::<Binary>::decode(reader)?;
+                    let field_area: SceneRectangle = Decode::<Binary>::decode(reader)?;
+                    let field_scale: f64 = Decode::<Binary>::decode(reader)?;
+                    let field_background: u32 = Decode::<Binary>::decode(reader)?;
                     Self::Scene {
-                        kind,
-                        area,
-                        scale,
-                        background,
+                        kind: field_kind,
+                        area: field_area,
+                        scale: field_scale,
+                        background: field_background,
                     }
                 }
                 25 => {
-                    let area: SceneRectangle = Decode::<Binary>::decode(reader)?;
-                    let scale: f64 = Decode::<Binary>::decode(reader)?;
-                    Self::SceneArea { area, scale }
+                    let field_area: SceneRectangle = Decode::<Binary>::decode(reader)?;
+                    let field_scale: f64 = Decode::<Binary>::decode(reader)?;
+                    Self::SceneArea {
+                        area: field_area,
+                        scale: field_scale,
+                    }
                 }
                 26 => {
-                    let x: f64 = Decode::<Binary>::decode(reader)?;
-                    let y: f64 = Decode::<Binary>::decode(reader)?;
-                    let zoom: f64 = Decode::<Binary>::decode(reader)?;
-                    Self::Camera { x, y, zoom }
+                    let field_x: f64 = Decode::<Binary>::decode(reader)?;
+                    let field_y: f64 = Decode::<Binary>::decode(reader)?;
+                    let field_zoom: f64 = Decode::<Binary>::decode(reader)?;
+                    Self::Camera {
+                        x: field_x,
+                        y: field_y,
+                        zoom: field_zoom,
+                    }
                 }
                 27 => Self::Show,
                 28 => Self::DestroyScene,
                 29 => {
                     let flags = [reader.read_flags(1)?];
-                    let object: u32 = Decode::<Binary>::decode(reader)?;
-                    let image: u32 = Decode::<Binary>::decode(reader)?;
-                    let source: Area = Decode::<Binary>::decode(reader)?;
-                    let has_pivot: bool = flags[0] & 1 != 0;
-                    let pivot: Point = Decode::<Binary>::decode(reader)?;
-                    let placement: Placement = Decode::<Binary>::decode(reader)?;
-                    let order: i32 = Decode::<Binary>::decode(reader)?;
+                    let field_object: u32 = Decode::<Binary>::decode(reader)?;
+                    let field_image: u32 = Decode::<Binary>::decode(reader)?;
+                    let field_source: Area = Decode::<Binary>::decode(reader)?;
+                    let field_has_pivot: bool = flags[0] & 1 != 0;
+                    let field_pivot: Point = Decode::<Binary>::decode(reader)?;
+                    let field_placement: Placement = Decode::<Binary>::decode(reader)?;
+                    let field_order: i32 = Decode::<Binary>::decode(reader)?;
                     Self::Sprite {
-                        object,
-                        image,
-                        source,
-                        has_pivot,
-                        pivot,
-                        placement,
-                        order,
+                        object: field_object,
+                        image: field_image,
+                        source: field_source,
+                        has_pivot: field_has_pivot,
+                        pivot: field_pivot,
+                        placement: field_placement,
+                        order: field_order,
                     }
                 }
                 30 => {
-                    let object: u32 = Decode::<Binary>::decode(reader)?;
-                    let area: ShapeArea = Decode::<Binary>::decode(reader)?;
-                    let fill: u32 = Decode::<Binary>::decode(reader)?;
-                    let outline: u32 = Decode::<Binary>::decode(reader)?;
-                    let outline_width: f64 = Decode::<Binary>::decode(reader)?;
-                    let placement: Placement = Decode::<Binary>::decode(reader)?;
-                    let order: i32 = Decode::<Binary>::decode(reader)?;
+                    let field_object: u32 = Decode::<Binary>::decode(reader)?;
+                    let field_area: ShapeArea = Decode::<Binary>::decode(reader)?;
+                    let field_fill: u32 = Decode::<Binary>::decode(reader)?;
+                    let field_outline: u32 = Decode::<Binary>::decode(reader)?;
+                    let field_outline_width: f64 = Decode::<Binary>::decode(reader)?;
+                    let field_placement: Placement = Decode::<Binary>::decode(reader)?;
+                    let field_order: i32 = Decode::<Binary>::decode(reader)?;
                     Self::Rectangle {
-                        object,
-                        area,
-                        fill,
-                        outline,
-                        outline_width,
-                        placement,
-                        order,
+                        object: field_object,
+                        area: field_area,
+                        fill: field_fill,
+                        outline: field_outline,
+                        outline_width: field_outline_width,
+                        placement: field_placement,
+                        order: field_order,
                     }
                 }
                 31 => {
-                    let object: u32 = Decode::<Binary>::decode(reader)?;
-                    let center: Point = Decode::<Binary>::decode(reader)?;
-                    let radius: f64 = Decode::<Binary>::decode(reader)?;
-                    let fill: u32 = Decode::<Binary>::decode(reader)?;
-                    let outline: u32 = Decode::<Binary>::decode(reader)?;
-                    let outline_width: f64 = Decode::<Binary>::decode(reader)?;
-                    let placement: Placement = Decode::<Binary>::decode(reader)?;
-                    let order: i32 = Decode::<Binary>::decode(reader)?;
+                    let field_object: u32 = Decode::<Binary>::decode(reader)?;
+                    let field_center: Point = Decode::<Binary>::decode(reader)?;
+                    let field_radius: f64 = Decode::<Binary>::decode(reader)?;
+                    let field_fill: u32 = Decode::<Binary>::decode(reader)?;
+                    let field_outline: u32 = Decode::<Binary>::decode(reader)?;
+                    let field_outline_width: f64 = Decode::<Binary>::decode(reader)?;
+                    let field_placement: Placement = Decode::<Binary>::decode(reader)?;
+                    let field_order: i32 = Decode::<Binary>::decode(reader)?;
                     Self::Circle {
-                        object,
-                        center,
-                        radius,
-                        fill,
-                        outline,
-                        outline_width,
-                        placement,
-                        order,
+                        object: field_object,
+                        center: field_center,
+                        radius: field_radius,
+                        fill: field_fill,
+                        outline: field_outline,
+                        outline_width: field_outline_width,
+                        placement: field_placement,
+                        order: field_order,
                     }
                 }
                 32 => {
-                    let object: u32 = Decode::<Binary>::decode(reader)?;
-                    let points: Vec<Point> = Decode::<Binary>::decode(reader)?;
-                    let fill: u32 = Decode::<Binary>::decode(reader)?;
-                    let outline: u32 = Decode::<Binary>::decode(reader)?;
-                    let outline_width: f64 = Decode::<Binary>::decode(reader)?;
-                    let placement: Placement = Decode::<Binary>::decode(reader)?;
-                    let order: i32 = Decode::<Binary>::decode(reader)?;
+                    let field_object: u32 = Decode::<Binary>::decode(reader)?;
+                    let field_points: Vec<Point> = Decode::<Binary>::decode(reader)?;
+                    let field_fill: u32 = Decode::<Binary>::decode(reader)?;
+                    let field_outline: u32 = Decode::<Binary>::decode(reader)?;
+                    let field_outline_width: f64 = Decode::<Binary>::decode(reader)?;
+                    let field_placement: Placement = Decode::<Binary>::decode(reader)?;
+                    let field_order: i32 = Decode::<Binary>::decode(reader)?;
                     Self::Polygon {
-                        object,
-                        points,
-                        fill,
-                        outline,
-                        outline_width,
-                        placement,
-                        order,
+                        object: field_object,
+                        points: field_points,
+                        fill: field_fill,
+                        outline: field_outline,
+                        outline_width: field_outline_width,
+                        placement: field_placement,
+                        order: field_order,
                     }
                 }
                 33 => {
-                    let object: u32 = Decode::<Binary>::decode(reader)?;
-                    let x0: f64 = Decode::<Binary>::decode(reader)?;
-                    let y0: f64 = Decode::<Binary>::decode(reader)?;
-                    let x1: f64 = Decode::<Binary>::decode(reader)?;
-                    let y1: f64 = Decode::<Binary>::decode(reader)?;
-                    let color: u32 = Decode::<Binary>::decode(reader)?;
-                    let width: f64 = Decode::<Binary>::decode(reader)?;
-                    let placement: Placement = Decode::<Binary>::decode(reader)?;
-                    let order: i32 = Decode::<Binary>::decode(reader)?;
+                    let field_object: u32 = Decode::<Binary>::decode(reader)?;
+                    let field_x0: f64 = Decode::<Binary>::decode(reader)?;
+                    let field_y0: f64 = Decode::<Binary>::decode(reader)?;
+                    let field_x1: f64 = Decode::<Binary>::decode(reader)?;
+                    let field_y1: f64 = Decode::<Binary>::decode(reader)?;
+                    let field_color: u32 = Decode::<Binary>::decode(reader)?;
+                    let field_width: f64 = Decode::<Binary>::decode(reader)?;
+                    let field_placement: Placement = Decode::<Binary>::decode(reader)?;
+                    let field_order: i32 = Decode::<Binary>::decode(reader)?;
                     Self::Segment {
-                        object,
-                        x0,
-                        y0,
-                        x1,
-                        y1,
-                        color,
-                        width,
-                        placement,
-                        order,
+                        object: field_object,
+                        x0: field_x0,
+                        y0: field_y0,
+                        x1: field_x1,
+                        y1: field_y1,
+                        color: field_color,
+                        width: field_width,
+                        placement: field_placement,
+                        order: field_order,
                     }
                 }
                 34 => {
                     let flags = [reader.read_flags(1)?];
-                    let object: u32 = Decode::<Binary>::decode(reader)?;
-                    let text: String = Decode::<Binary>::decode(reader)?;
-                    let size: u32 = Decode::<Binary>::decode(reader)?;
-                    let color: u32 = Decode::<Binary>::decode(reader)?;
-                    let is_sharp: bool = flags[0] & 1 != 0;
-                    let placement: Placement = Decode::<Binary>::decode(reader)?;
-                    let order: i32 = Decode::<Binary>::decode(reader)?;
+                    let field_object: u32 = Decode::<Binary>::decode(reader)?;
+                    let field_text: String = Decode::<Binary>::decode(reader)?;
+                    let field_size: u32 = Decode::<Binary>::decode(reader)?;
+                    let field_color: u32 = Decode::<Binary>::decode(reader)?;
+                    let field_is_sharp: bool = flags[0] & 1 != 0;
+                    let field_placement: Placement = Decode::<Binary>::decode(reader)?;
+                    let field_order: i32 = Decode::<Binary>::decode(reader)?;
                     Self::Text {
-                        object,
-                        text,
-                        size,
-                        color,
-                        is_sharp,
-                        placement,
-                        order,
+                        object: field_object,
+                        text: field_text,
+                        size: field_size,
+                        color: field_color,
+                        is_sharp: field_is_sharp,
+                        placement: field_placement,
+                        order: field_order,
                     }
                 }
                 35 => {
-                    let object: u32 = Decode::<Binary>::decode(reader)?;
-                    let image: u32 = Decode::<Binary>::decode(reader)?;
-                    let tile_width: u32 = Decode::<Binary>::decode(reader)?;
-                    let tile_height: u32 = Decode::<Binary>::decode(reader)?;
-                    let columns: u32 = Decode::<Binary>::decode(reader)?;
-                    let rows: u32 = Decode::<Binary>::decode(reader)?;
-                    let tiles: Vec<u16> = Decode::<Binary>::decode(reader)?;
-                    let placement: Placement = Decode::<Binary>::decode(reader)?;
-                    let order: i32 = Decode::<Binary>::decode(reader)?;
+                    let field_object: u32 = Decode::<Binary>::decode(reader)?;
+                    let field_image: u32 = Decode::<Binary>::decode(reader)?;
+                    let field_tile_width: u32 = Decode::<Binary>::decode(reader)?;
+                    let field_tile_height: u32 = Decode::<Binary>::decode(reader)?;
+                    let field_columns: u32 = Decode::<Binary>::decode(reader)?;
+                    let field_rows: u32 = Decode::<Binary>::decode(reader)?;
+                    let field_tiles: Vec<u16> = Decode::<Binary>::decode(reader)?;
+                    let field_placement: Placement = Decode::<Binary>::decode(reader)?;
+                    let field_order: i32 = Decode::<Binary>::decode(reader)?;
                     Self::Tilemap {
-                        object,
-                        image,
-                        tile_width,
-                        tile_height,
-                        columns,
-                        rows,
-                        tiles,
-                        placement,
-                        order,
+                        object: field_object,
+                        image: field_image,
+                        tile_width: field_tile_width,
+                        tile_height: field_tile_height,
+                        columns: field_columns,
+                        rows: field_rows,
+                        tiles: field_tiles,
+                        placement: field_placement,
+                        order: field_order,
                     }
                 }
                 36 => {
-                    let object: u32 = Decode::<Binary>::decode(reader)?;
-                    let x: f64 = Decode::<Binary>::decode(reader)?;
-                    let y: f64 = Decode::<Binary>::decode(reader)?;
-                    Self::Place { object, x, y }
+                    let field_object: u32 = Decode::<Binary>::decode(reader)?;
+                    let field_x: f64 = Decode::<Binary>::decode(reader)?;
+                    let field_y: f64 = Decode::<Binary>::decode(reader)?;
+                    Self::Place {
+                        object: field_object,
+                        x: field_x,
+                        y: field_y,
+                    }
                 }
                 37 => {
-                    let object: u32 = Decode::<Binary>::decode(reader)?;
-                    let rotation: f64 = Decode::<Binary>::decode(reader)?;
-                    Self::Rotate { object, rotation }
+                    let field_object: u32 = Decode::<Binary>::decode(reader)?;
+                    let field_rotation: f64 = Decode::<Binary>::decode(reader)?;
+                    Self::Rotate {
+                        object: field_object,
+                        rotation: field_rotation,
+                    }
                 }
                 38 => {
-                    let object: u32 = Decode::<Binary>::decode(reader)?;
-                    let scale_x: f64 = Decode::<Binary>::decode(reader)?;
-                    let scale_y: f64 = Decode::<Binary>::decode(reader)?;
+                    let field_object: u32 = Decode::<Binary>::decode(reader)?;
+                    let field_scale_x: f64 = Decode::<Binary>::decode(reader)?;
+                    let field_scale_y: f64 = Decode::<Binary>::decode(reader)?;
                     Self::Scale {
-                        object,
-                        scale_x,
-                        scale_y,
+                        object: field_object,
+                        scale_x: field_scale_x,
+                        scale_y: field_scale_y,
                     }
                 }
                 39 => {
-                    let object: u32 = Decode::<Binary>::decode(reader)?;
-                    let order: i32 = Decode::<Binary>::decode(reader)?;
-                    Self::Order { object, order }
+                    let field_object: u32 = Decode::<Binary>::decode(reader)?;
+                    let field_order: i32 = Decode::<Binary>::decode(reader)?;
+                    Self::Order {
+                        object: field_object,
+                        order: field_order,
+                    }
                 }
                 40 => {
-                    let object: u32 = Decode::<Binary>::decode(reader)?;
-                    let color: u32 = Decode::<Binary>::decode(reader)?;
-                    Self::Tint { object, color }
+                    let field_object: u32 = Decode::<Binary>::decode(reader)?;
+                    let field_color: u32 = Decode::<Binary>::decode(reader)?;
+                    Self::Tint {
+                        object: field_object,
+                        color: field_color,
+                    }
                 }
                 41 => {
                     let flags = [reader.read_flags(1)?];
-                    let object: u32 = Decode::<Binary>::decode(reader)?;
-                    let is_visible: bool = flags[0] & 1 != 0;
+                    let field_object: u32 = Decode::<Binary>::decode(reader)?;
+                    let field_is_visible: bool = flags[0] & 1 != 0;
                     Self::Visibility {
-                        object,
-                        is_visible,
+                        object: field_object,
+                        is_visible: field_is_visible,
                     }
                 }
                 42 => {
-                    let object: u32 = Decode::<Binary>::decode(reader)?;
-                    let image: u32 = Decode::<Binary>::decode(reader)?;
-                    let source: Area = Decode::<Binary>::decode(reader)?;
+                    let field_object: u32 = Decode::<Binary>::decode(reader)?;
+                    let field_image: u32 = Decode::<Binary>::decode(reader)?;
+                    let field_source: Area = Decode::<Binary>::decode(reader)?;
                     Self::SetSprite {
-                        object,
-                        image,
-                        source,
+                        object: field_object,
+                        image: field_image,
+                        source: field_source,
                     }
                 }
                 43 => {
-                    let object: u32 = Decode::<Binary>::decode(reader)?;
-                    let text: String = Decode::<Binary>::decode(reader)?;
-                    Self::SetText { object, text }
+                    let field_object: u32 = Decode::<Binary>::decode(reader)?;
+                    let field_text: String = Decode::<Binary>::decode(reader)?;
+                    Self::SetText {
+                        object: field_object,
+                        text: field_text,
+                    }
                 }
                 44 => {
-                    let object: u32 = Decode::<Binary>::decode(reader)?;
-                    let area: Area = Decode::<Binary>::decode(reader)?;
-                    let tiles: Vec<u16> = Decode::<Binary>::decode(reader)?;
+                    let field_object: u32 = Decode::<Binary>::decode(reader)?;
+                    let field_area: Area = Decode::<Binary>::decode(reader)?;
+                    let field_tiles: Vec<u16> = Decode::<Binary>::decode(reader)?;
                     Self::SetTiles {
-                        object,
-                        area,
-                        tiles,
+                        object: field_object,
+                        area: field_area,
+                        tiles: field_tiles,
                     }
                 }
                 45 => {
-                    let object: u32 = Decode::<Binary>::decode(reader)?;
-                    Self::DestroyObject { object }
+                    let field_object: u32 = Decode::<Binary>::decode(reader)?;
+                    Self::DestroyObject {
+                        object: field_object,
+                    }
                 }
                 46 => {
-                    let distance: f64 = Decode::<Binary>::decode(reader)?;
-                    let level: u8 = Decode::<Binary>::decode(reader)?;
-                    Self::Fade { distance, level }
+                    let field_distance: f64 = Decode::<Binary>::decode(reader)?;
+                    let field_level: u8 = Decode::<Binary>::decode(reader)?;
+                    Self::Fade {
+                        distance: field_distance,
+                        level: field_level,
+                    }
                 }
                 47 => {
-                    let color: u32 = Decode::<Binary>::decode(reader)?;
-                    Self::Flash { color }
+                    let field_color: u32 = Decode::<Binary>::decode(reader)?;
+                    Self::Flash { color: field_color }
                 }
                 48 => {
-                    let x: f64 = Decode::<Binary>::decode(reader)?;
-                    let y: f64 = Decode::<Binary>::decode(reader)?;
-                    let z: f64 = Decode::<Binary>::decode(reader)?;
-                    let angle: f64 = Decode::<Binary>::decode(reader)?;
-                    let pitch: f64 = Decode::<Binary>::decode(reader)?;
-                    let field_of_view: f64 = Decode::<Binary>::decode(reader)?;
-                    let shift: f64 = Decode::<Binary>::decode(reader)?;
+                    let field_x: f64 = Decode::<Binary>::decode(reader)?;
+                    let field_y: f64 = Decode::<Binary>::decode(reader)?;
+                    let field_z: f64 = Decode::<Binary>::decode(reader)?;
+                    let field_angle: f64 = Decode::<Binary>::decode(reader)?;
+                    let field_pitch: f64 = Decode::<Binary>::decode(reader)?;
+                    let field_field_of_view: f64 = Decode::<Binary>::decode(reader)?;
+                    let field_shift: f64 = Decode::<Binary>::decode(reader)?;
                     Self::LevelCamera {
-                        x,
-                        y,
-                        z,
-                        angle,
-                        pitch,
-                        field_of_view,
-                        shift,
+                        x: field_x,
+                        y: field_y,
+                        z: field_z,
+                        angle: field_angle,
+                        pitch: field_pitch,
+                        field_of_view: field_field_of_view,
+                        shift: field_shift,
                     }
                 }
                 49 => {
-                    let object: u32 = Decode::<Binary>::decode(reader)?;
-                    let image: u32 = Decode::<Binary>::decode(reader)?;
-                    let x0: f64 = Decode::<Binary>::decode(reader)?;
-                    let y0: f64 = Decode::<Binary>::decode(reader)?;
-                    let x1: f64 = Decode::<Binary>::decode(reader)?;
-                    let y1: f64 = Decode::<Binary>::decode(reader)?;
-                    let bottom: f64 = Decode::<Binary>::decode(reader)?;
-                    let top: f64 = Decode::<Binary>::decode(reader)?;
-                    let u: f64 = Decode::<Binary>::decode(reader)?;
-                    let v: f64 = Decode::<Binary>::decode(reader)?;
-                    let light: u8 = Decode::<Binary>::decode(reader)?;
+                    let field_object: u32 = Decode::<Binary>::decode(reader)?;
+                    let field_image: u32 = Decode::<Binary>::decode(reader)?;
+                    let field_x0: f64 = Decode::<Binary>::decode(reader)?;
+                    let field_y0: f64 = Decode::<Binary>::decode(reader)?;
+                    let field_x1: f64 = Decode::<Binary>::decode(reader)?;
+                    let field_y1: f64 = Decode::<Binary>::decode(reader)?;
+                    let field_bottom: f64 = Decode::<Binary>::decode(reader)?;
+                    let field_top: f64 = Decode::<Binary>::decode(reader)?;
+                    let field_u: f64 = Decode::<Binary>::decode(reader)?;
+                    let field_v: f64 = Decode::<Binary>::decode(reader)?;
+                    let field_light: u8 = Decode::<Binary>::decode(reader)?;
                     Self::Wall {
-                        object,
-                        image,
-                        x0,
-                        y0,
-                        x1,
-                        y1,
-                        bottom,
-                        top,
-                        u,
-                        v,
-                        light,
+                        object: field_object,
+                        image: field_image,
+                        x0: field_x0,
+                        y0: field_y0,
+                        x1: field_x1,
+                        y1: field_y1,
+                        bottom: field_bottom,
+                        top: field_top,
+                        u: field_u,
+                        v: field_v,
+                        light: field_light,
                     }
                 }
                 50 => {
-                    let object: u32 = Decode::<Binary>::decode(reader)?;
-                    let image: u32 = Decode::<Binary>::decode(reader)?;
-                    let points: Vec<Point> = Decode::<Binary>::decode(reader)?;
-                    let z: f64 = Decode::<Binary>::decode(reader)?;
-                    let u: f64 = Decode::<Binary>::decode(reader)?;
-                    let v: f64 = Decode::<Binary>::decode(reader)?;
-                    let light: u8 = Decode::<Binary>::decode(reader)?;
+                    let field_object: u32 = Decode::<Binary>::decode(reader)?;
+                    let field_image: u32 = Decode::<Binary>::decode(reader)?;
+                    let field_points: Vec<Point> = Decode::<Binary>::decode(reader)?;
+                    let field_z: f64 = Decode::<Binary>::decode(reader)?;
+                    let field_u: f64 = Decode::<Binary>::decode(reader)?;
+                    let field_v: f64 = Decode::<Binary>::decode(reader)?;
+                    let field_light: u8 = Decode::<Binary>::decode(reader)?;
                     Self::Plane {
-                        object,
-                        image,
-                        points,
-                        z,
-                        u,
-                        v,
-                        light,
+                        object: field_object,
+                        image: field_image,
+                        points: field_points,
+                        z: field_z,
+                        u: field_u,
+                        v: field_v,
+                        light: field_light,
                     }
                 }
                 51 => {
                     let flags = [reader.read_flags(1)?];
-                    let object: u32 = Decode::<Binary>::decode(reader)?;
-                    let image: u32 = Decode::<Binary>::decode(reader)?;
-                    let source: Area = Decode::<Binary>::decode(reader)?;
-                    let has_pivot: bool = flags[0] & 1 != 0;
-                    let pivot: Point = Decode::<Binary>::decode(reader)?;
-                    let x: f64 = Decode::<Binary>::decode(reader)?;
-                    let y: f64 = Decode::<Binary>::decode(reader)?;
-                    let z: f64 = Decode::<Binary>::decode(reader)?;
-                    let scale_x: f64 = Decode::<Binary>::decode(reader)?;
-                    let scale_y: f64 = Decode::<Binary>::decode(reader)?;
-                    let light: u8 = Decode::<Binary>::decode(reader)?;
+                    let field_object: u32 = Decode::<Binary>::decode(reader)?;
+                    let field_image: u32 = Decode::<Binary>::decode(reader)?;
+                    let field_source: Area = Decode::<Binary>::decode(reader)?;
+                    let field_has_pivot: bool = flags[0] & 1 != 0;
+                    let field_pivot: Point = Decode::<Binary>::decode(reader)?;
+                    let field_x: f64 = Decode::<Binary>::decode(reader)?;
+                    let field_y: f64 = Decode::<Binary>::decode(reader)?;
+                    let field_z: f64 = Decode::<Binary>::decode(reader)?;
+                    let field_scale_x: f64 = Decode::<Binary>::decode(reader)?;
+                    let field_scale_y: f64 = Decode::<Binary>::decode(reader)?;
+                    let field_light: u8 = Decode::<Binary>::decode(reader)?;
                     Self::Billboard {
-                        object,
-                        image,
-                        source,
-                        has_pivot,
-                        pivot,
-                        x,
-                        y,
-                        z,
-                        scale_x,
-                        scale_y,
-                        light,
+                        object: field_object,
+                        image: field_image,
+                        source: field_source,
+                        has_pivot: field_has_pivot,
+                        pivot: field_pivot,
+                        x: field_x,
+                        y: field_y,
+                        z: field_z,
+                        scale_x: field_scale_x,
+                        scale_y: field_scale_y,
+                        light: field_light,
                     }
                 }
                 52 => {
-                    let object: u32 = Decode::<Binary>::decode(reader)?;
-                    let image: u32 = Decode::<Binary>::decode(reader)?;
-                    let turn_width: u32 = Decode::<Binary>::decode(reader)?;
-                    let top: f64 = Decode::<Binary>::decode(reader)?;
+                    let field_object: u32 = Decode::<Binary>::decode(reader)?;
+                    let field_image: u32 = Decode::<Binary>::decode(reader)?;
+                    let field_turn_width: u32 = Decode::<Binary>::decode(reader)?;
+                    let field_top: f64 = Decode::<Binary>::decode(reader)?;
                     Self::Background {
-                        object,
-                        image,
-                        turn_width,
-                        top,
+                        object: field_object,
+                        image: field_image,
+                        turn_width: field_turn_width,
+                        top: field_top,
                     }
                 }
                 53 => {
-                    let object: u32 = Decode::<Binary>::decode(reader)?;
-                    let level: u8 = Decode::<Binary>::decode(reader)?;
-                    Self::Light { object, level }
+                    let field_object: u32 = Decode::<Binary>::decode(reader)?;
+                    let field_level: u8 = Decode::<Binary>::decode(reader)?;
+                    Self::Light {
+                        object: field_object,
+                        level: field_level,
+                    }
                 }
                 54 => {
-                    let places: Vec<FlatPlace> = Decode::<Binary>::decode(reader)?;
-                    Self::PlaceBatch { places }
+                    let field_places: Vec<FlatPlace> = Decode::<Binary>::decode(reader)?;
+                    Self::PlaceBatch {
+                        places: field_places,
+                    }
                 }
                 55 => {
-                    let places: Vec<LevelPlace> = Decode::<Binary>::decode(reader)?;
-                    Self::LevelPlaceBatch { places }
+                    let field_places: Vec<LevelPlace> = Decode::<
+                        Binary,
+                    >::decode(reader)?;
+                    Self::LevelPlaceBatch {
+                        places: field_places,
+                    }
                 }
                 56 => {
-                    let object: u32 = Decode::<Binary>::decode(reader)?;
-                    let image: u32 = Decode::<Binary>::decode(reader)?;
-                    let vertices: Vec<MeshVertex> = Decode::<Binary>::decode(reader)?;
-                    let triangles: Vec<MeshTriangle> = Decode::<Binary>::decode(reader)?;
-                    let x: f64 = Decode::<Binary>::decode(reader)?;
-                    let y: f64 = Decode::<Binary>::decode(reader)?;
-                    let z: f64 = Decode::<Binary>::decode(reader)?;
-                    let yaw: f64 = Decode::<Binary>::decode(reader)?;
-                    let pitch: f64 = Decode::<Binary>::decode(reader)?;
-                    let roll: f64 = Decode::<Binary>::decode(reader)?;
-                    let scale: f64 = Decode::<Binary>::decode(reader)?;
-                    let light: u8 = Decode::<Binary>::decode(reader)?;
+                    let field_object: u32 = Decode::<Binary>::decode(reader)?;
+                    let field_image: u32 = Decode::<Binary>::decode(reader)?;
+                    let field_vertices: Vec<MeshVertex> = Decode::<
+                        Binary,
+                    >::decode(reader)?;
+                    let field_triangles: Vec<MeshTriangle> = Decode::<
+                        Binary,
+                    >::decode(reader)?;
+                    let field_x: f64 = Decode::<Binary>::decode(reader)?;
+                    let field_y: f64 = Decode::<Binary>::decode(reader)?;
+                    let field_z: f64 = Decode::<Binary>::decode(reader)?;
+                    let field_yaw: f64 = Decode::<Binary>::decode(reader)?;
+                    let field_pitch: f64 = Decode::<Binary>::decode(reader)?;
+                    let field_roll: f64 = Decode::<Binary>::decode(reader)?;
+                    let field_scale: f64 = Decode::<Binary>::decode(reader)?;
+                    let field_light: u8 = Decode::<Binary>::decode(reader)?;
                     Self::Mesh {
-                        object,
-                        image,
-                        vertices,
-                        triangles,
-                        x,
-                        y,
-                        z,
-                        yaw,
-                        pitch,
-                        roll,
-                        scale,
-                        light,
+                        object: field_object,
+                        image: field_image,
+                        vertices: field_vertices,
+                        triangles: field_triangles,
+                        x: field_x,
+                        y: field_y,
+                        z: field_z,
+                        yaw: field_yaw,
+                        pitch: field_pitch,
+                        roll: field_roll,
+                        scale: field_scale,
+                        light: field_light,
                     }
                 }
                 57 => {
-                    let places: Vec<SpacePlace> = Decode::<Binary>::decode(reader)?;
-                    Self::SpacePlaceBatch { places }
+                    let field_places: Vec<SpacePlace> = Decode::<
+                        Binary,
+                    >::decode(reader)?;
+                    Self::SpacePlaceBatch {
+                        places: field_places,
+                    }
                 }
                 58 => {
-                    let image: u32 = Decode::<Binary>::decode(reader)?;
-                    let x: f64 = Decode::<Binary>::decode(reader)?;
-                    let y: f64 = Decode::<Binary>::decode(reader)?;
-                    Self::Pivot { image, x, y }
+                    let field_image: u32 = Decode::<Binary>::decode(reader)?;
+                    let field_x: f64 = Decode::<Binary>::decode(reader)?;
+                    let field_y: f64 = Decode::<Binary>::decode(reader)?;
+                    Self::Pivot {
+                        image: field_image,
+                        x: field_x,
+                        y: field_y,
+                    }
                 }
                 59 => {
                     let flags = [reader.read_flags(3)?];
-                    let image: u32 = Decode::<Binary>::decode(reader)?;
-                    let width: u32 = Decode::<Binary>::decode(reader)?;
-                    let height: u32 = Decode::<Binary>::decode(reader)?;
-                    let has_pivot: bool = flags[0] & 1 != 0;
-                    let pivot: Point = Decode::<Binary>::decode(reader)?;
-                    let is_wide: bool = flags[0] & 2 != 0;
-                    let pixels: Vec<u16> = Decode::<Binary>::decode(reader)?;
-                    let shades: Vec<u8> = Decode::<Binary>::decode(reader)?;
-                    let blends: Vec<BlendPixel> = Decode::<Binary>::decode(reader)?;
+                    let field_image: u32 = Decode::<Binary>::decode(reader)?;
+                    let field_width: u32 = Decode::<Binary>::decode(reader)?;
+                    let field_height: u32 = Decode::<Binary>::decode(reader)?;
+                    let field_has_pivot: bool = flags[0] & 1 != 0;
+                    let field_pivot: Point = Decode::<Binary>::decode(reader)?;
+                    let field_is_wide: bool = flags[0] & 2 != 0;
+                    let field_pixels: Vec<u16> = Decode::<Binary>::decode(reader)?;
+                    let field_shades: Vec<u8> = Decode::<Binary>::decode(reader)?;
+                    let field_blends: Vec<BlendPixel> = Decode::<
+                        Binary,
+                    >::decode(reader)?;
                     Self::ShadedImage {
-                        image,
-                        width,
-                        height,
-                        has_pivot,
-                        pivot,
-                        is_wide,
-                        pixels,
-                        shades,
-                        blends,
+                        image: field_image,
+                        width: field_width,
+                        height: field_height,
+                        has_pivot: field_has_pivot,
+                        pivot: field_pivot,
+                        is_wide: field_is_wide,
+                        pixels: field_pixels,
+                        shades: field_shades,
+                        blends: field_blends,
                     }
                 }
                 60 => {
-                    let first: u32 = Decode::<Binary>::decode(reader)?;
-                    Self::ImageOffset { first }
+                    let field_first: u32 = Decode::<Binary>::decode(reader)?;
+                    Self::ImageOffset {
+                        first: field_first,
+                    }
                 }
                 61 => {
                     let flags = [reader.read_flags(1)?];
-                    let object: u32 = Decode::<Binary>::decode(reader)?;
-                    let is_screen: bool = flags[0] & 1 != 0;
-                    Self::Layer { object, is_screen }
+                    let field_object: u32 = Decode::<Binary>::decode(reader)?;
+                    let field_is_screen: bool = flags[0] & 1 != 0;
+                    Self::Layer {
+                        object: field_object,
+                        is_screen: field_is_screen,
+                    }
                 }
                 62 => {
-                    let object: u32 = Decode::<Binary>::decode(reader)?;
-                    let x: f64 = Decode::<Binary>::decode(reader)?;
-                    let y: f64 = Decode::<Binary>::decode(reader)?;
-                    Self::Scroll { object, x, y }
+                    let field_object: u32 = Decode::<Binary>::decode(reader)?;
+                    let field_x: f64 = Decode::<Binary>::decode(reader)?;
+                    let field_y: f64 = Decode::<Binary>::decode(reader)?;
+                    Self::Scroll {
+                        object: field_object,
+                        x: field_x,
+                        y: field_y,
+                    }
                 }
                 63 => {
-                    let sections: Vec<SnapshotSection> = Decode::<
+                    let field_sections: Vec<SnapshotSection> = Decode::<
                         Binary,
                     >::decode(reader)?;
                     Self::SetSnapshotSections {
-                        sections,
+                        sections: field_sections,
                     }
                 }
                 index => {
@@ -12551,622 +13179,786 @@ pub enum CommandRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for CommandRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
+    #[allow(clippy::too_many_lines, reason = "one part per item of the schema")]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
         Ok(
             match reader.read_u32()? {
                 0 => {
-                    let request: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let version: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    Self::Hello { request, version }
+                    let field_request: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_version: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    Self::Hello {
+                        request: field_request,
+                        version: field_version,
+                    }
                 }
                 1 => {
-                    let request: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    Self::Size { request }
+                    let field_request: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    Self::Size {
+                        request: field_request,
+                    }
                 }
                 2 => {
-                    let request: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    Self::TextSize { request }
+                    let field_request: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    Self::TextSize {
+                        request: field_request,
+                    }
                 }
                 3 => {
-                    let width: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let height: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    Self::Resize { width, height }
+                    let field_width: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_height: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    Self::Resize {
+                        width: field_width,
+                        height: field_height,
+                    }
                 }
                 4 => Self::Maximize,
                 5 => Self::Restore,
                 6 => {
-                    let x: i32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let y: i32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    Self::Move { x, y }
+                    let field_x: i32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_y: i32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    Self::Move {
+                        x: field_x,
+                        y: field_y,
+                    }
                 }
                 7 => {
-                    let text: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    Self::Title { text }
+                    let field_text: &'a str = BorrowDecode::<
+                        Binary,
+                    >::decode_ref(reader)?;
+                    Self::Title { text: field_text }
                 }
                 8 => {
-                    let side: DockSide = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    Self::Dock { side }
+                    let field_side: DockSide = BorrowDecode::<
+                        Binary,
+                    >::decode_ref(reader)?;
+                    Self::Dock { side: field_side }
                 }
                 9 => {
-                    let count: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    Self::RemoveLines { count }
+                    let field_count: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    Self::RemoveLines {
+                        count: field_count,
+                    }
                 }
                 10 => {
-                    let index: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let text: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    Self::ReplaceLine { index, text }
+                    let field_index: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_text: &'a str = BorrowDecode::<
+                        Binary,
+                    >::decode_ref(reader)?;
+                    Self::ReplaceLine {
+                        index: field_index,
+                        text: field_text,
+                    }
                 }
                 11 => {
                     let flags = [reader.read_flags(1)?];
-                    let is_locked: bool = flags[0] & 1 != 0;
-                    Self::ScrollLock { is_locked }
+                    let field_is_locked: bool = flags[0] & 1 != 0;
+                    Self::ScrollLock {
+                        is_locked: field_is_locked,
+                    }
                 }
                 12 => {
-                    let transaction: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    Self::Begin { transaction }
+                    let field_transaction: u32 = BorrowDecode::<
+                        Binary,
+                    >::decode_ref(reader)?;
+                    Self::Begin {
+                        transaction: field_transaction,
+                    }
                 }
                 13 => {
-                    let transaction: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let command_count: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_transaction: u32 = BorrowDecode::<
+                        Binary,
+                    >::decode_ref(reader)?;
+                    let field_command_count: u32 = BorrowDecode::<
+                        Binary,
+                    >::decode_ref(reader)?;
                     Self::Commit {
-                        transaction,
-                        command_count,
+                        transaction: field_transaction,
+                        command_count: field_command_count,
                     }
                 }
                 14 => {
-                    let first: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let colors: Vec<u32> = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    Self::Palette { first, colors }
+                    let field_first: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_colors: Vec<u32> = BorrowDecode::<
+                        Binary,
+                    >::decode_ref(reader)?;
+                    Self::Palette {
+                        first: field_first,
+                        colors: field_colors,
+                    }
                 }
                 15 => {
                     let flags = [reader.read_flags(1)?];
-                    let image: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let width: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let height: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let has_pivot: bool = flags[0] & 1 != 0;
-                    let pivot: Point = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let pixels: Vec<u16> = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_image: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_width: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_height: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_has_pivot: bool = flags[0] & 1 != 0;
+                    let field_pivot: Point = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_pixels: Vec<u16> = BorrowDecode::<
+                        Binary,
+                    >::decode_ref(reader)?;
                     Self::Image {
-                        image,
-                        width,
-                        height,
-                        has_pivot,
-                        pivot,
-                        pixels,
+                        image: field_image,
+                        width: field_width,
+                        height: field_height,
+                        has_pivot: field_has_pivot,
+                        pivot: field_pivot,
+                        pixels: field_pixels,
                     }
                 }
                 16 => {
-                    let image: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let pixels: Vec<u16> = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    Self::Frame { image, pixels }
+                    let field_image: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_pixels: Vec<u16> = BorrowDecode::<
+                        Binary,
+                    >::decode_ref(reader)?;
+                    Self::Frame {
+                        image: field_image,
+                        pixels: field_pixels,
+                    }
                 }
                 17 => {
-                    let image: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let area: Area = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let pixels: Vec<u16> = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    Self::Patch { image, area, pixels }
+                    let field_image: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_area: Area = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_pixels: Vec<u16> = BorrowDecode::<
+                        Binary,
+                    >::decode_ref(reader)?;
+                    Self::Patch {
+                        image: field_image,
+                        area: field_area,
+                        pixels: field_pixels,
+                    }
                 }
                 18 => {
-                    let image: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let area: Area = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let color: u16 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    Self::Fill { image, area, color }
+                    let field_image: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_area: Area = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_color: u16 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    Self::Fill {
+                        image: field_image,
+                        area: field_area,
+                        color: field_color,
+                    }
                 }
                 19 => {
-                    let image: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let source: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let area: Area = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let source_area: Area = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let shade: u8 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_image: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_source: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_area: Area = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_source_area: Area = BorrowDecode::<
+                        Binary,
+                    >::decode_ref(reader)?;
+                    let field_shade: u8 = BorrowDecode::<Binary>::decode_ref(reader)?;
                     Self::Blit {
-                        image,
-                        source,
-                        area,
-                        source_area,
-                        shade,
+                        image: field_image,
+                        source: field_source,
+                        area: field_area,
+                        source_area: field_source_area,
+                        shade: field_shade,
                     }
                 }
                 20 => {
-                    let image: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let source: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let columns: Vec<Column> = BorrowDecode::<
+                    let field_image: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_source: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_columns: Vec<Column> = BorrowDecode::<
                         Binary,
                     >::decode_ref(reader)?;
                     Self::ColumnBatch {
-                        image,
-                        source,
-                        columns,
+                        image: field_image,
+                        source: field_source,
+                        columns: field_columns,
                     }
                 }
                 21 => {
-                    let image: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let source: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let spans: Vec<Span> = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_image: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_source: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_spans: Vec<Span> = BorrowDecode::<
+                        Binary,
+                    >::decode_ref(reader)?;
                     Self::SpanBatch {
-                        image,
-                        source,
-                        spans,
+                        image: field_image,
+                        source: field_source,
+                        spans: field_spans,
                     }
                 }
                 22 => {
-                    let image: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let lines: Vec<Line> = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    Self::LineBatch { image, lines }
-                }
-                23 => {
-                    let image: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    Self::DestroyImage { image }
-                }
-                24 => {
-                    let kind: SceneKind = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let area: SceneRectangle = BorrowDecode::<
+                    let field_image: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_lines: Vec<Line> = BorrowDecode::<
                         Binary,
                     >::decode_ref(reader)?;
-                    let scale: f64 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let background: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    Self::LineBatch {
+                        image: field_image,
+                        lines: field_lines,
+                    }
+                }
+                23 => {
+                    let field_image: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    Self::DestroyImage {
+                        image: field_image,
+                    }
+                }
+                24 => {
+                    let field_kind: SceneKind = BorrowDecode::<
+                        Binary,
+                    >::decode_ref(reader)?;
+                    let field_area: SceneRectangle = BorrowDecode::<
+                        Binary,
+                    >::decode_ref(reader)?;
+                    let field_scale: f64 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_background: u32 = BorrowDecode::<
+                        Binary,
+                    >::decode_ref(reader)?;
                     Self::Scene {
-                        kind,
-                        area,
-                        scale,
-                        background,
+                        kind: field_kind,
+                        area: field_area,
+                        scale: field_scale,
+                        background: field_background,
                     }
                 }
                 25 => {
-                    let area: SceneRectangle = BorrowDecode::<
+                    let field_area: SceneRectangle = BorrowDecode::<
                         Binary,
                     >::decode_ref(reader)?;
-                    let scale: f64 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    Self::SceneArea { area, scale }
+                    let field_scale: f64 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    Self::SceneArea {
+                        area: field_area,
+                        scale: field_scale,
+                    }
                 }
                 26 => {
-                    let x: f64 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let y: f64 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let zoom: f64 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    Self::Camera { x, y, zoom }
+                    let field_x: f64 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_y: f64 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_zoom: f64 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    Self::Camera {
+                        x: field_x,
+                        y: field_y,
+                        zoom: field_zoom,
+                    }
                 }
                 27 => Self::Show,
                 28 => Self::DestroyScene,
                 29 => {
                     let flags = [reader.read_flags(1)?];
-                    let object: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let image: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let source: Area = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let has_pivot: bool = flags[0] & 1 != 0;
-                    let pivot: Point = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let placement: Placement = BorrowDecode::<
+                    let field_object: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_image: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_source: Area = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_has_pivot: bool = flags[0] & 1 != 0;
+                    let field_pivot: Point = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_placement: Placement = BorrowDecode::<
                         Binary,
                     >::decode_ref(reader)?;
-                    let order: i32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_order: i32 = BorrowDecode::<Binary>::decode_ref(reader)?;
                     Self::Sprite {
-                        object,
-                        image,
-                        source,
-                        has_pivot,
-                        pivot,
-                        placement,
-                        order,
+                        object: field_object,
+                        image: field_image,
+                        source: field_source,
+                        has_pivot: field_has_pivot,
+                        pivot: field_pivot,
+                        placement: field_placement,
+                        order: field_order,
                     }
                 }
                 30 => {
-                    let object: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let area: ShapeArea = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let fill: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let outline: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let outline_width: f64 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let placement: Placement = BorrowDecode::<
+                    let field_object: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_area: ShapeArea = BorrowDecode::<
                         Binary,
                     >::decode_ref(reader)?;
-                    let order: i32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_fill: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_outline: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_outline_width: f64 = BorrowDecode::<
+                        Binary,
+                    >::decode_ref(reader)?;
+                    let field_placement: Placement = BorrowDecode::<
+                        Binary,
+                    >::decode_ref(reader)?;
+                    let field_order: i32 = BorrowDecode::<Binary>::decode_ref(reader)?;
                     Self::Rectangle {
-                        object,
-                        area,
-                        fill,
-                        outline,
-                        outline_width,
-                        placement,
-                        order,
+                        object: field_object,
+                        area: field_area,
+                        fill: field_fill,
+                        outline: field_outline,
+                        outline_width: field_outline_width,
+                        placement: field_placement,
+                        order: field_order,
                     }
                 }
                 31 => {
-                    let object: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let center: Point = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let radius: f64 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let fill: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let outline: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let outline_width: f64 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let placement: Placement = BorrowDecode::<
+                    let field_object: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_center: Point = BorrowDecode::<
                         Binary,
                     >::decode_ref(reader)?;
-                    let order: i32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_radius: f64 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_fill: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_outline: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_outline_width: f64 = BorrowDecode::<
+                        Binary,
+                    >::decode_ref(reader)?;
+                    let field_placement: Placement = BorrowDecode::<
+                        Binary,
+                    >::decode_ref(reader)?;
+                    let field_order: i32 = BorrowDecode::<Binary>::decode_ref(reader)?;
                     Self::Circle {
-                        object,
-                        center,
-                        radius,
-                        fill,
-                        outline,
-                        outline_width,
-                        placement,
-                        order,
+                        object: field_object,
+                        center: field_center,
+                        radius: field_radius,
+                        fill: field_fill,
+                        outline: field_outline,
+                        outline_width: field_outline_width,
+                        placement: field_placement,
+                        order: field_order,
                     }
                 }
                 32 => {
-                    let object: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let points: Vec<Point> = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let fill: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let outline: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let outline_width: f64 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let placement: Placement = BorrowDecode::<
+                    let field_object: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_points: Vec<Point> = BorrowDecode::<
                         Binary,
                     >::decode_ref(reader)?;
-                    let order: i32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_fill: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_outline: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_outline_width: f64 = BorrowDecode::<
+                        Binary,
+                    >::decode_ref(reader)?;
+                    let field_placement: Placement = BorrowDecode::<
+                        Binary,
+                    >::decode_ref(reader)?;
+                    let field_order: i32 = BorrowDecode::<Binary>::decode_ref(reader)?;
                     Self::Polygon {
-                        object,
-                        points,
-                        fill,
-                        outline,
-                        outline_width,
-                        placement,
-                        order,
+                        object: field_object,
+                        points: field_points,
+                        fill: field_fill,
+                        outline: field_outline,
+                        outline_width: field_outline_width,
+                        placement: field_placement,
+                        order: field_order,
                     }
                 }
                 33 => {
-                    let object: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let x0: f64 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let y0: f64 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let x1: f64 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let y1: f64 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let color: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let width: f64 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let placement: Placement = BorrowDecode::<
+                    let field_object: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_x0: f64 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_y0: f64 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_x1: f64 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_y1: f64 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_color: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_width: f64 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_placement: Placement = BorrowDecode::<
                         Binary,
                     >::decode_ref(reader)?;
-                    let order: i32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_order: i32 = BorrowDecode::<Binary>::decode_ref(reader)?;
                     Self::Segment {
-                        object,
-                        x0,
-                        y0,
-                        x1,
-                        y1,
-                        color,
-                        width,
-                        placement,
-                        order,
+                        object: field_object,
+                        x0: field_x0,
+                        y0: field_y0,
+                        x1: field_x1,
+                        y1: field_y1,
+                        color: field_color,
+                        width: field_width,
+                        placement: field_placement,
+                        order: field_order,
                     }
                 }
                 34 => {
                     let flags = [reader.read_flags(1)?];
-                    let object: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let text: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let size: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let color: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let is_sharp: bool = flags[0] & 1 != 0;
-                    let placement: Placement = BorrowDecode::<
+                    let field_object: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_text: &'a str = BorrowDecode::<
                         Binary,
                     >::decode_ref(reader)?;
-                    let order: i32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_size: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_color: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_is_sharp: bool = flags[0] & 1 != 0;
+                    let field_placement: Placement = BorrowDecode::<
+                        Binary,
+                    >::decode_ref(reader)?;
+                    let field_order: i32 = BorrowDecode::<Binary>::decode_ref(reader)?;
                     Self::Text {
-                        object,
-                        text,
-                        size,
-                        color,
-                        is_sharp,
-                        placement,
-                        order,
+                        object: field_object,
+                        text: field_text,
+                        size: field_size,
+                        color: field_color,
+                        is_sharp: field_is_sharp,
+                        placement: field_placement,
+                        order: field_order,
                     }
                 }
                 35 => {
-                    let object: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let image: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let tile_width: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let tile_height: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let columns: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let rows: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let tiles: Vec<u16> = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let placement: Placement = BorrowDecode::<
+                    let field_object: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_image: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_tile_width: u32 = BorrowDecode::<
                         Binary,
                     >::decode_ref(reader)?;
-                    let order: i32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_tile_height: u32 = BorrowDecode::<
+                        Binary,
+                    >::decode_ref(reader)?;
+                    let field_columns: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_rows: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_tiles: Vec<u16> = BorrowDecode::<
+                        Binary,
+                    >::decode_ref(reader)?;
+                    let field_placement: Placement = BorrowDecode::<
+                        Binary,
+                    >::decode_ref(reader)?;
+                    let field_order: i32 = BorrowDecode::<Binary>::decode_ref(reader)?;
                     Self::Tilemap {
-                        object,
-                        image,
-                        tile_width,
-                        tile_height,
-                        columns,
-                        rows,
-                        tiles,
-                        placement,
-                        order,
+                        object: field_object,
+                        image: field_image,
+                        tile_width: field_tile_width,
+                        tile_height: field_tile_height,
+                        columns: field_columns,
+                        rows: field_rows,
+                        tiles: field_tiles,
+                        placement: field_placement,
+                        order: field_order,
                     }
                 }
                 36 => {
-                    let object: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let x: f64 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let y: f64 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    Self::Place { object, x, y }
+                    let field_object: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_x: f64 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_y: f64 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    Self::Place {
+                        object: field_object,
+                        x: field_x,
+                        y: field_y,
+                    }
                 }
                 37 => {
-                    let object: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let rotation: f64 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    Self::Rotate { object, rotation }
+                    let field_object: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_rotation: f64 = BorrowDecode::<
+                        Binary,
+                    >::decode_ref(reader)?;
+                    Self::Rotate {
+                        object: field_object,
+                        rotation: field_rotation,
+                    }
                 }
                 38 => {
-                    let object: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let scale_x: f64 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let scale_y: f64 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_object: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_scale_x: f64 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_scale_y: f64 = BorrowDecode::<Binary>::decode_ref(reader)?;
                     Self::Scale {
-                        object,
-                        scale_x,
-                        scale_y,
+                        object: field_object,
+                        scale_x: field_scale_x,
+                        scale_y: field_scale_y,
                     }
                 }
                 39 => {
-                    let object: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let order: i32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    Self::Order { object, order }
+                    let field_object: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_order: i32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    Self::Order {
+                        object: field_object,
+                        order: field_order,
+                    }
                 }
                 40 => {
-                    let object: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let color: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    Self::Tint { object, color }
+                    let field_object: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_color: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    Self::Tint {
+                        object: field_object,
+                        color: field_color,
+                    }
                 }
                 41 => {
                     let flags = [reader.read_flags(1)?];
-                    let object: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let is_visible: bool = flags[0] & 1 != 0;
+                    let field_object: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_is_visible: bool = flags[0] & 1 != 0;
                     Self::Visibility {
-                        object,
-                        is_visible,
+                        object: field_object,
+                        is_visible: field_is_visible,
                     }
                 }
                 42 => {
-                    let object: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let image: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let source: Area = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_object: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_image: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_source: Area = BorrowDecode::<Binary>::decode_ref(reader)?;
                     Self::SetSprite {
-                        object,
-                        image,
-                        source,
+                        object: field_object,
+                        image: field_image,
+                        source: field_source,
                     }
                 }
                 43 => {
-                    let object: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let text: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    Self::SetText { object, text }
+                    let field_object: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_text: &'a str = BorrowDecode::<
+                        Binary,
+                    >::decode_ref(reader)?;
+                    Self::SetText {
+                        object: field_object,
+                        text: field_text,
+                    }
                 }
                 44 => {
-                    let object: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let area: Area = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let tiles: Vec<u16> = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_object: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_area: Area = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_tiles: Vec<u16> = BorrowDecode::<
+                        Binary,
+                    >::decode_ref(reader)?;
                     Self::SetTiles {
-                        object,
-                        area,
-                        tiles,
+                        object: field_object,
+                        area: field_area,
+                        tiles: field_tiles,
                     }
                 }
                 45 => {
-                    let object: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    Self::DestroyObject { object }
+                    let field_object: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    Self::DestroyObject {
+                        object: field_object,
+                    }
                 }
                 46 => {
-                    let distance: f64 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let level: u8 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    Self::Fade { distance, level }
+                    let field_distance: f64 = BorrowDecode::<
+                        Binary,
+                    >::decode_ref(reader)?;
+                    let field_level: u8 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    Self::Fade {
+                        distance: field_distance,
+                        level: field_level,
+                    }
                 }
                 47 => {
-                    let color: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    Self::Flash { color }
+                    let field_color: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    Self::Flash { color: field_color }
                 }
                 48 => {
-                    let x: f64 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let y: f64 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let z: f64 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let angle: f64 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let pitch: f64 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let field_of_view: f64 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let shift: f64 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_x: f64 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_y: f64 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_z: f64 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_angle: f64 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_pitch: f64 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_field_of_view: f64 = BorrowDecode::<
+                        Binary,
+                    >::decode_ref(reader)?;
+                    let field_shift: f64 = BorrowDecode::<Binary>::decode_ref(reader)?;
                     Self::LevelCamera {
-                        x,
-                        y,
-                        z,
-                        angle,
-                        pitch,
-                        field_of_view,
-                        shift,
+                        x: field_x,
+                        y: field_y,
+                        z: field_z,
+                        angle: field_angle,
+                        pitch: field_pitch,
+                        field_of_view: field_field_of_view,
+                        shift: field_shift,
                     }
                 }
                 49 => {
-                    let object: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let image: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let x0: f64 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let y0: f64 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let x1: f64 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let y1: f64 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let bottom: f64 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let top: f64 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let u: f64 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let v: f64 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let light: u8 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_object: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_image: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_x0: f64 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_y0: f64 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_x1: f64 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_y1: f64 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_bottom: f64 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_top: f64 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_u: f64 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_v: f64 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_light: u8 = BorrowDecode::<Binary>::decode_ref(reader)?;
                     Self::Wall {
-                        object,
-                        image,
-                        x0,
-                        y0,
-                        x1,
-                        y1,
-                        bottom,
-                        top,
-                        u,
-                        v,
-                        light,
+                        object: field_object,
+                        image: field_image,
+                        x0: field_x0,
+                        y0: field_y0,
+                        x1: field_x1,
+                        y1: field_y1,
+                        bottom: field_bottom,
+                        top: field_top,
+                        u: field_u,
+                        v: field_v,
+                        light: field_light,
                     }
                 }
                 50 => {
-                    let object: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let image: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let points: Vec<Point> = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let z: f64 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let u: f64 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let v: f64 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let light: u8 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_object: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_image: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_points: Vec<Point> = BorrowDecode::<
+                        Binary,
+                    >::decode_ref(reader)?;
+                    let field_z: f64 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_u: f64 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_v: f64 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_light: u8 = BorrowDecode::<Binary>::decode_ref(reader)?;
                     Self::Plane {
-                        object,
-                        image,
-                        points,
-                        z,
-                        u,
-                        v,
-                        light,
+                        object: field_object,
+                        image: field_image,
+                        points: field_points,
+                        z: field_z,
+                        u: field_u,
+                        v: field_v,
+                        light: field_light,
                     }
                 }
                 51 => {
                     let flags = [reader.read_flags(1)?];
-                    let object: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let image: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let source: Area = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let has_pivot: bool = flags[0] & 1 != 0;
-                    let pivot: Point = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let x: f64 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let y: f64 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let z: f64 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let scale_x: f64 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let scale_y: f64 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let light: u8 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_object: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_image: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_source: Area = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_has_pivot: bool = flags[0] & 1 != 0;
+                    let field_pivot: Point = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_x: f64 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_y: f64 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_z: f64 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_scale_x: f64 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_scale_y: f64 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_light: u8 = BorrowDecode::<Binary>::decode_ref(reader)?;
                     Self::Billboard {
-                        object,
-                        image,
-                        source,
-                        has_pivot,
-                        pivot,
-                        x,
-                        y,
-                        z,
-                        scale_x,
-                        scale_y,
-                        light,
+                        object: field_object,
+                        image: field_image,
+                        source: field_source,
+                        has_pivot: field_has_pivot,
+                        pivot: field_pivot,
+                        x: field_x,
+                        y: field_y,
+                        z: field_z,
+                        scale_x: field_scale_x,
+                        scale_y: field_scale_y,
+                        light: field_light,
                     }
                 }
                 52 => {
-                    let object: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let image: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let turn_width: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let top: f64 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_object: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_image: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_turn_width: u32 = BorrowDecode::<
+                        Binary,
+                    >::decode_ref(reader)?;
+                    let field_top: f64 = BorrowDecode::<Binary>::decode_ref(reader)?;
                     Self::Background {
-                        object,
-                        image,
-                        turn_width,
-                        top,
+                        object: field_object,
+                        image: field_image,
+                        turn_width: field_turn_width,
+                        top: field_top,
                     }
                 }
                 53 => {
-                    let object: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let level: u8 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    Self::Light { object, level }
+                    let field_object: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_level: u8 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    Self::Light {
+                        object: field_object,
+                        level: field_level,
+                    }
                 }
                 54 => {
-                    let places: Vec<FlatPlace> = BorrowDecode::<
+                    let field_places: Vec<FlatPlace> = BorrowDecode::<
                         Binary,
                     >::decode_ref(reader)?;
-                    Self::PlaceBatch { places }
+                    Self::PlaceBatch {
+                        places: field_places,
+                    }
                 }
                 55 => {
-                    let places: Vec<LevelPlace> = BorrowDecode::<
+                    let field_places: Vec<LevelPlace> = BorrowDecode::<
                         Binary,
                     >::decode_ref(reader)?;
-                    Self::LevelPlaceBatch { places }
+                    Self::LevelPlaceBatch {
+                        places: field_places,
+                    }
                 }
                 56 => {
-                    let object: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let image: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let vertices: Vec<MeshVertex> = BorrowDecode::<
+                    let field_object: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_image: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_vertices: Vec<MeshVertex> = BorrowDecode::<
                         Binary,
                     >::decode_ref(reader)?;
-                    let triangles: Vec<MeshTriangle> = BorrowDecode::<
+                    let field_triangles: Vec<MeshTriangle> = BorrowDecode::<
                         Binary,
                     >::decode_ref(reader)?;
-                    let x: f64 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let y: f64 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let z: f64 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let yaw: f64 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let pitch: f64 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let roll: f64 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let scale: f64 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let light: u8 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_x: f64 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_y: f64 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_z: f64 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_yaw: f64 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_pitch: f64 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_roll: f64 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_scale: f64 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_light: u8 = BorrowDecode::<Binary>::decode_ref(reader)?;
                     Self::Mesh {
-                        object,
-                        image,
-                        vertices,
-                        triangles,
-                        x,
-                        y,
-                        z,
-                        yaw,
-                        pitch,
-                        roll,
-                        scale,
-                        light,
+                        object: field_object,
+                        image: field_image,
+                        vertices: field_vertices,
+                        triangles: field_triangles,
+                        x: field_x,
+                        y: field_y,
+                        z: field_z,
+                        yaw: field_yaw,
+                        pitch: field_pitch,
+                        roll: field_roll,
+                        scale: field_scale,
+                        light: field_light,
                     }
                 }
                 57 => {
-                    let places: Vec<SpacePlace> = BorrowDecode::<
+                    let field_places: Vec<SpacePlace> = BorrowDecode::<
                         Binary,
                     >::decode_ref(reader)?;
-                    Self::SpacePlaceBatch { places }
+                    Self::SpacePlaceBatch {
+                        places: field_places,
+                    }
                 }
                 58 => {
-                    let image: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let x: f64 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let y: f64 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    Self::Pivot { image, x, y }
+                    let field_image: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_x: f64 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_y: f64 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    Self::Pivot {
+                        image: field_image,
+                        x: field_x,
+                        y: field_y,
+                    }
                 }
                 59 => {
                     let flags = [reader.read_flags(3)?];
-                    let image: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let width: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let height: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let has_pivot: bool = flags[0] & 1 != 0;
-                    let pivot: Point = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let is_wide: bool = flags[0] & 2 != 0;
-                    let pixels: Vec<u16> = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let shades: Vec<u8> = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let blends: Vec<BlendPixel> = BorrowDecode::<
+                    let field_image: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_width: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_height: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_has_pivot: bool = flags[0] & 1 != 0;
+                    let field_pivot: Point = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_is_wide: bool = flags[0] & 2 != 0;
+                    let field_pixels: Vec<u16> = BorrowDecode::<
+                        Binary,
+                    >::decode_ref(reader)?;
+                    let field_shades: Vec<u8> = BorrowDecode::<
+                        Binary,
+                    >::decode_ref(reader)?;
+                    let field_blends: Vec<BlendPixel> = BorrowDecode::<
                         Binary,
                     >::decode_ref(reader)?;
                     Self::ShadedImage {
-                        image,
-                        width,
-                        height,
-                        has_pivot,
-                        pivot,
-                        is_wide,
-                        pixels,
-                        shades,
-                        blends,
+                        image: field_image,
+                        width: field_width,
+                        height: field_height,
+                        has_pivot: field_has_pivot,
+                        pivot: field_pivot,
+                        is_wide: field_is_wide,
+                        pixels: field_pixels,
+                        shades: field_shades,
+                        blends: field_blends,
                     }
                 }
                 60 => {
-                    let first: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    Self::ImageOffset { first }
+                    let field_first: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    Self::ImageOffset {
+                        first: field_first,
+                    }
                 }
                 61 => {
                     let flags = [reader.read_flags(1)?];
-                    let object: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let is_screen: bool = flags[0] & 1 != 0;
-                    Self::Layer { object, is_screen }
+                    let field_object: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_is_screen: bool = flags[0] & 1 != 0;
+                    Self::Layer {
+                        object: field_object,
+                        is_screen: field_is_screen,
+                    }
                 }
                 62 => {
-                    let object: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let x: f64 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let y: f64 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    Self::Scroll { object, x, y }
+                    let field_object: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_x: f64 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_y: f64 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    Self::Scroll {
+                        object: field_object,
+                        x: field_x,
+                        y: field_y,
+                    }
                 }
                 63 => {
-                    let sections: Vec<SnapshotSection> = BorrowDecode::<
+                    let field_sections: Vec<SnapshotSection> = BorrowDecode::<
                         Binary,
                     >::decode_ref(reader)?;
                     Self::SetSnapshotSections {
-                        sections,
+                        sections: field_sections,
                     }
                 }
                 index => {
@@ -13188,411 +13980,639 @@ impl<'a> BorrowDecode<'a, Binary> for CommandRef<'a> {
     }
 }
 
-impl<'a> CommandRef<'a> {
+impl CommandRef<'_> {
     #[must_use]
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
+    #[allow(clippy::too_many_lines, reason = "one part per item of the schema")]
     pub fn into_owned(self) -> Command {
         match self {
-            Self::Hello { request, version } => Command::Hello { request, version },
-            Self::Size { request } => Command::Size { request },
-            Self::TextSize { request } => Command::TextSize { request },
-            Self::Resize { width, height } => Command::Resize { width, height },
+            Self::Hello { request: field_request, version: field_version } => {
+                Command::Hello {
+                    request: field_request,
+                    version: field_version,
+                }
+            }
+            Self::Size { request: field_request } => {
+                Command::Size {
+                    request: field_request,
+                }
+            }
+            Self::TextSize { request: field_request } => {
+                Command::TextSize {
+                    request: field_request,
+                }
+            }
+            Self::Resize { width: field_width, height: field_height } => {
+                Command::Resize {
+                    width: field_width,
+                    height: field_height,
+                }
+            }
             Self::Maximize => Command::Maximize,
             Self::Restore => Command::Restore,
-            Self::Move { x, y } => Command::Move { x, y },
-            Self::Title { text } => {
+            Self::Move { x: field_x, y: field_y } => {
+                Command::Move {
+                    x: field_x,
+                    y: field_y,
+                }
+            }
+            Self::Title { text: field_text } => {
                 Command::Title {
-                    text: String::from(text),
+                    text: String::from(field_text),
                 }
             }
-            Self::Dock { side } => Command::Dock { side },
-            Self::RemoveLines { count } => Command::RemoveLines { count },
-            Self::ReplaceLine { index, text } => {
+            Self::Dock { side: field_side } => Command::Dock { side: field_side },
+            Self::RemoveLines { count: field_count } => {
+                Command::RemoveLines {
+                    count: field_count,
+                }
+            }
+            Self::ReplaceLine { index: field_index, text: field_text } => {
                 Command::ReplaceLine {
-                    index,
-                    text: String::from(text),
+                    index: field_index,
+                    text: String::from(field_text),
                 }
             }
-            Self::ScrollLock { is_locked } => Command::ScrollLock { is_locked },
-            Self::Begin { transaction } => Command::Begin { transaction },
-            Self::Commit { transaction, command_count } => {
+            Self::ScrollLock { is_locked: field_is_locked } => {
+                Command::ScrollLock {
+                    is_locked: field_is_locked,
+                }
+            }
+            Self::Begin { transaction: field_transaction } => {
+                Command::Begin {
+                    transaction: field_transaction,
+                }
+            }
+            Self::Commit {
+                transaction: field_transaction,
+                command_count: field_command_count,
+            } => {
                 Command::Commit {
-                    transaction,
-                    command_count,
+                    transaction: field_transaction,
+                    command_count: field_command_count,
                 }
             }
-            Self::Palette { first, colors } => Command::Palette { first, colors },
-            Self::Image { image, width, height, has_pivot, pivot, pixels } => {
+            Self::Palette { first: field_first, colors: field_colors } => {
+                Command::Palette {
+                    first: field_first,
+                    colors: field_colors,
+                }
+            }
+            Self::Image {
+                image: field_image,
+                width: field_width,
+                height: field_height,
+                has_pivot: field_has_pivot,
+                pivot: field_pivot,
+                pixels: field_pixels,
+            } => {
                 Command::Image {
-                    image,
-                    width,
-                    height,
-                    has_pivot,
-                    pivot,
-                    pixels,
+                    image: field_image,
+                    width: field_width,
+                    height: field_height,
+                    has_pivot: field_has_pivot,
+                    pivot: field_pivot,
+                    pixels: field_pixels,
                 }
             }
-            Self::Frame { image, pixels } => Command::Frame { image, pixels },
-            Self::Patch { image, area, pixels } => {
+            Self::Frame { image: field_image, pixels: field_pixels } => {
+                Command::Frame {
+                    image: field_image,
+                    pixels: field_pixels,
+                }
+            }
+            Self::Patch {
+                image: field_image,
+                area: field_area,
+                pixels: field_pixels,
+            } => {
                 Command::Patch {
-                    image,
-                    area,
-                    pixels,
+                    image: field_image,
+                    area: field_area,
+                    pixels: field_pixels,
                 }
             }
-            Self::Fill { image, area, color } => {
+            Self::Fill { image: field_image, area: field_area, color: field_color } => {
                 Command::Fill {
-                    image,
-                    area,
-                    color,
+                    image: field_image,
+                    area: field_area,
+                    color: field_color,
                 }
             }
-            Self::Blit { image, source, area, source_area, shade } => {
+            Self::Blit {
+                image: field_image,
+                source: field_source,
+                area: field_area,
+                source_area: field_source_area,
+                shade: field_shade,
+            } => {
                 Command::Blit {
-                    image,
-                    source,
-                    area,
-                    source_area,
-                    shade,
+                    image: field_image,
+                    source: field_source,
+                    area: field_area,
+                    source_area: field_source_area,
+                    shade: field_shade,
                 }
             }
-            Self::ColumnBatch { image, source, columns } => {
+            Self::ColumnBatch {
+                image: field_image,
+                source: field_source,
+                columns: field_columns,
+            } => {
                 Command::ColumnBatch {
-                    image,
-                    source,
-                    columns,
+                    image: field_image,
+                    source: field_source,
+                    columns: field_columns,
                 }
             }
-            Self::SpanBatch { image, source, spans } => {
+            Self::SpanBatch {
+                image: field_image,
+                source: field_source,
+                spans: field_spans,
+            } => {
                 Command::SpanBatch {
-                    image,
-                    source,
-                    spans,
+                    image: field_image,
+                    source: field_source,
+                    spans: field_spans,
                 }
             }
-            Self::LineBatch { image, lines } => Command::LineBatch { image, lines },
-            Self::DestroyImage { image } => Command::DestroyImage { image },
-            Self::Scene { kind, area, scale, background } => {
+            Self::LineBatch { image: field_image, lines: field_lines } => {
+                Command::LineBatch {
+                    image: field_image,
+                    lines: field_lines,
+                }
+            }
+            Self::DestroyImage { image: field_image } => {
+                Command::DestroyImage {
+                    image: field_image,
+                }
+            }
+            Self::Scene {
+                kind: field_kind,
+                area: field_area,
+                scale: field_scale,
+                background: field_background,
+            } => {
                 Command::Scene {
-                    kind,
-                    area,
-                    scale,
-                    background,
+                    kind: field_kind,
+                    area: field_area,
+                    scale: field_scale,
+                    background: field_background,
                 }
             }
-            Self::SceneArea { area, scale } => Command::SceneArea { area, scale },
-            Self::Camera { x, y, zoom } => Command::Camera { x, y, zoom },
+            Self::SceneArea { area: field_area, scale: field_scale } => {
+                Command::SceneArea {
+                    area: field_area,
+                    scale: field_scale,
+                }
+            }
+            Self::Camera { x: field_x, y: field_y, zoom: field_zoom } => {
+                Command::Camera {
+                    x: field_x,
+                    y: field_y,
+                    zoom: field_zoom,
+                }
+            }
             Self::Show => Command::Show,
             Self::DestroyScene => Command::DestroyScene,
             Self::Sprite {
-                object,
-                image,
-                source,
-                has_pivot,
-                pivot,
-                placement,
-                order,
+                object: field_object,
+                image: field_image,
+                source: field_source,
+                has_pivot: field_has_pivot,
+                pivot: field_pivot,
+                placement: field_placement,
+                order: field_order,
             } => {
                 Command::Sprite {
-                    object,
-                    image,
-                    source,
-                    has_pivot,
-                    pivot,
-                    placement,
-                    order,
+                    object: field_object,
+                    image: field_image,
+                    source: field_source,
+                    has_pivot: field_has_pivot,
+                    pivot: field_pivot,
+                    placement: field_placement,
+                    order: field_order,
                 }
             }
             Self::Rectangle {
-                object,
-                area,
-                fill,
-                outline,
-                outline_width,
-                placement,
-                order,
+                object: field_object,
+                area: field_area,
+                fill: field_fill,
+                outline: field_outline,
+                outline_width: field_outline_width,
+                placement: field_placement,
+                order: field_order,
             } => {
                 Command::Rectangle {
-                    object,
-                    area,
-                    fill,
-                    outline,
-                    outline_width,
-                    placement,
-                    order,
+                    object: field_object,
+                    area: field_area,
+                    fill: field_fill,
+                    outline: field_outline,
+                    outline_width: field_outline_width,
+                    placement: field_placement,
+                    order: field_order,
                 }
             }
             Self::Circle {
-                object,
-                center,
-                radius,
-                fill,
-                outline,
-                outline_width,
-                placement,
-                order,
+                object: field_object,
+                center: field_center,
+                radius: field_radius,
+                fill: field_fill,
+                outline: field_outline,
+                outline_width: field_outline_width,
+                placement: field_placement,
+                order: field_order,
             } => {
                 Command::Circle {
-                    object,
-                    center,
-                    radius,
-                    fill,
-                    outline,
-                    outline_width,
-                    placement,
-                    order,
+                    object: field_object,
+                    center: field_center,
+                    radius: field_radius,
+                    fill: field_fill,
+                    outline: field_outline,
+                    outline_width: field_outline_width,
+                    placement: field_placement,
+                    order: field_order,
                 }
             }
             Self::Polygon {
-                object,
-                points,
-                fill,
-                outline,
-                outline_width,
-                placement,
-                order,
+                object: field_object,
+                points: field_points,
+                fill: field_fill,
+                outline: field_outline,
+                outline_width: field_outline_width,
+                placement: field_placement,
+                order: field_order,
             } => {
                 Command::Polygon {
-                    object,
-                    points,
-                    fill,
-                    outline,
-                    outline_width,
-                    placement,
-                    order,
+                    object: field_object,
+                    points: field_points,
+                    fill: field_fill,
+                    outline: field_outline,
+                    outline_width: field_outline_width,
+                    placement: field_placement,
+                    order: field_order,
                 }
             }
-            Self::Segment { object, x0, y0, x1, y1, color, width, placement, order } => {
+            Self::Segment {
+                object: field_object,
+                x0: field_x0,
+                y0: field_y0,
+                x1: field_x1,
+                y1: field_y1,
+                color: field_color,
+                width: field_width,
+                placement: field_placement,
+                order: field_order,
+            } => {
                 Command::Segment {
-                    object,
-                    x0,
-                    y0,
-                    x1,
-                    y1,
-                    color,
-                    width,
-                    placement,
-                    order,
+                    object: field_object,
+                    x0: field_x0,
+                    y0: field_y0,
+                    x1: field_x1,
+                    y1: field_y1,
+                    color: field_color,
+                    width: field_width,
+                    placement: field_placement,
+                    order: field_order,
                 }
             }
-            Self::Text { object, text, size, color, is_sharp, placement, order } => {
+            Self::Text {
+                object: field_object,
+                text: field_text,
+                size: field_size,
+                color: field_color,
+                is_sharp: field_is_sharp,
+                placement: field_placement,
+                order: field_order,
+            } => {
                 Command::Text {
-                    object,
-                    text: String::from(text),
-                    size,
-                    color,
-                    is_sharp,
-                    placement,
-                    order,
+                    object: field_object,
+                    text: String::from(field_text),
+                    size: field_size,
+                    color: field_color,
+                    is_sharp: field_is_sharp,
+                    placement: field_placement,
+                    order: field_order,
                 }
             }
             Self::Tilemap {
-                object,
-                image,
-                tile_width,
-                tile_height,
-                columns,
-                rows,
-                tiles,
-                placement,
-                order,
+                object: field_object,
+                image: field_image,
+                tile_width: field_tile_width,
+                tile_height: field_tile_height,
+                columns: field_columns,
+                rows: field_rows,
+                tiles: field_tiles,
+                placement: field_placement,
+                order: field_order,
             } => {
                 Command::Tilemap {
-                    object,
-                    image,
-                    tile_width,
-                    tile_height,
-                    columns,
-                    rows,
-                    tiles,
-                    placement,
-                    order,
+                    object: field_object,
+                    image: field_image,
+                    tile_width: field_tile_width,
+                    tile_height: field_tile_height,
+                    columns: field_columns,
+                    rows: field_rows,
+                    tiles: field_tiles,
+                    placement: field_placement,
+                    order: field_order,
                 }
             }
-            Self::Place { object, x, y } => Command::Place { object, x, y },
-            Self::Rotate { object, rotation } => {
+            Self::Place { object: field_object, x: field_x, y: field_y } => {
+                Command::Place {
+                    object: field_object,
+                    x: field_x,
+                    y: field_y,
+                }
+            }
+            Self::Rotate { object: field_object, rotation: field_rotation } => {
                 Command::Rotate {
-                    object,
-                    rotation,
+                    object: field_object,
+                    rotation: field_rotation,
                 }
             }
-            Self::Scale { object, scale_x, scale_y } => {
+            Self::Scale {
+                object: field_object,
+                scale_x: field_scale_x,
+                scale_y: field_scale_y,
+            } => {
                 Command::Scale {
-                    object,
-                    scale_x,
-                    scale_y,
+                    object: field_object,
+                    scale_x: field_scale_x,
+                    scale_y: field_scale_y,
                 }
             }
-            Self::Order { object, order } => Command::Order { object, order },
-            Self::Tint { object, color } => Command::Tint { object, color },
-            Self::Visibility { object, is_visible } => {
+            Self::Order { object: field_object, order: field_order } => {
+                Command::Order {
+                    object: field_object,
+                    order: field_order,
+                }
+            }
+            Self::Tint { object: field_object, color: field_color } => {
+                Command::Tint {
+                    object: field_object,
+                    color: field_color,
+                }
+            }
+            Self::Visibility { object: field_object, is_visible: field_is_visible } => {
                 Command::Visibility {
-                    object,
-                    is_visible,
+                    object: field_object,
+                    is_visible: field_is_visible,
                 }
             }
-            Self::SetSprite { object, image, source } => {
+            Self::SetSprite {
+                object: field_object,
+                image: field_image,
+                source: field_source,
+            } => {
                 Command::SetSprite {
-                    object,
-                    image,
-                    source,
+                    object: field_object,
+                    image: field_image,
+                    source: field_source,
                 }
             }
-            Self::SetText { object, text } => {
+            Self::SetText { object: field_object, text: field_text } => {
                 Command::SetText {
-                    object,
-                    text: String::from(text),
+                    object: field_object,
+                    text: String::from(field_text),
                 }
             }
-            Self::SetTiles { object, area, tiles } => {
+            Self::SetTiles {
+                object: field_object,
+                area: field_area,
+                tiles: field_tiles,
+            } => {
                 Command::SetTiles {
-                    object,
-                    area,
-                    tiles,
+                    object: field_object,
+                    area: field_area,
+                    tiles: field_tiles,
                 }
             }
-            Self::DestroyObject { object } => Command::DestroyObject { object },
-            Self::Fade { distance, level } => Command::Fade { distance, level },
-            Self::Flash { color } => Command::Flash { color },
-            Self::LevelCamera { x, y, z, angle, pitch, field_of_view, shift } => {
+            Self::DestroyObject { object: field_object } => {
+                Command::DestroyObject {
+                    object: field_object,
+                }
+            }
+            Self::Fade { distance: field_distance, level: field_level } => {
+                Command::Fade {
+                    distance: field_distance,
+                    level: field_level,
+                }
+            }
+            Self::Flash { color: field_color } => {
+                Command::Flash {
+                    color: field_color,
+                }
+            }
+            Self::LevelCamera {
+                x: field_x,
+                y: field_y,
+                z: field_z,
+                angle: field_angle,
+                pitch: field_pitch,
+                field_of_view: field_field_of_view,
+                shift: field_shift,
+            } => {
                 Command::LevelCamera {
-                    x,
-                    y,
-                    z,
-                    angle,
-                    pitch,
-                    field_of_view,
-                    shift,
+                    x: field_x,
+                    y: field_y,
+                    z: field_z,
+                    angle: field_angle,
+                    pitch: field_pitch,
+                    field_of_view: field_field_of_view,
+                    shift: field_shift,
                 }
             }
-            Self::Wall { object, image, x0, y0, x1, y1, bottom, top, u, v, light } => {
+            Self::Wall {
+                object: field_object,
+                image: field_image,
+                x0: field_x0,
+                y0: field_y0,
+                x1: field_x1,
+                y1: field_y1,
+                bottom: field_bottom,
+                top: field_top,
+                u: field_u,
+                v: field_v,
+                light: field_light,
+            } => {
                 Command::Wall {
-                    object,
-                    image,
-                    x0,
-                    y0,
-                    x1,
-                    y1,
-                    bottom,
-                    top,
-                    u,
-                    v,
-                    light,
+                    object: field_object,
+                    image: field_image,
+                    x0: field_x0,
+                    y0: field_y0,
+                    x1: field_x1,
+                    y1: field_y1,
+                    bottom: field_bottom,
+                    top: field_top,
+                    u: field_u,
+                    v: field_v,
+                    light: field_light,
                 }
             }
-            Self::Plane { object, image, points, z, u, v, light } => {
+            Self::Plane {
+                object: field_object,
+                image: field_image,
+                points: field_points,
+                z: field_z,
+                u: field_u,
+                v: field_v,
+                light: field_light,
+            } => {
                 Command::Plane {
-                    object,
-                    image,
-                    points,
-                    z,
-                    u,
-                    v,
-                    light,
+                    object: field_object,
+                    image: field_image,
+                    points: field_points,
+                    z: field_z,
+                    u: field_u,
+                    v: field_v,
+                    light: field_light,
                 }
             }
             Self::Billboard {
-                object,
-                image,
-                source,
-                has_pivot,
-                pivot,
-                x,
-                y,
-                z,
-                scale_x,
-                scale_y,
-                light,
+                object: field_object,
+                image: field_image,
+                source: field_source,
+                has_pivot: field_has_pivot,
+                pivot: field_pivot,
+                x: field_x,
+                y: field_y,
+                z: field_z,
+                scale_x: field_scale_x,
+                scale_y: field_scale_y,
+                light: field_light,
             } => {
                 Command::Billboard {
-                    object,
-                    image,
-                    source,
-                    has_pivot,
-                    pivot,
-                    x,
-                    y,
-                    z,
-                    scale_x,
-                    scale_y,
-                    light,
+                    object: field_object,
+                    image: field_image,
+                    source: field_source,
+                    has_pivot: field_has_pivot,
+                    pivot: field_pivot,
+                    x: field_x,
+                    y: field_y,
+                    z: field_z,
+                    scale_x: field_scale_x,
+                    scale_y: field_scale_y,
+                    light: field_light,
                 }
             }
-            Self::Background { object, image, turn_width, top } => {
+            Self::Background {
+                object: field_object,
+                image: field_image,
+                turn_width: field_turn_width,
+                top: field_top,
+            } => {
                 Command::Background {
-                    object,
-                    image,
-                    turn_width,
-                    top,
+                    object: field_object,
+                    image: field_image,
+                    turn_width: field_turn_width,
+                    top: field_top,
                 }
             }
-            Self::Light { object, level } => Command::Light { object, level },
-            Self::PlaceBatch { places } => Command::PlaceBatch { places },
-            Self::LevelPlaceBatch { places } => Command::LevelPlaceBatch { places },
+            Self::Light { object: field_object, level: field_level } => {
+                Command::Light {
+                    object: field_object,
+                    level: field_level,
+                }
+            }
+            Self::PlaceBatch { places: field_places } => {
+                Command::PlaceBatch {
+                    places: field_places,
+                }
+            }
+            Self::LevelPlaceBatch { places: field_places } => {
+                Command::LevelPlaceBatch {
+                    places: field_places,
+                }
+            }
             Self::Mesh {
-                object,
-                image,
-                vertices,
-                triangles,
-                x,
-                y,
-                z,
-                yaw,
-                pitch,
-                roll,
-                scale,
-                light,
+                object: field_object,
+                image: field_image,
+                vertices: field_vertices,
+                triangles: field_triangles,
+                x: field_x,
+                y: field_y,
+                z: field_z,
+                yaw: field_yaw,
+                pitch: field_pitch,
+                roll: field_roll,
+                scale: field_scale,
+                light: field_light,
             } => {
                 Command::Mesh {
-                    object,
-                    image,
-                    vertices,
-                    triangles,
-                    x,
-                    y,
-                    z,
-                    yaw,
-                    pitch,
-                    roll,
-                    scale,
-                    light,
+                    object: field_object,
+                    image: field_image,
+                    vertices: field_vertices,
+                    triangles: field_triangles,
+                    x: field_x,
+                    y: field_y,
+                    z: field_z,
+                    yaw: field_yaw,
+                    pitch: field_pitch,
+                    roll: field_roll,
+                    scale: field_scale,
+                    light: field_light,
                 }
             }
-            Self::SpacePlaceBatch { places } => Command::SpacePlaceBatch { places },
-            Self::Pivot { image, x, y } => Command::Pivot { image, x, y },
+            Self::SpacePlaceBatch { places: field_places } => {
+                Command::SpacePlaceBatch {
+                    places: field_places,
+                }
+            }
+            Self::Pivot { image: field_image, x: field_x, y: field_y } => {
+                Command::Pivot {
+                    image: field_image,
+                    x: field_x,
+                    y: field_y,
+                }
+            }
             Self::ShadedImage {
-                image,
-                width,
-                height,
-                has_pivot,
-                pivot,
-                is_wide,
-                pixels,
-                shades,
-                blends,
+                image: field_image,
+                width: field_width,
+                height: field_height,
+                has_pivot: field_has_pivot,
+                pivot: field_pivot,
+                is_wide: field_is_wide,
+                pixels: field_pixels,
+                shades: field_shades,
+                blends: field_blends,
             } => {
                 Command::ShadedImage {
-                    image,
-                    width,
-                    height,
-                    has_pivot,
-                    pivot,
-                    is_wide,
-                    pixels,
-                    shades,
-                    blends,
+                    image: field_image,
+                    width: field_width,
+                    height: field_height,
+                    has_pivot: field_has_pivot,
+                    pivot: field_pivot,
+                    is_wide: field_is_wide,
+                    pixels: field_pixels,
+                    shades: field_shades,
+                    blends: field_blends,
                 }
             }
-            Self::ImageOffset { first } => Command::ImageOffset { first },
-            Self::Layer { object, is_screen } => {
+            Self::ImageOffset { first: field_first } => {
+                Command::ImageOffset {
+                    first: field_first,
+                }
+            }
+            Self::Layer { object: field_object, is_screen: field_is_screen } => {
                 Command::Layer {
-                    object,
-                    is_screen,
+                    object: field_object,
+                    is_screen: field_is_screen,
                 }
             }
-            Self::Scroll { object, x, y } => Command::Scroll { object, x, y },
-            Self::SetSnapshotSections { sections } => {
+            Self::Scroll { object: field_object, x: field_x, y: field_y } => {
+                Command::Scroll {
+                    object: field_object,
+                    x: field_x,
+                    y: field_y,
+                }
+            }
+            Self::SetSnapshotSections { sections: field_sections } => {
                 Command::SetSnapshotSections {
-                    sections,
+                    sections: field_sections,
                 }
             }
         }
@@ -13600,28 +14620,33 @@ impl<'a> CommandRef<'a> {
 }
 
 impl Encode<Termbase> for Command {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
+    #[allow(clippy::too_many_lines, reason = "one part per item of the schema")]
     fn encode(
         &self,
         writer: &mut TermbaseWriter,
     ) -> Result<(), typecast_termbase::Error> {
         match self {
-            Self::Hello { request, version } => {
+            Self::Hello { request: field_request, version: field_version } => {
                 writer.write_integer(0);
-                Encode::<Termbase>::encode(request, writer)?;
-                Encode::<Termbase>::encode(version, writer)?;
+                Encode::<Termbase>::encode(field_request, writer)?;
+                Encode::<Termbase>::encode(field_version, writer)?;
             }
-            Self::Size { request } => {
+            Self::Size { request: field_request } => {
                 writer.write_integer(1);
-                Encode::<Termbase>::encode(request, writer)?;
+                Encode::<Termbase>::encode(field_request, writer)?;
             }
-            Self::TextSize { request } => {
+            Self::TextSize { request: field_request } => {
                 writer.write_integer(2);
-                Encode::<Termbase>::encode(request, writer)?;
+                Encode::<Termbase>::encode(field_request, writer)?;
             }
-            Self::Resize { width, height } => {
+            Self::Resize { width: field_width, height: field_height } => {
                 writer.write_integer(3);
-                Encode::<Termbase>::encode(width, writer)?;
-                Encode::<Termbase>::encode(height, writer)?;
+                Encode::<Termbase>::encode(field_width, writer)?;
+                Encode::<Termbase>::encode(field_height, writer)?;
             }
             Self::Maximize => {
                 writer.write_integer(4);
@@ -13629,118 +14654,151 @@ impl Encode<Termbase> for Command {
             Self::Restore => {
                 writer.write_integer(5);
             }
-            Self::Move { x, y } => {
+            Self::Move { x: field_x, y: field_y } => {
                 writer.write_integer(6);
-                Encode::<Termbase>::encode(x, writer)?;
-                Encode::<Termbase>::encode(y, writer)?;
+                Encode::<Termbase>::encode(field_x, writer)?;
+                Encode::<Termbase>::encode(field_y, writer)?;
             }
-            Self::Title { text } => {
+            Self::Title { text: field_text } => {
                 writer.write_integer(7);
-                Encode::<Termbase>::encode(text, writer)?;
+                Encode::<Termbase>::encode(field_text, writer)?;
             }
-            Self::Dock { side } => {
+            Self::Dock { side: field_side } => {
                 writer.write_integer(8);
-                Encode::<Termbase>::encode(side, writer)?;
+                Encode::<Termbase>::encode(field_side, writer)?;
             }
-            Self::RemoveLines { count } => {
+            Self::RemoveLines { count: field_count } => {
                 writer.write_integer(9);
-                Encode::<Termbase>::encode(count, writer)?;
+                Encode::<Termbase>::encode(field_count, writer)?;
             }
-            Self::ReplaceLine { index, text } => {
+            Self::ReplaceLine { index: field_index, text: field_text } => {
                 writer.write_integer(10);
-                Encode::<Termbase>::encode(index, writer)?;
-                Encode::<Termbase>::encode(text, writer)?;
+                Encode::<Termbase>::encode(field_index, writer)?;
+                Encode::<Termbase>::encode(field_text, writer)?;
             }
-            Self::ScrollLock { is_locked } => {
+            Self::ScrollLock { is_locked: field_is_locked } => {
                 writer.write_integer(11);
-                Encode::<Termbase>::encode(is_locked, writer)?;
+                Encode::<Termbase>::encode(field_is_locked, writer)?;
             }
-            Self::Begin { transaction } => {
+            Self::Begin { transaction: field_transaction } => {
                 writer.write_integer(12);
-                Encode::<Termbase>::encode(transaction, writer)?;
+                Encode::<Termbase>::encode(field_transaction, writer)?;
             }
-            Self::Commit { transaction, command_count } => {
+            Self::Commit {
+                transaction: field_transaction,
+                command_count: field_command_count,
+            } => {
                 writer.write_integer(13);
-                Encode::<Termbase>::encode(transaction, writer)?;
-                Encode::<Termbase>::encode(command_count, writer)?;
+                Encode::<Termbase>::encode(field_transaction, writer)?;
+                Encode::<Termbase>::encode(field_command_count, writer)?;
             }
-            Self::Palette { first, colors } => {
+            Self::Palette { first: field_first, colors: field_colors } => {
                 writer.write_integer(14);
-                Encode::<Termbase>::encode(first, writer)?;
-                Encode::<Termbase>::encode(colors, writer)?;
+                Encode::<Termbase>::encode(field_first, writer)?;
+                Encode::<Termbase>::encode(field_colors, writer)?;
             }
-            Self::Image { image, width, height, has_pivot, pivot, pixels } => {
+            Self::Image {
+                image: field_image,
+                width: field_width,
+                height: field_height,
+                has_pivot: field_has_pivot,
+                pivot: field_pivot,
+                pixels: field_pixels,
+            } => {
                 writer.write_integer(15);
-                Encode::<Termbase>::encode(image, writer)?;
-                Encode::<Termbase>::encode(width, writer)?;
-                Encode::<Termbase>::encode(height, writer)?;
-                Encode::<Termbase>::encode(has_pivot, writer)?;
-                Encode::<Termbase>::encode(pivot, writer)?;
-                writer.write_units(pixels)?;
+                Encode::<Termbase>::encode(field_image, writer)?;
+                Encode::<Termbase>::encode(field_width, writer)?;
+                Encode::<Termbase>::encode(field_height, writer)?;
+                Encode::<Termbase>::encode(field_has_pivot, writer)?;
+                Encode::<Termbase>::encode(field_pivot, writer)?;
+                writer.write_units(field_pixels)?;
             }
-            Self::Frame { image, pixels } => {
+            Self::Frame { image: field_image, pixels: field_pixels } => {
                 writer.write_integer(16);
-                Encode::<Termbase>::encode(image, writer)?;
-                writer.write_units(pixels)?;
+                Encode::<Termbase>::encode(field_image, writer)?;
+                writer.write_units(field_pixels)?;
             }
-            Self::Patch { image, area, pixels } => {
+            Self::Patch {
+                image: field_image,
+                area: field_area,
+                pixels: field_pixels,
+            } => {
                 writer.write_integer(17);
-                Encode::<Termbase>::encode(image, writer)?;
-                Encode::<Termbase>::encode(area, writer)?;
-                writer.write_units(pixels)?;
+                Encode::<Termbase>::encode(field_image, writer)?;
+                Encode::<Termbase>::encode(field_area, writer)?;
+                writer.write_units(field_pixels)?;
             }
-            Self::Fill { image, area, color } => {
+            Self::Fill { image: field_image, area: field_area, color: field_color } => {
                 writer.write_integer(18);
-                Encode::<Termbase>::encode(image, writer)?;
-                Encode::<Termbase>::encode(area, writer)?;
-                Encode::<Termbase>::encode(color, writer)?;
+                Encode::<Termbase>::encode(field_image, writer)?;
+                Encode::<Termbase>::encode(field_area, writer)?;
+                Encode::<Termbase>::encode(field_color, writer)?;
             }
-            Self::Blit { image, source, area, source_area, shade } => {
+            Self::Blit {
+                image: field_image,
+                source: field_source,
+                area: field_area,
+                source_area: field_source_area,
+                shade: field_shade,
+            } => {
                 writer.write_integer(19);
-                Encode::<Termbase>::encode(image, writer)?;
-                Encode::<Termbase>::encode(source, writer)?;
-                Encode::<Termbase>::encode(area, writer)?;
-                Encode::<Termbase>::encode(source_area, writer)?;
-                Encode::<Termbase>::encode(shade, writer)?;
+                Encode::<Termbase>::encode(field_image, writer)?;
+                Encode::<Termbase>::encode(field_source, writer)?;
+                Encode::<Termbase>::encode(field_area, writer)?;
+                Encode::<Termbase>::encode(field_source_area, writer)?;
+                Encode::<Termbase>::encode(field_shade, writer)?;
             }
-            Self::ColumnBatch { image, source, columns } => {
+            Self::ColumnBatch {
+                image: field_image,
+                source: field_source,
+                columns: field_columns,
+            } => {
                 writer.write_integer(20);
-                Encode::<Termbase>::encode(image, writer)?;
-                Encode::<Termbase>::encode(source, writer)?;
-                Encode::<Termbase>::encode(columns, writer)?;
+                Encode::<Termbase>::encode(field_image, writer)?;
+                Encode::<Termbase>::encode(field_source, writer)?;
+                Encode::<Termbase>::encode(field_columns, writer)?;
             }
-            Self::SpanBatch { image, source, spans } => {
+            Self::SpanBatch {
+                image: field_image,
+                source: field_source,
+                spans: field_spans,
+            } => {
                 writer.write_integer(21);
-                Encode::<Termbase>::encode(image, writer)?;
-                Encode::<Termbase>::encode(source, writer)?;
-                Encode::<Termbase>::encode(spans, writer)?;
+                Encode::<Termbase>::encode(field_image, writer)?;
+                Encode::<Termbase>::encode(field_source, writer)?;
+                Encode::<Termbase>::encode(field_spans, writer)?;
             }
-            Self::LineBatch { image, lines } => {
+            Self::LineBatch { image: field_image, lines: field_lines } => {
                 writer.write_integer(22);
-                Encode::<Termbase>::encode(image, writer)?;
-                Encode::<Termbase>::encode(lines, writer)?;
+                Encode::<Termbase>::encode(field_image, writer)?;
+                Encode::<Termbase>::encode(field_lines, writer)?;
             }
-            Self::DestroyImage { image } => {
+            Self::DestroyImage { image: field_image } => {
                 writer.write_integer(23);
-                Encode::<Termbase>::encode(image, writer)?;
+                Encode::<Termbase>::encode(field_image, writer)?;
             }
-            Self::Scene { kind, area, scale, background } => {
+            Self::Scene {
+                kind: field_kind,
+                area: field_area,
+                scale: field_scale,
+                background: field_background,
+            } => {
                 writer.write_integer(24);
-                Encode::<Termbase>::encode(kind, writer)?;
-                Encode::<Termbase>::encode(area, writer)?;
-                Encode::<Termbase>::encode(scale, writer)?;
-                Encode::<Termbase>::encode(background, writer)?;
+                Encode::<Termbase>::encode(field_kind, writer)?;
+                Encode::<Termbase>::encode(field_area, writer)?;
+                Encode::<Termbase>::encode(field_scale, writer)?;
+                Encode::<Termbase>::encode(field_background, writer)?;
             }
-            Self::SceneArea { area, scale } => {
+            Self::SceneArea { area: field_area, scale: field_scale } => {
                 writer.write_integer(25);
-                Encode::<Termbase>::encode(area, writer)?;
-                Encode::<Termbase>::encode(scale, writer)?;
+                Encode::<Termbase>::encode(field_area, writer)?;
+                Encode::<Termbase>::encode(field_scale, writer)?;
             }
-            Self::Camera { x, y, zoom } => {
+            Self::Camera { x: field_x, y: field_y, zoom: field_zoom } => {
                 writer.write_integer(26);
-                Encode::<Termbase>::encode(x, writer)?;
-                Encode::<Termbase>::encode(y, writer)?;
-                Encode::<Termbase>::encode(zoom, writer)?;
+                Encode::<Termbase>::encode(field_x, writer)?;
+                Encode::<Termbase>::encode(field_y, writer)?;
+                Encode::<Termbase>::encode(field_zoom, writer)?;
             }
             Self::Show => {
                 writer.write_integer(27);
@@ -13749,343 +14807,406 @@ impl Encode<Termbase> for Command {
                 writer.write_integer(28);
             }
             Self::Sprite {
-                object,
-                image,
-                source,
-                has_pivot,
-                pivot,
-                placement,
-                order,
+                object: field_object,
+                image: field_image,
+                source: field_source,
+                has_pivot: field_has_pivot,
+                pivot: field_pivot,
+                placement: field_placement,
+                order: field_order,
             } => {
                 writer.write_integer(29);
-                Encode::<Termbase>::encode(object, writer)?;
-                Encode::<Termbase>::encode(image, writer)?;
-                Encode::<Termbase>::encode(source, writer)?;
-                Encode::<Termbase>::encode(has_pivot, writer)?;
-                Encode::<Termbase>::encode(pivot, writer)?;
-                Encode::<Termbase>::encode(placement, writer)?;
-                Encode::<Termbase>::encode(order, writer)?;
+                Encode::<Termbase>::encode(field_object, writer)?;
+                Encode::<Termbase>::encode(field_image, writer)?;
+                Encode::<Termbase>::encode(field_source, writer)?;
+                Encode::<Termbase>::encode(field_has_pivot, writer)?;
+                Encode::<Termbase>::encode(field_pivot, writer)?;
+                Encode::<Termbase>::encode(field_placement, writer)?;
+                Encode::<Termbase>::encode(field_order, writer)?;
             }
             Self::Rectangle {
-                object,
-                area,
-                fill,
-                outline,
-                outline_width,
-                placement,
-                order,
+                object: field_object,
+                area: field_area,
+                fill: field_fill,
+                outline: field_outline,
+                outline_width: field_outline_width,
+                placement: field_placement,
+                order: field_order,
             } => {
                 writer.write_integer(30);
-                Encode::<Termbase>::encode(object, writer)?;
-                Encode::<Termbase>::encode(area, writer)?;
-                Encode::<Termbase>::encode(fill, writer)?;
-                Encode::<Termbase>::encode(outline, writer)?;
-                Encode::<Termbase>::encode(outline_width, writer)?;
-                Encode::<Termbase>::encode(placement, writer)?;
-                Encode::<Termbase>::encode(order, writer)?;
+                Encode::<Termbase>::encode(field_object, writer)?;
+                Encode::<Termbase>::encode(field_area, writer)?;
+                Encode::<Termbase>::encode(field_fill, writer)?;
+                Encode::<Termbase>::encode(field_outline, writer)?;
+                Encode::<Termbase>::encode(field_outline_width, writer)?;
+                Encode::<Termbase>::encode(field_placement, writer)?;
+                Encode::<Termbase>::encode(field_order, writer)?;
             }
             Self::Circle {
-                object,
-                center,
-                radius,
-                fill,
-                outline,
-                outline_width,
-                placement,
-                order,
+                object: field_object,
+                center: field_center,
+                radius: field_radius,
+                fill: field_fill,
+                outline: field_outline,
+                outline_width: field_outline_width,
+                placement: field_placement,
+                order: field_order,
             } => {
                 writer.write_integer(31);
-                Encode::<Termbase>::encode(object, writer)?;
-                Encode::<Termbase>::encode(center, writer)?;
-                Encode::<Termbase>::encode(radius, writer)?;
-                Encode::<Termbase>::encode(fill, writer)?;
-                Encode::<Termbase>::encode(outline, writer)?;
-                Encode::<Termbase>::encode(outline_width, writer)?;
-                Encode::<Termbase>::encode(placement, writer)?;
-                Encode::<Termbase>::encode(order, writer)?;
+                Encode::<Termbase>::encode(field_object, writer)?;
+                Encode::<Termbase>::encode(field_center, writer)?;
+                Encode::<Termbase>::encode(field_radius, writer)?;
+                Encode::<Termbase>::encode(field_fill, writer)?;
+                Encode::<Termbase>::encode(field_outline, writer)?;
+                Encode::<Termbase>::encode(field_outline_width, writer)?;
+                Encode::<Termbase>::encode(field_placement, writer)?;
+                Encode::<Termbase>::encode(field_order, writer)?;
             }
             Self::Polygon {
-                object,
-                points,
-                fill,
-                outline,
-                outline_width,
-                placement,
-                order,
+                object: field_object,
+                points: field_points,
+                fill: field_fill,
+                outline: field_outline,
+                outline_width: field_outline_width,
+                placement: field_placement,
+                order: field_order,
             } => {
                 writer.write_integer(32);
-                Encode::<Termbase>::encode(object, writer)?;
-                Encode::<Termbase>::encode(points, writer)?;
-                Encode::<Termbase>::encode(fill, writer)?;
-                Encode::<Termbase>::encode(outline, writer)?;
-                Encode::<Termbase>::encode(outline_width, writer)?;
-                Encode::<Termbase>::encode(placement, writer)?;
-                Encode::<Termbase>::encode(order, writer)?;
+                Encode::<Termbase>::encode(field_object, writer)?;
+                Encode::<Termbase>::encode(field_points, writer)?;
+                Encode::<Termbase>::encode(field_fill, writer)?;
+                Encode::<Termbase>::encode(field_outline, writer)?;
+                Encode::<Termbase>::encode(field_outline_width, writer)?;
+                Encode::<Termbase>::encode(field_placement, writer)?;
+                Encode::<Termbase>::encode(field_order, writer)?;
             }
-            Self::Segment { object, x0, y0, x1, y1, color, width, placement, order } => {
+            Self::Segment {
+                object: field_object,
+                x0: field_x0,
+                y0: field_y0,
+                x1: field_x1,
+                y1: field_y1,
+                color: field_color,
+                width: field_width,
+                placement: field_placement,
+                order: field_order,
+            } => {
                 writer.write_integer(33);
-                Encode::<Termbase>::encode(object, writer)?;
-                Encode::<Termbase>::encode(x0, writer)?;
-                Encode::<Termbase>::encode(y0, writer)?;
-                Encode::<Termbase>::encode(x1, writer)?;
-                Encode::<Termbase>::encode(y1, writer)?;
-                Encode::<Termbase>::encode(color, writer)?;
-                Encode::<Termbase>::encode(width, writer)?;
-                Encode::<Termbase>::encode(placement, writer)?;
-                Encode::<Termbase>::encode(order, writer)?;
+                Encode::<Termbase>::encode(field_object, writer)?;
+                Encode::<Termbase>::encode(field_x0, writer)?;
+                Encode::<Termbase>::encode(field_y0, writer)?;
+                Encode::<Termbase>::encode(field_x1, writer)?;
+                Encode::<Termbase>::encode(field_y1, writer)?;
+                Encode::<Termbase>::encode(field_color, writer)?;
+                Encode::<Termbase>::encode(field_width, writer)?;
+                Encode::<Termbase>::encode(field_placement, writer)?;
+                Encode::<Termbase>::encode(field_order, writer)?;
             }
-            Self::Text { object, text, size, color, is_sharp, placement, order } => {
+            Self::Text {
+                object: field_object,
+                text: field_text,
+                size: field_size,
+                color: field_color,
+                is_sharp: field_is_sharp,
+                placement: field_placement,
+                order: field_order,
+            } => {
                 writer.write_integer(34);
-                Encode::<Termbase>::encode(object, writer)?;
-                Encode::<Termbase>::encode(text, writer)?;
-                Encode::<Termbase>::encode(size, writer)?;
-                Encode::<Termbase>::encode(color, writer)?;
-                Encode::<Termbase>::encode(is_sharp, writer)?;
-                Encode::<Termbase>::encode(placement, writer)?;
-                Encode::<Termbase>::encode(order, writer)?;
+                Encode::<Termbase>::encode(field_object, writer)?;
+                Encode::<Termbase>::encode(field_text, writer)?;
+                Encode::<Termbase>::encode(field_size, writer)?;
+                Encode::<Termbase>::encode(field_color, writer)?;
+                Encode::<Termbase>::encode(field_is_sharp, writer)?;
+                Encode::<Termbase>::encode(field_placement, writer)?;
+                Encode::<Termbase>::encode(field_order, writer)?;
             }
             Self::Tilemap {
-                object,
-                image,
-                tile_width,
-                tile_height,
-                columns,
-                rows,
-                tiles,
-                placement,
-                order,
+                object: field_object,
+                image: field_image,
+                tile_width: field_tile_width,
+                tile_height: field_tile_height,
+                columns: field_columns,
+                rows: field_rows,
+                tiles: field_tiles,
+                placement: field_placement,
+                order: field_order,
             } => {
                 writer.write_integer(35);
-                Encode::<Termbase>::encode(object, writer)?;
-                Encode::<Termbase>::encode(image, writer)?;
-                Encode::<Termbase>::encode(tile_width, writer)?;
-                Encode::<Termbase>::encode(tile_height, writer)?;
-                Encode::<Termbase>::encode(columns, writer)?;
-                Encode::<Termbase>::encode(rows, writer)?;
-                writer.write_units(tiles)?;
-                Encode::<Termbase>::encode(placement, writer)?;
-                Encode::<Termbase>::encode(order, writer)?;
+                Encode::<Termbase>::encode(field_object, writer)?;
+                Encode::<Termbase>::encode(field_image, writer)?;
+                Encode::<Termbase>::encode(field_tile_width, writer)?;
+                Encode::<Termbase>::encode(field_tile_height, writer)?;
+                Encode::<Termbase>::encode(field_columns, writer)?;
+                Encode::<Termbase>::encode(field_rows, writer)?;
+                writer.write_units(field_tiles)?;
+                Encode::<Termbase>::encode(field_placement, writer)?;
+                Encode::<Termbase>::encode(field_order, writer)?;
             }
-            Self::Place { object, x, y } => {
+            Self::Place { object: field_object, x: field_x, y: field_y } => {
                 writer.write_integer(36);
-                Encode::<Termbase>::encode(object, writer)?;
-                Encode::<Termbase>::encode(x, writer)?;
-                Encode::<Termbase>::encode(y, writer)?;
+                Encode::<Termbase>::encode(field_object, writer)?;
+                Encode::<Termbase>::encode(field_x, writer)?;
+                Encode::<Termbase>::encode(field_y, writer)?;
             }
-            Self::Rotate { object, rotation } => {
+            Self::Rotate { object: field_object, rotation: field_rotation } => {
                 writer.write_integer(37);
-                Encode::<Termbase>::encode(object, writer)?;
-                Encode::<Termbase>::encode(rotation, writer)?;
+                Encode::<Termbase>::encode(field_object, writer)?;
+                Encode::<Termbase>::encode(field_rotation, writer)?;
             }
-            Self::Scale { object, scale_x, scale_y } => {
+            Self::Scale {
+                object: field_object,
+                scale_x: field_scale_x,
+                scale_y: field_scale_y,
+            } => {
                 writer.write_integer(38);
-                Encode::<Termbase>::encode(object, writer)?;
-                Encode::<Termbase>::encode(scale_x, writer)?;
-                Encode::<Termbase>::encode(scale_y, writer)?;
+                Encode::<Termbase>::encode(field_object, writer)?;
+                Encode::<Termbase>::encode(field_scale_x, writer)?;
+                Encode::<Termbase>::encode(field_scale_y, writer)?;
             }
-            Self::Order { object, order } => {
+            Self::Order { object: field_object, order: field_order } => {
                 writer.write_integer(39);
-                Encode::<Termbase>::encode(object, writer)?;
-                Encode::<Termbase>::encode(order, writer)?;
+                Encode::<Termbase>::encode(field_object, writer)?;
+                Encode::<Termbase>::encode(field_order, writer)?;
             }
-            Self::Tint { object, color } => {
+            Self::Tint { object: field_object, color: field_color } => {
                 writer.write_integer(40);
-                Encode::<Termbase>::encode(object, writer)?;
-                Encode::<Termbase>::encode(color, writer)?;
+                Encode::<Termbase>::encode(field_object, writer)?;
+                Encode::<Termbase>::encode(field_color, writer)?;
             }
-            Self::Visibility { object, is_visible } => {
+            Self::Visibility { object: field_object, is_visible: field_is_visible } => {
                 writer.write_integer(41);
-                Encode::<Termbase>::encode(object, writer)?;
-                Encode::<Termbase>::encode(is_visible, writer)?;
+                Encode::<Termbase>::encode(field_object, writer)?;
+                Encode::<Termbase>::encode(field_is_visible, writer)?;
             }
-            Self::SetSprite { object, image, source } => {
+            Self::SetSprite {
+                object: field_object,
+                image: field_image,
+                source: field_source,
+            } => {
                 writer.write_integer(42);
-                Encode::<Termbase>::encode(object, writer)?;
-                Encode::<Termbase>::encode(image, writer)?;
-                Encode::<Termbase>::encode(source, writer)?;
+                Encode::<Termbase>::encode(field_object, writer)?;
+                Encode::<Termbase>::encode(field_image, writer)?;
+                Encode::<Termbase>::encode(field_source, writer)?;
             }
-            Self::SetText { object, text } => {
+            Self::SetText { object: field_object, text: field_text } => {
                 writer.write_integer(43);
-                Encode::<Termbase>::encode(object, writer)?;
-                Encode::<Termbase>::encode(text, writer)?;
+                Encode::<Termbase>::encode(field_object, writer)?;
+                Encode::<Termbase>::encode(field_text, writer)?;
             }
-            Self::SetTiles { object, area, tiles } => {
+            Self::SetTiles {
+                object: field_object,
+                area: field_area,
+                tiles: field_tiles,
+            } => {
                 writer.write_integer(44);
-                Encode::<Termbase>::encode(object, writer)?;
-                Encode::<Termbase>::encode(area, writer)?;
-                writer.write_units(tiles)?;
+                Encode::<Termbase>::encode(field_object, writer)?;
+                Encode::<Termbase>::encode(field_area, writer)?;
+                writer.write_units(field_tiles)?;
             }
-            Self::DestroyObject { object } => {
+            Self::DestroyObject { object: field_object } => {
                 writer.write_integer(45);
-                Encode::<Termbase>::encode(object, writer)?;
+                Encode::<Termbase>::encode(field_object, writer)?;
             }
-            Self::Fade { distance, level } => {
+            Self::Fade { distance: field_distance, level: field_level } => {
                 writer.write_integer(46);
-                Encode::<Termbase>::encode(distance, writer)?;
-                Encode::<Termbase>::encode(level, writer)?;
+                Encode::<Termbase>::encode(field_distance, writer)?;
+                Encode::<Termbase>::encode(field_level, writer)?;
             }
-            Self::Flash { color } => {
+            Self::Flash { color: field_color } => {
                 writer.write_integer(47);
-                Encode::<Termbase>::encode(color, writer)?;
+                Encode::<Termbase>::encode(field_color, writer)?;
             }
-            Self::LevelCamera { x, y, z, angle, pitch, field_of_view, shift } => {
+            Self::LevelCamera {
+                x: field_x,
+                y: field_y,
+                z: field_z,
+                angle: field_angle,
+                pitch: field_pitch,
+                field_of_view: field_field_of_view,
+                shift: field_shift,
+            } => {
                 writer.write_integer(48);
-                Encode::<Termbase>::encode(x, writer)?;
-                Encode::<Termbase>::encode(y, writer)?;
-                Encode::<Termbase>::encode(z, writer)?;
-                Encode::<Termbase>::encode(angle, writer)?;
-                Encode::<Termbase>::encode(pitch, writer)?;
-                Encode::<Termbase>::encode(field_of_view, writer)?;
-                Encode::<Termbase>::encode(shift, writer)?;
+                Encode::<Termbase>::encode(field_x, writer)?;
+                Encode::<Termbase>::encode(field_y, writer)?;
+                Encode::<Termbase>::encode(field_z, writer)?;
+                Encode::<Termbase>::encode(field_angle, writer)?;
+                Encode::<Termbase>::encode(field_pitch, writer)?;
+                Encode::<Termbase>::encode(field_field_of_view, writer)?;
+                Encode::<Termbase>::encode(field_shift, writer)?;
             }
-            Self::Wall { object, image, x0, y0, x1, y1, bottom, top, u, v, light } => {
+            Self::Wall {
+                object: field_object,
+                image: field_image,
+                x0: field_x0,
+                y0: field_y0,
+                x1: field_x1,
+                y1: field_y1,
+                bottom: field_bottom,
+                top: field_top,
+                u: field_u,
+                v: field_v,
+                light: field_light,
+            } => {
                 writer.write_integer(49);
-                Encode::<Termbase>::encode(object, writer)?;
-                Encode::<Termbase>::encode(image, writer)?;
-                Encode::<Termbase>::encode(x0, writer)?;
-                Encode::<Termbase>::encode(y0, writer)?;
-                Encode::<Termbase>::encode(x1, writer)?;
-                Encode::<Termbase>::encode(y1, writer)?;
-                Encode::<Termbase>::encode(bottom, writer)?;
-                Encode::<Termbase>::encode(top, writer)?;
-                Encode::<Termbase>::encode(u, writer)?;
-                Encode::<Termbase>::encode(v, writer)?;
-                Encode::<Termbase>::encode(light, writer)?;
+                Encode::<Termbase>::encode(field_object, writer)?;
+                Encode::<Termbase>::encode(field_image, writer)?;
+                Encode::<Termbase>::encode(field_x0, writer)?;
+                Encode::<Termbase>::encode(field_y0, writer)?;
+                Encode::<Termbase>::encode(field_x1, writer)?;
+                Encode::<Termbase>::encode(field_y1, writer)?;
+                Encode::<Termbase>::encode(field_bottom, writer)?;
+                Encode::<Termbase>::encode(field_top, writer)?;
+                Encode::<Termbase>::encode(field_u, writer)?;
+                Encode::<Termbase>::encode(field_v, writer)?;
+                Encode::<Termbase>::encode(field_light, writer)?;
             }
-            Self::Plane { object, image, points, z, u, v, light } => {
+            Self::Plane {
+                object: field_object,
+                image: field_image,
+                points: field_points,
+                z: field_z,
+                u: field_u,
+                v: field_v,
+                light: field_light,
+            } => {
                 writer.write_integer(50);
-                Encode::<Termbase>::encode(object, writer)?;
-                Encode::<Termbase>::encode(image, writer)?;
-                Encode::<Termbase>::encode(points, writer)?;
-                Encode::<Termbase>::encode(z, writer)?;
-                Encode::<Termbase>::encode(u, writer)?;
-                Encode::<Termbase>::encode(v, writer)?;
-                Encode::<Termbase>::encode(light, writer)?;
+                Encode::<Termbase>::encode(field_object, writer)?;
+                Encode::<Termbase>::encode(field_image, writer)?;
+                Encode::<Termbase>::encode(field_points, writer)?;
+                Encode::<Termbase>::encode(field_z, writer)?;
+                Encode::<Termbase>::encode(field_u, writer)?;
+                Encode::<Termbase>::encode(field_v, writer)?;
+                Encode::<Termbase>::encode(field_light, writer)?;
             }
             Self::Billboard {
-                object,
-                image,
-                source,
-                has_pivot,
-                pivot,
-                x,
-                y,
-                z,
-                scale_x,
-                scale_y,
-                light,
+                object: field_object,
+                image: field_image,
+                source: field_source,
+                has_pivot: field_has_pivot,
+                pivot: field_pivot,
+                x: field_x,
+                y: field_y,
+                z: field_z,
+                scale_x: field_scale_x,
+                scale_y: field_scale_y,
+                light: field_light,
             } => {
                 writer.write_integer(51);
-                Encode::<Termbase>::encode(object, writer)?;
-                Encode::<Termbase>::encode(image, writer)?;
-                Encode::<Termbase>::encode(source, writer)?;
-                Encode::<Termbase>::encode(has_pivot, writer)?;
-                Encode::<Termbase>::encode(pivot, writer)?;
-                Encode::<Termbase>::encode(x, writer)?;
-                Encode::<Termbase>::encode(y, writer)?;
-                Encode::<Termbase>::encode(z, writer)?;
-                Encode::<Termbase>::encode(scale_x, writer)?;
-                Encode::<Termbase>::encode(scale_y, writer)?;
-                Encode::<Termbase>::encode(light, writer)?;
+                Encode::<Termbase>::encode(field_object, writer)?;
+                Encode::<Termbase>::encode(field_image, writer)?;
+                Encode::<Termbase>::encode(field_source, writer)?;
+                Encode::<Termbase>::encode(field_has_pivot, writer)?;
+                Encode::<Termbase>::encode(field_pivot, writer)?;
+                Encode::<Termbase>::encode(field_x, writer)?;
+                Encode::<Termbase>::encode(field_y, writer)?;
+                Encode::<Termbase>::encode(field_z, writer)?;
+                Encode::<Termbase>::encode(field_scale_x, writer)?;
+                Encode::<Termbase>::encode(field_scale_y, writer)?;
+                Encode::<Termbase>::encode(field_light, writer)?;
             }
-            Self::Background { object, image, turn_width, top } => {
+            Self::Background {
+                object: field_object,
+                image: field_image,
+                turn_width: field_turn_width,
+                top: field_top,
+            } => {
                 writer.write_integer(52);
-                Encode::<Termbase>::encode(object, writer)?;
-                Encode::<Termbase>::encode(image, writer)?;
-                Encode::<Termbase>::encode(turn_width, writer)?;
-                Encode::<Termbase>::encode(top, writer)?;
+                Encode::<Termbase>::encode(field_object, writer)?;
+                Encode::<Termbase>::encode(field_image, writer)?;
+                Encode::<Termbase>::encode(field_turn_width, writer)?;
+                Encode::<Termbase>::encode(field_top, writer)?;
             }
-            Self::Light { object, level } => {
+            Self::Light { object: field_object, level: field_level } => {
                 writer.write_integer(53);
-                Encode::<Termbase>::encode(object, writer)?;
-                Encode::<Termbase>::encode(level, writer)?;
+                Encode::<Termbase>::encode(field_object, writer)?;
+                Encode::<Termbase>::encode(field_level, writer)?;
             }
-            Self::PlaceBatch { places } => {
+            Self::PlaceBatch { places: field_places } => {
                 writer.write_integer(54);
-                Encode::<Termbase>::encode(places, writer)?;
+                Encode::<Termbase>::encode(field_places, writer)?;
             }
-            Self::LevelPlaceBatch { places } => {
+            Self::LevelPlaceBatch { places: field_places } => {
                 writer.write_integer(55);
-                Encode::<Termbase>::encode(places, writer)?;
+                Encode::<Termbase>::encode(field_places, writer)?;
             }
             Self::Mesh {
-                object,
-                image,
-                vertices,
-                triangles,
-                x,
-                y,
-                z,
-                yaw,
-                pitch,
-                roll,
-                scale,
-                light,
+                object: field_object,
+                image: field_image,
+                vertices: field_vertices,
+                triangles: field_triangles,
+                x: field_x,
+                y: field_y,
+                z: field_z,
+                yaw: field_yaw,
+                pitch: field_pitch,
+                roll: field_roll,
+                scale: field_scale,
+                light: field_light,
             } => {
                 writer.write_integer(56);
-                Encode::<Termbase>::encode(object, writer)?;
-                Encode::<Termbase>::encode(image, writer)?;
-                Encode::<Termbase>::encode(vertices, writer)?;
-                Encode::<Termbase>::encode(triangles, writer)?;
-                Encode::<Termbase>::encode(x, writer)?;
-                Encode::<Termbase>::encode(y, writer)?;
-                Encode::<Termbase>::encode(z, writer)?;
-                Encode::<Termbase>::encode(yaw, writer)?;
-                Encode::<Termbase>::encode(pitch, writer)?;
-                Encode::<Termbase>::encode(roll, writer)?;
-                Encode::<Termbase>::encode(scale, writer)?;
-                Encode::<Termbase>::encode(light, writer)?;
+                Encode::<Termbase>::encode(field_object, writer)?;
+                Encode::<Termbase>::encode(field_image, writer)?;
+                Encode::<Termbase>::encode(field_vertices, writer)?;
+                Encode::<Termbase>::encode(field_triangles, writer)?;
+                Encode::<Termbase>::encode(field_x, writer)?;
+                Encode::<Termbase>::encode(field_y, writer)?;
+                Encode::<Termbase>::encode(field_z, writer)?;
+                Encode::<Termbase>::encode(field_yaw, writer)?;
+                Encode::<Termbase>::encode(field_pitch, writer)?;
+                Encode::<Termbase>::encode(field_roll, writer)?;
+                Encode::<Termbase>::encode(field_scale, writer)?;
+                Encode::<Termbase>::encode(field_light, writer)?;
             }
-            Self::SpacePlaceBatch { places } => {
+            Self::SpacePlaceBatch { places: field_places } => {
                 writer.write_integer(57);
-                Encode::<Termbase>::encode(places, writer)?;
+                Encode::<Termbase>::encode(field_places, writer)?;
             }
-            Self::Pivot { image, x, y } => {
+            Self::Pivot { image: field_image, x: field_x, y: field_y } => {
                 writer.write_integer(58);
-                Encode::<Termbase>::encode(image, writer)?;
-                Encode::<Termbase>::encode(x, writer)?;
-                Encode::<Termbase>::encode(y, writer)?;
+                Encode::<Termbase>::encode(field_image, writer)?;
+                Encode::<Termbase>::encode(field_x, writer)?;
+                Encode::<Termbase>::encode(field_y, writer)?;
             }
             Self::ShadedImage {
-                image,
-                width,
-                height,
-                has_pivot,
-                pivot,
-                is_wide,
-                pixels,
-                shades,
-                blends,
+                image: field_image,
+                width: field_width,
+                height: field_height,
+                has_pivot: field_has_pivot,
+                pivot: field_pivot,
+                is_wide: field_is_wide,
+                pixels: field_pixels,
+                shades: field_shades,
+                blends: field_blends,
             } => {
                 writer.write_integer(59);
-                Encode::<Termbase>::encode(image, writer)?;
-                Encode::<Termbase>::encode(width, writer)?;
-                Encode::<Termbase>::encode(height, writer)?;
-                Encode::<Termbase>::encode(has_pivot, writer)?;
-                Encode::<Termbase>::encode(pivot, writer)?;
-                Encode::<Termbase>::encode(is_wide, writer)?;
-                writer.write_units(pixels)?;
-                writer.write_units(shades)?;
-                Encode::<Termbase>::encode(blends, writer)?;
+                Encode::<Termbase>::encode(field_image, writer)?;
+                Encode::<Termbase>::encode(field_width, writer)?;
+                Encode::<Termbase>::encode(field_height, writer)?;
+                Encode::<Termbase>::encode(field_has_pivot, writer)?;
+                Encode::<Termbase>::encode(field_pivot, writer)?;
+                Encode::<Termbase>::encode(field_is_wide, writer)?;
+                writer.write_units(field_pixels)?;
+                writer.write_units(field_shades)?;
+                Encode::<Termbase>::encode(field_blends, writer)?;
             }
-            Self::ImageOffset { first } => {
+            Self::ImageOffset { first: field_first } => {
                 writer.write_integer(60);
-                Encode::<Termbase>::encode(first, writer)?;
+                Encode::<Termbase>::encode(field_first, writer)?;
             }
-            Self::Layer { object, is_screen } => {
+            Self::Layer { object: field_object, is_screen: field_is_screen } => {
                 writer.write_integer(61);
-                Encode::<Termbase>::encode(object, writer)?;
-                Encode::<Termbase>::encode(is_screen, writer)?;
+                Encode::<Termbase>::encode(field_object, writer)?;
+                Encode::<Termbase>::encode(field_is_screen, writer)?;
             }
-            Self::Scroll { object, x, y } => {
+            Self::Scroll { object: field_object, x: field_x, y: field_y } => {
                 writer.write_integer(62);
-                Encode::<Termbase>::encode(object, writer)?;
-                Encode::<Termbase>::encode(x, writer)?;
-                Encode::<Termbase>::encode(y, writer)?;
+                Encode::<Termbase>::encode(field_object, writer)?;
+                Encode::<Termbase>::encode(field_x, writer)?;
+                Encode::<Termbase>::encode(field_y, writer)?;
             }
-            Self::SetSnapshotSections { sections } => {
+            Self::SetSnapshotSections { sections: field_sections } => {
                 writer.write_integer(63);
-                Encode::<Termbase>::encode(sections, writer)?;
+                Encode::<Termbase>::encode(field_sections, writer)?;
             }
         }
         Ok(())
@@ -14093,6 +15214,11 @@ impl Encode<Termbase> for Command {
 }
 
 impl Decode<Termbase> for Command {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
+    #[allow(clippy::too_many_lines, reason = "one part per item of the schema")]
     fn decode(
         reader: &mut TermbaseReader<'_>,
     ) -> Result<Self, typecast_termbase::Error> {
@@ -14102,1009 +15228,1138 @@ impl Decode<Termbase> for Command {
                 match index {
                     0 => {
                         reader.enter_field("request");
-                        let request: u32 = Decode::<Termbase>::decode(reader)?;
+                        let field_request: u32 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("version");
-                        let version: u32 = Decode::<Termbase>::decode(reader)?;
+                        let field_version: u32 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
-                        Self::Hello { request, version }
+                        Self::Hello {
+                            request: field_request,
+                            version: field_version,
+                        }
                     }
                     1 => {
                         reader.enter_field("request");
-                        let request: u32 = Decode::<Termbase>::decode(reader)?;
+                        let field_request: u32 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
-                        Self::Size { request }
+                        Self::Size {
+                            request: field_request,
+                        }
                     }
                     2 => {
                         reader.enter_field("request");
-                        let request: u32 = Decode::<Termbase>::decode(reader)?;
+                        let field_request: u32 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
-                        Self::TextSize { request }
+                        Self::TextSize {
+                            request: field_request,
+                        }
                     }
                     3 => {
                         reader.enter_field("width");
-                        let width: u32 = Decode::<Termbase>::decode(reader)?;
+                        let field_width: u32 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("height");
-                        let height: u32 = Decode::<Termbase>::decode(reader)?;
+                        let field_height: u32 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
-                        Self::Resize { width, height }
+                        Self::Resize {
+                            width: field_width,
+                            height: field_height,
+                        }
                     }
                     4 => Self::Maximize,
                     5 => Self::Restore,
                     6 => {
                         reader.enter_field("x");
-                        let x: i32 = Decode::<Termbase>::decode(reader)?;
+                        let field_x: i32 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("y");
-                        let y: i32 = Decode::<Termbase>::decode(reader)?;
+                        let field_y: i32 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
-                        Self::Move { x, y }
+                        Self::Move {
+                            x: field_x,
+                            y: field_y,
+                        }
                     }
                     7 => {
                         reader.enter_field("text");
-                        let text: String = Decode::<Termbase>::decode(reader)?;
+                        let field_text: String = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
-                        Self::Title { text }
+                        Self::Title { text: field_text }
                     }
                     8 => {
                         reader.enter_field("side");
-                        let side: DockSide = Decode::<Termbase>::decode(reader)?;
+                        let field_side: DockSide = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
-                        Self::Dock { side }
+                        Self::Dock { side: field_side }
                     }
                     9 => {
                         reader.enter_field("count");
-                        let count: u32 = Decode::<Termbase>::decode(reader)?;
+                        let field_count: u32 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
-                        Self::RemoveLines { count }
+                        Self::RemoveLines {
+                            count: field_count,
+                        }
                     }
                     10 => {
                         reader.enter_field("index");
-                        let index: u32 = Decode::<Termbase>::decode(reader)?;
+                        let field_index: u32 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("text");
-                        let text: String = Decode::<Termbase>::decode(reader)?;
+                        let field_text: String = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
-                        Self::ReplaceLine { index, text }
+                        Self::ReplaceLine {
+                            index: field_index,
+                            text: field_text,
+                        }
                     }
                     11 => {
                         reader.enter_field("is_locked");
-                        let is_locked: bool = Decode::<Termbase>::decode(reader)?;
+                        let field_is_locked: bool = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
-                        Self::ScrollLock { is_locked }
+                        Self::ScrollLock {
+                            is_locked: field_is_locked,
+                        }
                     }
                     12 => {
                         reader.enter_field("transaction");
-                        let transaction: u32 = Decode::<Termbase>::decode(reader)?;
+                        let field_transaction: u32 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
-                        Self::Begin { transaction }
+                        Self::Begin {
+                            transaction: field_transaction,
+                        }
                     }
                     13 => {
                         reader.enter_field("transaction");
-                        let transaction: u32 = Decode::<Termbase>::decode(reader)?;
+                        let field_transaction: u32 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("command_count");
-                        let command_count: u32 = Decode::<Termbase>::decode(reader)?;
+                        let field_command_count: u32 = Decode::<
+                            Termbase,
+                        >::decode(reader)?;
                         reader.exit();
                         Self::Commit {
-                            transaction,
-                            command_count,
+                            transaction: field_transaction,
+                            command_count: field_command_count,
                         }
                     }
                     14 => {
                         reader.enter_field("first");
-                        let first: u32 = Decode::<Termbase>::decode(reader)?;
+                        let field_first: u32 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("colors");
-                        let colors: Vec<u32> = Decode::<Termbase>::decode(reader)?;
+                        let field_colors: Vec<u32> = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
-                        Self::Palette { first, colors }
+                        Self::Palette {
+                            first: field_first,
+                            colors: field_colors,
+                        }
                     }
                     15 => {
                         reader.enter_field("image");
-                        let image: u32 = Decode::<Termbase>::decode(reader)?;
+                        let field_image: u32 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("width");
-                        let width: u32 = Decode::<Termbase>::decode(reader)?;
+                        let field_width: u32 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("height");
-                        let height: u32 = Decode::<Termbase>::decode(reader)?;
+                        let field_height: u32 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("has_pivot");
-                        let has_pivot: bool = Decode::<Termbase>::decode(reader)?;
+                        let field_has_pivot: bool = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("pivot");
-                        let pivot: Point = Decode::<Termbase>::decode(reader)?;
+                        let field_pivot: Point = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("pixels");
-                        let pixels: Vec<u16> = reader.read_units()?;
+                        let field_pixels: Vec<u16> = reader.read_units()?;
                         reader.exit();
                         Self::Image {
-                            image,
-                            width,
-                            height,
-                            has_pivot,
-                            pivot,
-                            pixels,
+                            image: field_image,
+                            width: field_width,
+                            height: field_height,
+                            has_pivot: field_has_pivot,
+                            pivot: field_pivot,
+                            pixels: field_pixels,
                         }
                     }
                     16 => {
                         reader.enter_field("image");
-                        let image: u32 = Decode::<Termbase>::decode(reader)?;
+                        let field_image: u32 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("pixels");
-                        let pixels: Vec<u16> = reader.read_units()?;
+                        let field_pixels: Vec<u16> = reader.read_units()?;
                         reader.exit();
-                        Self::Frame { image, pixels }
+                        Self::Frame {
+                            image: field_image,
+                            pixels: field_pixels,
+                        }
                     }
                     17 => {
                         reader.enter_field("image");
-                        let image: u32 = Decode::<Termbase>::decode(reader)?;
+                        let field_image: u32 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("area");
-                        let area: Area = Decode::<Termbase>::decode(reader)?;
+                        let field_area: Area = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("pixels");
-                        let pixels: Vec<u16> = reader.read_units()?;
+                        let field_pixels: Vec<u16> = reader.read_units()?;
                         reader.exit();
-                        Self::Patch { image, area, pixels }
+                        Self::Patch {
+                            image: field_image,
+                            area: field_area,
+                            pixels: field_pixels,
+                        }
                     }
                     18 => {
                         reader.enter_field("image");
-                        let image: u32 = Decode::<Termbase>::decode(reader)?;
+                        let field_image: u32 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("area");
-                        let area: Area = Decode::<Termbase>::decode(reader)?;
+                        let field_area: Area = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("color");
-                        let color: u16 = Decode::<Termbase>::decode(reader)?;
+                        let field_color: u16 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
-                        Self::Fill { image, area, color }
+                        Self::Fill {
+                            image: field_image,
+                            area: field_area,
+                            color: field_color,
+                        }
                     }
                     19 => {
                         reader.enter_field("image");
-                        let image: u32 = Decode::<Termbase>::decode(reader)?;
+                        let field_image: u32 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("source");
-                        let source: u32 = Decode::<Termbase>::decode(reader)?;
+                        let field_source: u32 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("area");
-                        let area: Area = Decode::<Termbase>::decode(reader)?;
+                        let field_area: Area = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("source_area");
-                        let source_area: Area = Decode::<Termbase>::decode(reader)?;
+                        let field_source_area: Area = Decode::<
+                            Termbase,
+                        >::decode(reader)?;
                         reader.exit();
                         reader.enter_field("shade");
-                        let shade: u8 = Decode::<Termbase>::decode(reader)?;
+                        let field_shade: u8 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         Self::Blit {
-                            image,
-                            source,
-                            area,
-                            source_area,
-                            shade,
+                            image: field_image,
+                            source: field_source,
+                            area: field_area,
+                            source_area: field_source_area,
+                            shade: field_shade,
                         }
                     }
                     20 => {
                         reader.enter_field("image");
-                        let image: u32 = Decode::<Termbase>::decode(reader)?;
+                        let field_image: u32 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("source");
-                        let source: u32 = Decode::<Termbase>::decode(reader)?;
+                        let field_source: u32 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("columns");
-                        let columns: Vec<Column> = Decode::<Termbase>::decode(reader)?;
+                        let field_columns: Vec<Column> = Decode::<
+                            Termbase,
+                        >::decode(reader)?;
                         reader.exit();
                         Self::ColumnBatch {
-                            image,
-                            source,
-                            columns,
+                            image: field_image,
+                            source: field_source,
+                            columns: field_columns,
                         }
                     }
                     21 => {
                         reader.enter_field("image");
-                        let image: u32 = Decode::<Termbase>::decode(reader)?;
+                        let field_image: u32 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("source");
-                        let source: u32 = Decode::<Termbase>::decode(reader)?;
+                        let field_source: u32 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("spans");
-                        let spans: Vec<Span> = Decode::<Termbase>::decode(reader)?;
+                        let field_spans: Vec<Span> = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         Self::SpanBatch {
-                            image,
-                            source,
-                            spans,
+                            image: field_image,
+                            source: field_source,
+                            spans: field_spans,
                         }
                     }
                     22 => {
                         reader.enter_field("image");
-                        let image: u32 = Decode::<Termbase>::decode(reader)?;
+                        let field_image: u32 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("lines");
-                        let lines: Vec<Line> = Decode::<Termbase>::decode(reader)?;
+                        let field_lines: Vec<Line> = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
-                        Self::LineBatch { image, lines }
+                        Self::LineBatch {
+                            image: field_image,
+                            lines: field_lines,
+                        }
                     }
                     23 => {
                         reader.enter_field("image");
-                        let image: u32 = Decode::<Termbase>::decode(reader)?;
+                        let field_image: u32 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
-                        Self::DestroyImage { image }
+                        Self::DestroyImage {
+                            image: field_image,
+                        }
                     }
                     24 => {
                         reader.enter_field("kind");
-                        let kind: SceneKind = Decode::<Termbase>::decode(reader)?;
+                        let field_kind: SceneKind = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("area");
-                        let area: SceneRectangle = Decode::<Termbase>::decode(reader)?;
+                        let field_area: SceneRectangle = Decode::<
+                            Termbase,
+                        >::decode(reader)?;
                         reader.exit();
                         reader.enter_field("scale");
-                        let scale: f64 = Decode::<Termbase>::decode(reader)?;
+                        let field_scale: f64 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("background");
-                        let background: u32 = Decode::<Termbase>::decode(reader)?;
+                        let field_background: u32 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         Self::Scene {
-                            kind,
-                            area,
-                            scale,
-                            background,
+                            kind: field_kind,
+                            area: field_area,
+                            scale: field_scale,
+                            background: field_background,
                         }
                     }
                     25 => {
                         reader.enter_field("area");
-                        let area: SceneRectangle = Decode::<Termbase>::decode(reader)?;
+                        let field_area: SceneRectangle = Decode::<
+                            Termbase,
+                        >::decode(reader)?;
                         reader.exit();
                         reader.enter_field("scale");
-                        let scale: f64 = Decode::<Termbase>::decode(reader)?;
+                        let field_scale: f64 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
-                        Self::SceneArea { area, scale }
+                        Self::SceneArea {
+                            area: field_area,
+                            scale: field_scale,
+                        }
                     }
                     26 => {
                         reader.enter_field("x");
-                        let x: f64 = Decode::<Termbase>::decode(reader)?;
+                        let field_x: f64 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("y");
-                        let y: f64 = Decode::<Termbase>::decode(reader)?;
+                        let field_y: f64 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("zoom");
-                        let zoom: f64 = Decode::<Termbase>::decode(reader)?;
+                        let field_zoom: f64 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
-                        Self::Camera { x, y, zoom }
+                        Self::Camera {
+                            x: field_x,
+                            y: field_y,
+                            zoom: field_zoom,
+                        }
                     }
                     27 => Self::Show,
                     28 => Self::DestroyScene,
                     29 => {
                         reader.enter_field("object");
-                        let object: u32 = Decode::<Termbase>::decode(reader)?;
+                        let field_object: u32 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("image");
-                        let image: u32 = Decode::<Termbase>::decode(reader)?;
+                        let field_image: u32 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("source");
-                        let source: Area = Decode::<Termbase>::decode(reader)?;
+                        let field_source: Area = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("has_pivot");
-                        let has_pivot: bool = Decode::<Termbase>::decode(reader)?;
+                        let field_has_pivot: bool = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("pivot");
-                        let pivot: Point = Decode::<Termbase>::decode(reader)?;
+                        let field_pivot: Point = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("placement");
-                        let placement: Placement = Decode::<Termbase>::decode(reader)?;
+                        let field_placement: Placement = Decode::<
+                            Termbase,
+                        >::decode(reader)?;
                         reader.exit();
                         reader.enter_field("order");
-                        let order: i32 = Decode::<Termbase>::decode(reader)?;
+                        let field_order: i32 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         Self::Sprite {
-                            object,
-                            image,
-                            source,
-                            has_pivot,
-                            pivot,
-                            placement,
-                            order,
+                            object: field_object,
+                            image: field_image,
+                            source: field_source,
+                            has_pivot: field_has_pivot,
+                            pivot: field_pivot,
+                            placement: field_placement,
+                            order: field_order,
                         }
                     }
                     30 => {
                         reader.enter_field("object");
-                        let object: u32 = Decode::<Termbase>::decode(reader)?;
+                        let field_object: u32 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("area");
-                        let area: ShapeArea = Decode::<Termbase>::decode(reader)?;
+                        let field_area: ShapeArea = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("fill");
-                        let fill: u32 = Decode::<Termbase>::decode(reader)?;
+                        let field_fill: u32 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("outline");
-                        let outline: u32 = Decode::<Termbase>::decode(reader)?;
+                        let field_outline: u32 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("outline_width");
-                        let outline_width: f64 = Decode::<Termbase>::decode(reader)?;
+                        let field_outline_width: f64 = Decode::<
+                            Termbase,
+                        >::decode(reader)?;
                         reader.exit();
                         reader.enter_field("placement");
-                        let placement: Placement = Decode::<Termbase>::decode(reader)?;
+                        let field_placement: Placement = Decode::<
+                            Termbase,
+                        >::decode(reader)?;
                         reader.exit();
                         reader.enter_field("order");
-                        let order: i32 = Decode::<Termbase>::decode(reader)?;
+                        let field_order: i32 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         Self::Rectangle {
-                            object,
-                            area,
-                            fill,
-                            outline,
-                            outline_width,
-                            placement,
-                            order,
+                            object: field_object,
+                            area: field_area,
+                            fill: field_fill,
+                            outline: field_outline,
+                            outline_width: field_outline_width,
+                            placement: field_placement,
+                            order: field_order,
                         }
                     }
                     31 => {
                         reader.enter_field("object");
-                        let object: u32 = Decode::<Termbase>::decode(reader)?;
+                        let field_object: u32 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("center");
-                        let center: Point = Decode::<Termbase>::decode(reader)?;
+                        let field_center: Point = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("radius");
-                        let radius: f64 = Decode::<Termbase>::decode(reader)?;
+                        let field_radius: f64 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("fill");
-                        let fill: u32 = Decode::<Termbase>::decode(reader)?;
+                        let field_fill: u32 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("outline");
-                        let outline: u32 = Decode::<Termbase>::decode(reader)?;
+                        let field_outline: u32 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("outline_width");
-                        let outline_width: f64 = Decode::<Termbase>::decode(reader)?;
+                        let field_outline_width: f64 = Decode::<
+                            Termbase,
+                        >::decode(reader)?;
                         reader.exit();
                         reader.enter_field("placement");
-                        let placement: Placement = Decode::<Termbase>::decode(reader)?;
+                        let field_placement: Placement = Decode::<
+                            Termbase,
+                        >::decode(reader)?;
                         reader.exit();
                         reader.enter_field("order");
-                        let order: i32 = Decode::<Termbase>::decode(reader)?;
+                        let field_order: i32 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         Self::Circle {
-                            object,
-                            center,
-                            radius,
-                            fill,
-                            outline,
-                            outline_width,
-                            placement,
-                            order,
+                            object: field_object,
+                            center: field_center,
+                            radius: field_radius,
+                            fill: field_fill,
+                            outline: field_outline,
+                            outline_width: field_outline_width,
+                            placement: field_placement,
+                            order: field_order,
                         }
                     }
                     32 => {
                         reader.enter_field("object");
-                        let object: u32 = Decode::<Termbase>::decode(reader)?;
+                        let field_object: u32 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("points");
-                        let points: Vec<Point> = Decode::<Termbase>::decode(reader)?;
+                        let field_points: Vec<Point> = Decode::<
+                            Termbase,
+                        >::decode(reader)?;
                         reader.exit();
                         reader.enter_field("fill");
-                        let fill: u32 = Decode::<Termbase>::decode(reader)?;
+                        let field_fill: u32 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("outline");
-                        let outline: u32 = Decode::<Termbase>::decode(reader)?;
+                        let field_outline: u32 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("outline_width");
-                        let outline_width: f64 = Decode::<Termbase>::decode(reader)?;
+                        let field_outline_width: f64 = Decode::<
+                            Termbase,
+                        >::decode(reader)?;
                         reader.exit();
                         reader.enter_field("placement");
-                        let placement: Placement = Decode::<Termbase>::decode(reader)?;
+                        let field_placement: Placement = Decode::<
+                            Termbase,
+                        >::decode(reader)?;
                         reader.exit();
                         reader.enter_field("order");
-                        let order: i32 = Decode::<Termbase>::decode(reader)?;
+                        let field_order: i32 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         Self::Polygon {
-                            object,
-                            points,
-                            fill,
-                            outline,
-                            outline_width,
-                            placement,
-                            order,
+                            object: field_object,
+                            points: field_points,
+                            fill: field_fill,
+                            outline: field_outline,
+                            outline_width: field_outline_width,
+                            placement: field_placement,
+                            order: field_order,
                         }
                     }
                     33 => {
                         reader.enter_field("object");
-                        let object: u32 = Decode::<Termbase>::decode(reader)?;
+                        let field_object: u32 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("x0");
-                        let x0: f64 = Decode::<Termbase>::decode(reader)?;
+                        let field_x0: f64 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("y0");
-                        let y0: f64 = Decode::<Termbase>::decode(reader)?;
+                        let field_y0: f64 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("x1");
-                        let x1: f64 = Decode::<Termbase>::decode(reader)?;
+                        let field_x1: f64 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("y1");
-                        let y1: f64 = Decode::<Termbase>::decode(reader)?;
+                        let field_y1: f64 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("color");
-                        let color: u32 = Decode::<Termbase>::decode(reader)?;
+                        let field_color: u32 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("width");
-                        let width: f64 = Decode::<Termbase>::decode(reader)?;
+                        let field_width: f64 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("placement");
-                        let placement: Placement = Decode::<Termbase>::decode(reader)?;
+                        let field_placement: Placement = Decode::<
+                            Termbase,
+                        >::decode(reader)?;
                         reader.exit();
                         reader.enter_field("order");
-                        let order: i32 = Decode::<Termbase>::decode(reader)?;
+                        let field_order: i32 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         Self::Segment {
-                            object,
-                            x0,
-                            y0,
-                            x1,
-                            y1,
-                            color,
-                            width,
-                            placement,
-                            order,
+                            object: field_object,
+                            x0: field_x0,
+                            y0: field_y0,
+                            x1: field_x1,
+                            y1: field_y1,
+                            color: field_color,
+                            width: field_width,
+                            placement: field_placement,
+                            order: field_order,
                         }
                     }
                     34 => {
                         reader.enter_field("object");
-                        let object: u32 = Decode::<Termbase>::decode(reader)?;
+                        let field_object: u32 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("text");
-                        let text: String = Decode::<Termbase>::decode(reader)?;
+                        let field_text: String = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("size");
-                        let size: u32 = Decode::<Termbase>::decode(reader)?;
+                        let field_size: u32 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("color");
-                        let color: u32 = Decode::<Termbase>::decode(reader)?;
+                        let field_color: u32 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("is_sharp");
-                        let is_sharp: bool = Decode::<Termbase>::decode(reader)?;
+                        let field_is_sharp: bool = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("placement");
-                        let placement: Placement = Decode::<Termbase>::decode(reader)?;
+                        let field_placement: Placement = Decode::<
+                            Termbase,
+                        >::decode(reader)?;
                         reader.exit();
                         reader.enter_field("order");
-                        let order: i32 = Decode::<Termbase>::decode(reader)?;
+                        let field_order: i32 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         Self::Text {
-                            object,
-                            text,
-                            size,
-                            color,
-                            is_sharp,
-                            placement,
-                            order,
+                            object: field_object,
+                            text: field_text,
+                            size: field_size,
+                            color: field_color,
+                            is_sharp: field_is_sharp,
+                            placement: field_placement,
+                            order: field_order,
                         }
                     }
                     35 => {
                         reader.enter_field("object");
-                        let object: u32 = Decode::<Termbase>::decode(reader)?;
+                        let field_object: u32 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("image");
-                        let image: u32 = Decode::<Termbase>::decode(reader)?;
+                        let field_image: u32 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("tile_width");
-                        let tile_width: u32 = Decode::<Termbase>::decode(reader)?;
+                        let field_tile_width: u32 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("tile_height");
-                        let tile_height: u32 = Decode::<Termbase>::decode(reader)?;
+                        let field_tile_height: u32 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("columns");
-                        let columns: u32 = Decode::<Termbase>::decode(reader)?;
+                        let field_columns: u32 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("rows");
-                        let rows: u32 = Decode::<Termbase>::decode(reader)?;
+                        let field_rows: u32 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("tiles");
-                        let tiles: Vec<u16> = reader.read_units()?;
+                        let field_tiles: Vec<u16> = reader.read_units()?;
                         reader.exit();
                         reader.enter_field("placement");
-                        let placement: Placement = Decode::<Termbase>::decode(reader)?;
+                        let field_placement: Placement = Decode::<
+                            Termbase,
+                        >::decode(reader)?;
                         reader.exit();
                         reader.enter_field("order");
-                        let order: i32 = Decode::<Termbase>::decode(reader)?;
+                        let field_order: i32 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         Self::Tilemap {
-                            object,
-                            image,
-                            tile_width,
-                            tile_height,
-                            columns,
-                            rows,
-                            tiles,
-                            placement,
-                            order,
+                            object: field_object,
+                            image: field_image,
+                            tile_width: field_tile_width,
+                            tile_height: field_tile_height,
+                            columns: field_columns,
+                            rows: field_rows,
+                            tiles: field_tiles,
+                            placement: field_placement,
+                            order: field_order,
                         }
                     }
                     36 => {
                         reader.enter_field("object");
-                        let object: u32 = Decode::<Termbase>::decode(reader)?;
+                        let field_object: u32 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("x");
-                        let x: f64 = Decode::<Termbase>::decode(reader)?;
+                        let field_x: f64 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("y");
-                        let y: f64 = Decode::<Termbase>::decode(reader)?;
+                        let field_y: f64 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
-                        Self::Place { object, x, y }
+                        Self::Place {
+                            object: field_object,
+                            x: field_x,
+                            y: field_y,
+                        }
                     }
                     37 => {
                         reader.enter_field("object");
-                        let object: u32 = Decode::<Termbase>::decode(reader)?;
+                        let field_object: u32 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("rotation");
-                        let rotation: f64 = Decode::<Termbase>::decode(reader)?;
+                        let field_rotation: f64 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
-                        Self::Rotate { object, rotation }
+                        Self::Rotate {
+                            object: field_object,
+                            rotation: field_rotation,
+                        }
                     }
                     38 => {
                         reader.enter_field("object");
-                        let object: u32 = Decode::<Termbase>::decode(reader)?;
+                        let field_object: u32 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("scale_x");
-                        let scale_x: f64 = Decode::<Termbase>::decode(reader)?;
+                        let field_scale_x: f64 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("scale_y");
-                        let scale_y: f64 = Decode::<Termbase>::decode(reader)?;
+                        let field_scale_y: f64 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         Self::Scale {
-                            object,
-                            scale_x,
-                            scale_y,
+                            object: field_object,
+                            scale_x: field_scale_x,
+                            scale_y: field_scale_y,
                         }
                     }
                     39 => {
                         reader.enter_field("object");
-                        let object: u32 = Decode::<Termbase>::decode(reader)?;
+                        let field_object: u32 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("order");
-                        let order: i32 = Decode::<Termbase>::decode(reader)?;
+                        let field_order: i32 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
-                        Self::Order { object, order }
+                        Self::Order {
+                            object: field_object,
+                            order: field_order,
+                        }
                     }
                     40 => {
                         reader.enter_field("object");
-                        let object: u32 = Decode::<Termbase>::decode(reader)?;
+                        let field_object: u32 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("color");
-                        let color: u32 = Decode::<Termbase>::decode(reader)?;
+                        let field_color: u32 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
-                        Self::Tint { object, color }
+                        Self::Tint {
+                            object: field_object,
+                            color: field_color,
+                        }
                     }
                     41 => {
                         reader.enter_field("object");
-                        let object: u32 = Decode::<Termbase>::decode(reader)?;
+                        let field_object: u32 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("is_visible");
-                        let is_visible: bool = Decode::<Termbase>::decode(reader)?;
+                        let field_is_visible: bool = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         Self::Visibility {
-                            object,
-                            is_visible,
+                            object: field_object,
+                            is_visible: field_is_visible,
                         }
                     }
                     42 => {
                         reader.enter_field("object");
-                        let object: u32 = Decode::<Termbase>::decode(reader)?;
+                        let field_object: u32 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("image");
-                        let image: u32 = Decode::<Termbase>::decode(reader)?;
+                        let field_image: u32 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("source");
-                        let source: Area = Decode::<Termbase>::decode(reader)?;
+                        let field_source: Area = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         Self::SetSprite {
-                            object,
-                            image,
-                            source,
+                            object: field_object,
+                            image: field_image,
+                            source: field_source,
                         }
                     }
                     43 => {
                         reader.enter_field("object");
-                        let object: u32 = Decode::<Termbase>::decode(reader)?;
+                        let field_object: u32 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("text");
-                        let text: String = Decode::<Termbase>::decode(reader)?;
+                        let field_text: String = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
-                        Self::SetText { object, text }
+                        Self::SetText {
+                            object: field_object,
+                            text: field_text,
+                        }
                     }
                     44 => {
                         reader.enter_field("object");
-                        let object: u32 = Decode::<Termbase>::decode(reader)?;
+                        let field_object: u32 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("area");
-                        let area: Area = Decode::<Termbase>::decode(reader)?;
+                        let field_area: Area = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("tiles");
-                        let tiles: Vec<u16> = reader.read_units()?;
+                        let field_tiles: Vec<u16> = reader.read_units()?;
                         reader.exit();
                         Self::SetTiles {
-                            object,
-                            area,
-                            tiles,
+                            object: field_object,
+                            area: field_area,
+                            tiles: field_tiles,
                         }
                     }
                     45 => {
                         reader.enter_field("object");
-                        let object: u32 = Decode::<Termbase>::decode(reader)?;
+                        let field_object: u32 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
-                        Self::DestroyObject { object }
+                        Self::DestroyObject {
+                            object: field_object,
+                        }
                     }
                     46 => {
                         reader.enter_field("distance");
-                        let distance: f64 = Decode::<Termbase>::decode(reader)?;
+                        let field_distance: f64 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("level");
-                        let level: u8 = Decode::<Termbase>::decode(reader)?;
+                        let field_level: u8 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
-                        Self::Fade { distance, level }
+                        Self::Fade {
+                            distance: field_distance,
+                            level: field_level,
+                        }
                     }
                     47 => {
                         reader.enter_field("color");
-                        let color: u32 = Decode::<Termbase>::decode(reader)?;
+                        let field_color: u32 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
-                        Self::Flash { color }
+                        Self::Flash { color: field_color }
                     }
                     48 => {
                         reader.enter_field("x");
-                        let x: f64 = Decode::<Termbase>::decode(reader)?;
+                        let field_x: f64 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("y");
-                        let y: f64 = Decode::<Termbase>::decode(reader)?;
+                        let field_y: f64 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("z");
-                        let z: f64 = Decode::<Termbase>::decode(reader)?;
+                        let field_z: f64 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("angle");
-                        let angle: f64 = Decode::<Termbase>::decode(reader)?;
+                        let field_angle: f64 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("pitch");
-                        let pitch: f64 = Decode::<Termbase>::decode(reader)?;
+                        let field_pitch: f64 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("field_of_view");
-                        let field_of_view: f64 = Decode::<Termbase>::decode(reader)?;
+                        let field_field_of_view: f64 = Decode::<
+                            Termbase,
+                        >::decode(reader)?;
                         reader.exit();
                         reader.enter_field("shift");
-                        let shift: f64 = Decode::<Termbase>::decode(reader)?;
+                        let field_shift: f64 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         Self::LevelCamera {
-                            x,
-                            y,
-                            z,
-                            angle,
-                            pitch,
-                            field_of_view,
-                            shift,
+                            x: field_x,
+                            y: field_y,
+                            z: field_z,
+                            angle: field_angle,
+                            pitch: field_pitch,
+                            field_of_view: field_field_of_view,
+                            shift: field_shift,
                         }
                     }
                     49 => {
                         reader.enter_field("object");
-                        let object: u32 = Decode::<Termbase>::decode(reader)?;
+                        let field_object: u32 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("image");
-                        let image: u32 = Decode::<Termbase>::decode(reader)?;
+                        let field_image: u32 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("x0");
-                        let x0: f64 = Decode::<Termbase>::decode(reader)?;
+                        let field_x0: f64 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("y0");
-                        let y0: f64 = Decode::<Termbase>::decode(reader)?;
+                        let field_y0: f64 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("x1");
-                        let x1: f64 = Decode::<Termbase>::decode(reader)?;
+                        let field_x1: f64 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("y1");
-                        let y1: f64 = Decode::<Termbase>::decode(reader)?;
+                        let field_y1: f64 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("bottom");
-                        let bottom: f64 = Decode::<Termbase>::decode(reader)?;
+                        let field_bottom: f64 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("top");
-                        let top: f64 = Decode::<Termbase>::decode(reader)?;
+                        let field_top: f64 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("u");
-                        let u: f64 = Decode::<Termbase>::decode(reader)?;
+                        let field_u: f64 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("v");
-                        let v: f64 = Decode::<Termbase>::decode(reader)?;
+                        let field_v: f64 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("light");
-                        let light: u8 = Decode::<Termbase>::decode(reader)?;
+                        let field_light: u8 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         Self::Wall {
-                            object,
-                            image,
-                            x0,
-                            y0,
-                            x1,
-                            y1,
-                            bottom,
-                            top,
-                            u,
-                            v,
-                            light,
+                            object: field_object,
+                            image: field_image,
+                            x0: field_x0,
+                            y0: field_y0,
+                            x1: field_x1,
+                            y1: field_y1,
+                            bottom: field_bottom,
+                            top: field_top,
+                            u: field_u,
+                            v: field_v,
+                            light: field_light,
                         }
                     }
                     50 => {
                         reader.enter_field("object");
-                        let object: u32 = Decode::<Termbase>::decode(reader)?;
+                        let field_object: u32 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("image");
-                        let image: u32 = Decode::<Termbase>::decode(reader)?;
+                        let field_image: u32 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("points");
-                        let points: Vec<Point> = Decode::<Termbase>::decode(reader)?;
+                        let field_points: Vec<Point> = Decode::<
+                            Termbase,
+                        >::decode(reader)?;
                         reader.exit();
                         reader.enter_field("z");
-                        let z: f64 = Decode::<Termbase>::decode(reader)?;
+                        let field_z: f64 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("u");
-                        let u: f64 = Decode::<Termbase>::decode(reader)?;
+                        let field_u: f64 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("v");
-                        let v: f64 = Decode::<Termbase>::decode(reader)?;
+                        let field_v: f64 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("light");
-                        let light: u8 = Decode::<Termbase>::decode(reader)?;
+                        let field_light: u8 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         Self::Plane {
-                            object,
-                            image,
-                            points,
-                            z,
-                            u,
-                            v,
-                            light,
+                            object: field_object,
+                            image: field_image,
+                            points: field_points,
+                            z: field_z,
+                            u: field_u,
+                            v: field_v,
+                            light: field_light,
                         }
                     }
                     51 => {
                         reader.enter_field("object");
-                        let object: u32 = Decode::<Termbase>::decode(reader)?;
+                        let field_object: u32 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("image");
-                        let image: u32 = Decode::<Termbase>::decode(reader)?;
+                        let field_image: u32 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("source");
-                        let source: Area = Decode::<Termbase>::decode(reader)?;
+                        let field_source: Area = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("has_pivot");
-                        let has_pivot: bool = Decode::<Termbase>::decode(reader)?;
+                        let field_has_pivot: bool = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("pivot");
-                        let pivot: Point = Decode::<Termbase>::decode(reader)?;
+                        let field_pivot: Point = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("x");
-                        let x: f64 = Decode::<Termbase>::decode(reader)?;
+                        let field_x: f64 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("y");
-                        let y: f64 = Decode::<Termbase>::decode(reader)?;
+                        let field_y: f64 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("z");
-                        let z: f64 = Decode::<Termbase>::decode(reader)?;
+                        let field_z: f64 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("scale_x");
-                        let scale_x: f64 = Decode::<Termbase>::decode(reader)?;
+                        let field_scale_x: f64 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("scale_y");
-                        let scale_y: f64 = Decode::<Termbase>::decode(reader)?;
+                        let field_scale_y: f64 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("light");
-                        let light: u8 = Decode::<Termbase>::decode(reader)?;
+                        let field_light: u8 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         Self::Billboard {
-                            object,
-                            image,
-                            source,
-                            has_pivot,
-                            pivot,
-                            x,
-                            y,
-                            z,
-                            scale_x,
-                            scale_y,
-                            light,
+                            object: field_object,
+                            image: field_image,
+                            source: field_source,
+                            has_pivot: field_has_pivot,
+                            pivot: field_pivot,
+                            x: field_x,
+                            y: field_y,
+                            z: field_z,
+                            scale_x: field_scale_x,
+                            scale_y: field_scale_y,
+                            light: field_light,
                         }
                     }
                     52 => {
                         reader.enter_field("object");
-                        let object: u32 = Decode::<Termbase>::decode(reader)?;
+                        let field_object: u32 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("image");
-                        let image: u32 = Decode::<Termbase>::decode(reader)?;
+                        let field_image: u32 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("turn_width");
-                        let turn_width: u32 = Decode::<Termbase>::decode(reader)?;
+                        let field_turn_width: u32 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("top");
-                        let top: f64 = Decode::<Termbase>::decode(reader)?;
+                        let field_top: f64 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         Self::Background {
-                            object,
-                            image,
-                            turn_width,
-                            top,
+                            object: field_object,
+                            image: field_image,
+                            turn_width: field_turn_width,
+                            top: field_top,
                         }
                     }
                     53 => {
                         reader.enter_field("object");
-                        let object: u32 = Decode::<Termbase>::decode(reader)?;
+                        let field_object: u32 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("level");
-                        let level: u8 = Decode::<Termbase>::decode(reader)?;
+                        let field_level: u8 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
-                        Self::Light { object, level }
+                        Self::Light {
+                            object: field_object,
+                            level: field_level,
+                        }
                     }
                     54 => {
                         reader.enter_field("places");
-                        let places: Vec<FlatPlace> = Decode::<Termbase>::decode(reader)?;
-                        reader.exit();
-                        Self::PlaceBatch { places }
-                    }
-                    55 => {
-                        reader.enter_field("places");
-                        let places: Vec<LevelPlace> = Decode::<
+                        let field_places: Vec<FlatPlace> = Decode::<
                             Termbase,
                         >::decode(reader)?;
                         reader.exit();
-                        Self::LevelPlaceBatch { places }
+                        Self::PlaceBatch {
+                            places: field_places,
+                        }
+                    }
+                    55 => {
+                        reader.enter_field("places");
+                        let field_places: Vec<LevelPlace> = Decode::<
+                            Termbase,
+                        >::decode(reader)?;
+                        reader.exit();
+                        Self::LevelPlaceBatch {
+                            places: field_places,
+                        }
                     }
                     56 => {
                         reader.enter_field("object");
-                        let object: u32 = Decode::<Termbase>::decode(reader)?;
+                        let field_object: u32 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("image");
-                        let image: u32 = Decode::<Termbase>::decode(reader)?;
+                        let field_image: u32 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("vertices");
-                        let vertices: Vec<MeshVertex> = Decode::<
+                        let field_vertices: Vec<MeshVertex> = Decode::<
                             Termbase,
                         >::decode(reader)?;
                         reader.exit();
                         reader.enter_field("triangles");
-                        let triangles: Vec<MeshTriangle> = Decode::<
+                        let field_triangles: Vec<MeshTriangle> = Decode::<
                             Termbase,
                         >::decode(reader)?;
                         reader.exit();
                         reader.enter_field("x");
-                        let x: f64 = Decode::<Termbase>::decode(reader)?;
+                        let field_x: f64 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("y");
-                        let y: f64 = Decode::<Termbase>::decode(reader)?;
+                        let field_y: f64 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("z");
-                        let z: f64 = Decode::<Termbase>::decode(reader)?;
+                        let field_z: f64 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("yaw");
-                        let yaw: f64 = Decode::<Termbase>::decode(reader)?;
+                        let field_yaw: f64 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("pitch");
-                        let pitch: f64 = Decode::<Termbase>::decode(reader)?;
+                        let field_pitch: f64 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("roll");
-                        let roll: f64 = Decode::<Termbase>::decode(reader)?;
+                        let field_roll: f64 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("scale");
-                        let scale: f64 = Decode::<Termbase>::decode(reader)?;
+                        let field_scale: f64 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("light");
-                        let light: u8 = Decode::<Termbase>::decode(reader)?;
+                        let field_light: u8 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         Self::Mesh {
-                            object,
-                            image,
-                            vertices,
-                            triangles,
-                            x,
-                            y,
-                            z,
-                            yaw,
-                            pitch,
-                            roll,
-                            scale,
-                            light,
+                            object: field_object,
+                            image: field_image,
+                            vertices: field_vertices,
+                            triangles: field_triangles,
+                            x: field_x,
+                            y: field_y,
+                            z: field_z,
+                            yaw: field_yaw,
+                            pitch: field_pitch,
+                            roll: field_roll,
+                            scale: field_scale,
+                            light: field_light,
                         }
                     }
                     57 => {
                         reader.enter_field("places");
-                        let places: Vec<SpacePlace> = Decode::<
+                        let field_places: Vec<SpacePlace> = Decode::<
                             Termbase,
                         >::decode(reader)?;
                         reader.exit();
-                        Self::SpacePlaceBatch { places }
+                        Self::SpacePlaceBatch {
+                            places: field_places,
+                        }
                     }
                     58 => {
                         reader.enter_field("image");
-                        let image: u32 = Decode::<Termbase>::decode(reader)?;
+                        let field_image: u32 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("x");
-                        let x: f64 = Decode::<Termbase>::decode(reader)?;
+                        let field_x: f64 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("y");
-                        let y: f64 = Decode::<Termbase>::decode(reader)?;
+                        let field_y: f64 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
-                        Self::Pivot { image, x, y }
+                        Self::Pivot {
+                            image: field_image,
+                            x: field_x,
+                            y: field_y,
+                        }
                     }
                     59 => {
                         reader.enter_field("image");
-                        let image: u32 = Decode::<Termbase>::decode(reader)?;
+                        let field_image: u32 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("width");
-                        let width: u32 = Decode::<Termbase>::decode(reader)?;
+                        let field_width: u32 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("height");
-                        let height: u32 = Decode::<Termbase>::decode(reader)?;
+                        let field_height: u32 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("has_pivot");
-                        let has_pivot: bool = Decode::<Termbase>::decode(reader)?;
+                        let field_has_pivot: bool = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("pivot");
-                        let pivot: Point = Decode::<Termbase>::decode(reader)?;
+                        let field_pivot: Point = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("is_wide");
-                        let is_wide: bool = Decode::<Termbase>::decode(reader)?;
+                        let field_is_wide: bool = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("pixels");
-                        let pixels: Vec<u16> = reader.read_units()?;
+                        let field_pixels: Vec<u16> = reader.read_units()?;
                         reader.exit();
                         reader.enter_field("shades");
-                        let shades: Vec<u8> = reader.read_units()?;
+                        let field_shades: Vec<u8> = reader.read_units()?;
                         reader.exit();
                         reader.enter_field("blends");
-                        let blends: Vec<BlendPixel> = Decode::<
+                        let field_blends: Vec<BlendPixel> = Decode::<
                             Termbase,
                         >::decode(reader)?;
                         reader.exit();
                         Self::ShadedImage {
-                            image,
-                            width,
-                            height,
-                            has_pivot,
-                            pivot,
-                            is_wide,
-                            pixels,
-                            shades,
-                            blends,
+                            image: field_image,
+                            width: field_width,
+                            height: field_height,
+                            has_pivot: field_has_pivot,
+                            pivot: field_pivot,
+                            is_wide: field_is_wide,
+                            pixels: field_pixels,
+                            shades: field_shades,
+                            blends: field_blends,
                         }
                     }
                     60 => {
                         reader.enter_field("first");
-                        let first: u32 = Decode::<Termbase>::decode(reader)?;
+                        let field_first: u32 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
-                        Self::ImageOffset { first }
+                        Self::ImageOffset {
+                            first: field_first,
+                        }
                     }
                     61 => {
                         reader.enter_field("object");
-                        let object: u32 = Decode::<Termbase>::decode(reader)?;
+                        let field_object: u32 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("is_screen");
-                        let is_screen: bool = Decode::<Termbase>::decode(reader)?;
+                        let field_is_screen: bool = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
-                        Self::Layer { object, is_screen }
+                        Self::Layer {
+                            object: field_object,
+                            is_screen: field_is_screen,
+                        }
                     }
                     62 => {
                         reader.enter_field("object");
-                        let object: u32 = Decode::<Termbase>::decode(reader)?;
+                        let field_object: u32 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("x");
-                        let x: f64 = Decode::<Termbase>::decode(reader)?;
+                        let field_x: f64 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("y");
-                        let y: f64 = Decode::<Termbase>::decode(reader)?;
+                        let field_y: f64 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
-                        Self::Scroll { object, x, y }
+                        Self::Scroll {
+                            object: field_object,
+                            x: field_x,
+                            y: field_y,
+                        }
                     }
                     63 => {
                         reader.enter_field("sections");
-                        let sections: Vec<SnapshotSection> = Decode::<
+                        let field_sections: Vec<SnapshotSection> = Decode::<
                             Termbase,
                         >::decode(reader)?;
                         reader.exit();
                         Self::SetSnapshotSections {
-                            sections,
+                            sections: field_sections,
                         }
                     }
                     index => {
@@ -15123,39 +16378,44 @@ impl Decode<Termbase> for Command {
 }
 
 impl Encode<Json> for Command {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
+    #[allow(clippy::too_many_lines, reason = "one part per item of the schema")]
     fn encode(&self, writer: &mut JsonWriter) -> Result<(), typecast_json::Error> {
         writer.begin_object();
         match self {
-            Self::Hello { request, version } => {
+            Self::Hello { request: field_request, version: field_version } => {
                 writer.write_key("Hello");
                 writer.begin_object();
                 writer.write_key("request");
-                Encode::<Json>::encode(request, writer)?;
+                Encode::<Json>::encode(field_request, writer)?;
                 writer.write_key("version");
-                Encode::<Json>::encode(version, writer)?;
+                Encode::<Json>::encode(field_version, writer)?;
                 writer.end_object();
             }
-            Self::Size { request } => {
+            Self::Size { request: field_request } => {
                 writer.write_key("Size");
                 writer.begin_object();
                 writer.write_key("request");
-                Encode::<Json>::encode(request, writer)?;
+                Encode::<Json>::encode(field_request, writer)?;
                 writer.end_object();
             }
-            Self::TextSize { request } => {
+            Self::TextSize { request: field_request } => {
                 writer.write_key("TextSize");
                 writer.begin_object();
                 writer.write_key("request");
-                Encode::<Json>::encode(request, writer)?;
+                Encode::<Json>::encode(field_request, writer)?;
                 writer.end_object();
             }
-            Self::Resize { width, height } => {
+            Self::Resize { width: field_width, height: field_height } => {
                 writer.write_key("Resize");
                 writer.begin_object();
                 writer.write_key("width");
-                Encode::<Json>::encode(width, writer)?;
+                Encode::<Json>::encode(field_width, writer)?;
                 writer.write_key("height");
-                Encode::<Json>::encode(height, writer)?;
+                Encode::<Json>::encode(field_height, writer)?;
                 writer.end_object();
             }
             Self::Maximize => {
@@ -15168,209 +16428,242 @@ impl Encode<Json> for Command {
                 writer.begin_object();
                 writer.end_object();
             }
-            Self::Move { x, y } => {
+            Self::Move { x: field_x, y: field_y } => {
                 writer.write_key("Move");
                 writer.begin_object();
                 writer.write_key("x");
-                Encode::<Json>::encode(x, writer)?;
+                Encode::<Json>::encode(field_x, writer)?;
                 writer.write_key("y");
-                Encode::<Json>::encode(y, writer)?;
+                Encode::<Json>::encode(field_y, writer)?;
                 writer.end_object();
             }
-            Self::Title { text } => {
+            Self::Title { text: field_text } => {
                 writer.write_key("Title");
                 writer.begin_object();
                 writer.write_key("text");
-                Encode::<Json>::encode(text, writer)?;
+                Encode::<Json>::encode(field_text, writer)?;
                 writer.end_object();
             }
-            Self::Dock { side } => {
+            Self::Dock { side: field_side } => {
                 writer.write_key("Dock");
                 writer.begin_object();
                 writer.write_key("side");
-                Encode::<Json>::encode(side, writer)?;
+                Encode::<Json>::encode(field_side, writer)?;
                 writer.end_object();
             }
-            Self::RemoveLines { count } => {
+            Self::RemoveLines { count: field_count } => {
                 writer.write_key("RemoveLines");
                 writer.begin_object();
                 writer.write_key("count");
-                Encode::<Json>::encode(count, writer)?;
+                Encode::<Json>::encode(field_count, writer)?;
                 writer.end_object();
             }
-            Self::ReplaceLine { index, text } => {
+            Self::ReplaceLine { index: field_index, text: field_text } => {
                 writer.write_key("ReplaceLine");
                 writer.begin_object();
                 writer.write_key("index");
-                Encode::<Json>::encode(index, writer)?;
+                Encode::<Json>::encode(field_index, writer)?;
                 writer.write_key("text");
-                Encode::<Json>::encode(text, writer)?;
+                Encode::<Json>::encode(field_text, writer)?;
                 writer.end_object();
             }
-            Self::ScrollLock { is_locked } => {
+            Self::ScrollLock { is_locked: field_is_locked } => {
                 writer.write_key("ScrollLock");
                 writer.begin_object();
                 writer.write_key("isLocked");
-                Encode::<Json>::encode(is_locked, writer)?;
+                Encode::<Json>::encode(field_is_locked, writer)?;
                 writer.end_object();
             }
-            Self::Begin { transaction } => {
+            Self::Begin { transaction: field_transaction } => {
                 writer.write_key("Begin");
                 writer.begin_object();
                 writer.write_key("transaction");
-                Encode::<Json>::encode(transaction, writer)?;
+                Encode::<Json>::encode(field_transaction, writer)?;
                 writer.end_object();
             }
-            Self::Commit { transaction, command_count } => {
+            Self::Commit {
+                transaction: field_transaction,
+                command_count: field_command_count,
+            } => {
                 writer.write_key("Commit");
                 writer.begin_object();
                 writer.write_key("transaction");
-                Encode::<Json>::encode(transaction, writer)?;
+                Encode::<Json>::encode(field_transaction, writer)?;
                 writer.write_key("commandCount");
-                Encode::<Json>::encode(command_count, writer)?;
+                Encode::<Json>::encode(field_command_count, writer)?;
                 writer.end_object();
             }
-            Self::Palette { first, colors } => {
+            Self::Palette { first: field_first, colors: field_colors } => {
                 writer.write_key("Palette");
                 writer.begin_object();
                 writer.write_key("first");
-                Encode::<Json>::encode(first, writer)?;
+                Encode::<Json>::encode(field_first, writer)?;
                 writer.write_key("colors");
-                Encode::<Json>::encode(colors, writer)?;
+                Encode::<Json>::encode(field_colors, writer)?;
                 writer.end_object();
             }
-            Self::Image { image, width, height, has_pivot, pivot, pixels } => {
+            Self::Image {
+                image: field_image,
+                width: field_width,
+                height: field_height,
+                has_pivot: field_has_pivot,
+                pivot: field_pivot,
+                pixels: field_pixels,
+            } => {
                 writer.write_key("Image");
                 writer.begin_object();
                 writer.write_key("image");
-                Encode::<Json>::encode(image, writer)?;
+                Encode::<Json>::encode(field_image, writer)?;
                 writer.write_key("width");
-                Encode::<Json>::encode(width, writer)?;
+                Encode::<Json>::encode(field_width, writer)?;
                 writer.write_key("height");
-                Encode::<Json>::encode(height, writer)?;
+                Encode::<Json>::encode(field_height, writer)?;
                 writer.write_key("hasPivot");
-                Encode::<Json>::encode(has_pivot, writer)?;
+                Encode::<Json>::encode(field_has_pivot, writer)?;
                 writer.write_key("pivot");
-                Encode::<Json>::encode(pivot, writer)?;
+                Encode::<Json>::encode(field_pivot, writer)?;
                 writer.write_key("pixels");
-                Encode::<Json>::encode(pixels, writer)?;
+                Encode::<Json>::encode(field_pixels, writer)?;
                 writer.end_object();
             }
-            Self::Frame { image, pixels } => {
+            Self::Frame { image: field_image, pixels: field_pixels } => {
                 writer.write_key("Frame");
                 writer.begin_object();
                 writer.write_key("image");
-                Encode::<Json>::encode(image, writer)?;
+                Encode::<Json>::encode(field_image, writer)?;
                 writer.write_key("pixels");
-                Encode::<Json>::encode(pixels, writer)?;
+                Encode::<Json>::encode(field_pixels, writer)?;
                 writer.end_object();
             }
-            Self::Patch { image, area, pixels } => {
+            Self::Patch {
+                image: field_image,
+                area: field_area,
+                pixels: field_pixels,
+            } => {
                 writer.write_key("Patch");
                 writer.begin_object();
                 writer.write_key("image");
-                Encode::<Json>::encode(image, writer)?;
+                Encode::<Json>::encode(field_image, writer)?;
                 writer.write_key("area");
-                Encode::<Json>::encode(area, writer)?;
+                Encode::<Json>::encode(field_area, writer)?;
                 writer.write_key("pixels");
-                Encode::<Json>::encode(pixels, writer)?;
+                Encode::<Json>::encode(field_pixels, writer)?;
                 writer.end_object();
             }
-            Self::Fill { image, area, color } => {
+            Self::Fill { image: field_image, area: field_area, color: field_color } => {
                 writer.write_key("Fill");
                 writer.begin_object();
                 writer.write_key("image");
-                Encode::<Json>::encode(image, writer)?;
+                Encode::<Json>::encode(field_image, writer)?;
                 writer.write_key("area");
-                Encode::<Json>::encode(area, writer)?;
+                Encode::<Json>::encode(field_area, writer)?;
                 writer.write_key("color");
-                Encode::<Json>::encode(color, writer)?;
+                Encode::<Json>::encode(field_color, writer)?;
                 writer.end_object();
             }
-            Self::Blit { image, source, area, source_area, shade } => {
+            Self::Blit {
+                image: field_image,
+                source: field_source,
+                area: field_area,
+                source_area: field_source_area,
+                shade: field_shade,
+            } => {
                 writer.write_key("Blit");
                 writer.begin_object();
                 writer.write_key("image");
-                Encode::<Json>::encode(image, writer)?;
+                Encode::<Json>::encode(field_image, writer)?;
                 writer.write_key("source");
-                Encode::<Json>::encode(source, writer)?;
+                Encode::<Json>::encode(field_source, writer)?;
                 writer.write_key("area");
-                Encode::<Json>::encode(area, writer)?;
+                Encode::<Json>::encode(field_area, writer)?;
                 writer.write_key("sourceArea");
-                Encode::<Json>::encode(source_area, writer)?;
+                Encode::<Json>::encode(field_source_area, writer)?;
                 writer.write_key("shade");
-                Encode::<Json>::encode(shade, writer)?;
+                Encode::<Json>::encode(field_shade, writer)?;
                 writer.end_object();
             }
-            Self::ColumnBatch { image, source, columns } => {
+            Self::ColumnBatch {
+                image: field_image,
+                source: field_source,
+                columns: field_columns,
+            } => {
                 writer.write_key("ColumnBatch");
                 writer.begin_object();
                 writer.write_key("image");
-                Encode::<Json>::encode(image, writer)?;
+                Encode::<Json>::encode(field_image, writer)?;
                 writer.write_key("source");
-                Encode::<Json>::encode(source, writer)?;
+                Encode::<Json>::encode(field_source, writer)?;
                 writer.write_key("columns");
-                Encode::<Json>::encode(columns, writer)?;
+                Encode::<Json>::encode(field_columns, writer)?;
                 writer.end_object();
             }
-            Self::SpanBatch { image, source, spans } => {
+            Self::SpanBatch {
+                image: field_image,
+                source: field_source,
+                spans: field_spans,
+            } => {
                 writer.write_key("SpanBatch");
                 writer.begin_object();
                 writer.write_key("image");
-                Encode::<Json>::encode(image, writer)?;
+                Encode::<Json>::encode(field_image, writer)?;
                 writer.write_key("source");
-                Encode::<Json>::encode(source, writer)?;
+                Encode::<Json>::encode(field_source, writer)?;
                 writer.write_key("spans");
-                Encode::<Json>::encode(spans, writer)?;
+                Encode::<Json>::encode(field_spans, writer)?;
                 writer.end_object();
             }
-            Self::LineBatch { image, lines } => {
+            Self::LineBatch { image: field_image, lines: field_lines } => {
                 writer.write_key("LineBatch");
                 writer.begin_object();
                 writer.write_key("image");
-                Encode::<Json>::encode(image, writer)?;
+                Encode::<Json>::encode(field_image, writer)?;
                 writer.write_key("lines");
-                Encode::<Json>::encode(lines, writer)?;
+                Encode::<Json>::encode(field_lines, writer)?;
                 writer.end_object();
             }
-            Self::DestroyImage { image } => {
+            Self::DestroyImage { image: field_image } => {
                 writer.write_key("DestroyImage");
                 writer.begin_object();
                 writer.write_key("image");
-                Encode::<Json>::encode(image, writer)?;
+                Encode::<Json>::encode(field_image, writer)?;
                 writer.end_object();
             }
-            Self::Scene { kind, area, scale, background } => {
+            Self::Scene {
+                kind: field_kind,
+                area: field_area,
+                scale: field_scale,
+                background: field_background,
+            } => {
                 writer.write_key("Scene");
                 writer.begin_object();
                 writer.write_key("kind");
-                Encode::<Json>::encode(kind, writer)?;
+                Encode::<Json>::encode(field_kind, writer)?;
                 writer.write_key("area");
-                Encode::<Json>::encode(area, writer)?;
+                Encode::<Json>::encode(field_area, writer)?;
                 writer.write_key("scale");
-                Encode::<Json>::encode(scale, writer)?;
+                Encode::<Json>::encode(field_scale, writer)?;
                 writer.write_key("background");
-                Encode::<Json>::encode(background, writer)?;
+                Encode::<Json>::encode(field_background, writer)?;
                 writer.end_object();
             }
-            Self::SceneArea { area, scale } => {
+            Self::SceneArea { area: field_area, scale: field_scale } => {
                 writer.write_key("SceneArea");
                 writer.begin_object();
                 writer.write_key("area");
-                Encode::<Json>::encode(area, writer)?;
+                Encode::<Json>::encode(field_area, writer)?;
                 writer.write_key("scale");
-                Encode::<Json>::encode(scale, writer)?;
+                Encode::<Json>::encode(field_scale, writer)?;
                 writer.end_object();
             }
-            Self::Camera { x, y, zoom } => {
+            Self::Camera { x: field_x, y: field_y, zoom: field_zoom } => {
                 writer.write_key("Camera");
                 writer.begin_object();
                 writer.write_key("x");
-                Encode::<Json>::encode(x, writer)?;
+                Encode::<Json>::encode(field_x, writer)?;
                 writer.write_key("y");
-                Encode::<Json>::encode(y, writer)?;
+                Encode::<Json>::encode(field_y, writer)?;
                 writer.write_key("zoom");
-                Encode::<Json>::encode(zoom, writer)?;
+                Encode::<Json>::encode(field_zoom, writer)?;
                 writer.end_object();
             }
             Self::Show => {
@@ -15384,568 +16677,631 @@ impl Encode<Json> for Command {
                 writer.end_object();
             }
             Self::Sprite {
-                object,
-                image,
-                source,
-                has_pivot,
-                pivot,
-                placement,
-                order,
+                object: field_object,
+                image: field_image,
+                source: field_source,
+                has_pivot: field_has_pivot,
+                pivot: field_pivot,
+                placement: field_placement,
+                order: field_order,
             } => {
                 writer.write_key("Sprite");
                 writer.begin_object();
                 writer.write_key("object");
-                Encode::<Json>::encode(object, writer)?;
+                Encode::<Json>::encode(field_object, writer)?;
                 writer.write_key("image");
-                Encode::<Json>::encode(image, writer)?;
+                Encode::<Json>::encode(field_image, writer)?;
                 writer.write_key("source");
-                Encode::<Json>::encode(source, writer)?;
+                Encode::<Json>::encode(field_source, writer)?;
                 writer.write_key("hasPivot");
-                Encode::<Json>::encode(has_pivot, writer)?;
+                Encode::<Json>::encode(field_has_pivot, writer)?;
                 writer.write_key("pivot");
-                Encode::<Json>::encode(pivot, writer)?;
+                Encode::<Json>::encode(field_pivot, writer)?;
                 writer.write_key("placement");
-                Encode::<Json>::encode(placement, writer)?;
+                Encode::<Json>::encode(field_placement, writer)?;
                 writer.write_key("order");
-                Encode::<Json>::encode(order, writer)?;
+                Encode::<Json>::encode(field_order, writer)?;
                 writer.end_object();
             }
             Self::Rectangle {
-                object,
-                area,
-                fill,
-                outline,
-                outline_width,
-                placement,
-                order,
+                object: field_object,
+                area: field_area,
+                fill: field_fill,
+                outline: field_outline,
+                outline_width: field_outline_width,
+                placement: field_placement,
+                order: field_order,
             } => {
                 writer.write_key("Rectangle");
                 writer.begin_object();
                 writer.write_key("object");
-                Encode::<Json>::encode(object, writer)?;
+                Encode::<Json>::encode(field_object, writer)?;
                 writer.write_key("area");
-                Encode::<Json>::encode(area, writer)?;
+                Encode::<Json>::encode(field_area, writer)?;
                 writer.write_key("fill");
-                Encode::<Json>::encode(fill, writer)?;
+                Encode::<Json>::encode(field_fill, writer)?;
                 writer.write_key("outline");
-                Encode::<Json>::encode(outline, writer)?;
+                Encode::<Json>::encode(field_outline, writer)?;
                 writer.write_key("outlineWidth");
-                Encode::<Json>::encode(outline_width, writer)?;
+                Encode::<Json>::encode(field_outline_width, writer)?;
                 writer.write_key("placement");
-                Encode::<Json>::encode(placement, writer)?;
+                Encode::<Json>::encode(field_placement, writer)?;
                 writer.write_key("order");
-                Encode::<Json>::encode(order, writer)?;
+                Encode::<Json>::encode(field_order, writer)?;
                 writer.end_object();
             }
             Self::Circle {
-                object,
-                center,
-                radius,
-                fill,
-                outline,
-                outline_width,
-                placement,
-                order,
+                object: field_object,
+                center: field_center,
+                radius: field_radius,
+                fill: field_fill,
+                outline: field_outline,
+                outline_width: field_outline_width,
+                placement: field_placement,
+                order: field_order,
             } => {
                 writer.write_key("Circle");
                 writer.begin_object();
                 writer.write_key("object");
-                Encode::<Json>::encode(object, writer)?;
+                Encode::<Json>::encode(field_object, writer)?;
                 writer.write_key("center");
-                Encode::<Json>::encode(center, writer)?;
+                Encode::<Json>::encode(field_center, writer)?;
                 writer.write_key("radius");
-                Encode::<Json>::encode(radius, writer)?;
+                Encode::<Json>::encode(field_radius, writer)?;
                 writer.write_key("fill");
-                Encode::<Json>::encode(fill, writer)?;
+                Encode::<Json>::encode(field_fill, writer)?;
                 writer.write_key("outline");
-                Encode::<Json>::encode(outline, writer)?;
+                Encode::<Json>::encode(field_outline, writer)?;
                 writer.write_key("outlineWidth");
-                Encode::<Json>::encode(outline_width, writer)?;
+                Encode::<Json>::encode(field_outline_width, writer)?;
                 writer.write_key("placement");
-                Encode::<Json>::encode(placement, writer)?;
+                Encode::<Json>::encode(field_placement, writer)?;
                 writer.write_key("order");
-                Encode::<Json>::encode(order, writer)?;
+                Encode::<Json>::encode(field_order, writer)?;
                 writer.end_object();
             }
             Self::Polygon {
-                object,
-                points,
-                fill,
-                outline,
-                outline_width,
-                placement,
-                order,
+                object: field_object,
+                points: field_points,
+                fill: field_fill,
+                outline: field_outline,
+                outline_width: field_outline_width,
+                placement: field_placement,
+                order: field_order,
             } => {
                 writer.write_key("Polygon");
                 writer.begin_object();
                 writer.write_key("object");
-                Encode::<Json>::encode(object, writer)?;
+                Encode::<Json>::encode(field_object, writer)?;
                 writer.write_key("points");
-                Encode::<Json>::encode(points, writer)?;
+                Encode::<Json>::encode(field_points, writer)?;
                 writer.write_key("fill");
-                Encode::<Json>::encode(fill, writer)?;
+                Encode::<Json>::encode(field_fill, writer)?;
                 writer.write_key("outline");
-                Encode::<Json>::encode(outline, writer)?;
+                Encode::<Json>::encode(field_outline, writer)?;
                 writer.write_key("outlineWidth");
-                Encode::<Json>::encode(outline_width, writer)?;
+                Encode::<Json>::encode(field_outline_width, writer)?;
                 writer.write_key("placement");
-                Encode::<Json>::encode(placement, writer)?;
+                Encode::<Json>::encode(field_placement, writer)?;
                 writer.write_key("order");
-                Encode::<Json>::encode(order, writer)?;
+                Encode::<Json>::encode(field_order, writer)?;
                 writer.end_object();
             }
-            Self::Segment { object, x0, y0, x1, y1, color, width, placement, order } => {
+            Self::Segment {
+                object: field_object,
+                x0: field_x0,
+                y0: field_y0,
+                x1: field_x1,
+                y1: field_y1,
+                color: field_color,
+                width: field_width,
+                placement: field_placement,
+                order: field_order,
+            } => {
                 writer.write_key("Segment");
                 writer.begin_object();
                 writer.write_key("object");
-                Encode::<Json>::encode(object, writer)?;
+                Encode::<Json>::encode(field_object, writer)?;
                 writer.write_key("x0");
-                Encode::<Json>::encode(x0, writer)?;
+                Encode::<Json>::encode(field_x0, writer)?;
                 writer.write_key("y0");
-                Encode::<Json>::encode(y0, writer)?;
+                Encode::<Json>::encode(field_y0, writer)?;
                 writer.write_key("x1");
-                Encode::<Json>::encode(x1, writer)?;
+                Encode::<Json>::encode(field_x1, writer)?;
                 writer.write_key("y1");
-                Encode::<Json>::encode(y1, writer)?;
+                Encode::<Json>::encode(field_y1, writer)?;
                 writer.write_key("color");
-                Encode::<Json>::encode(color, writer)?;
+                Encode::<Json>::encode(field_color, writer)?;
                 writer.write_key("width");
-                Encode::<Json>::encode(width, writer)?;
+                Encode::<Json>::encode(field_width, writer)?;
                 writer.write_key("placement");
-                Encode::<Json>::encode(placement, writer)?;
+                Encode::<Json>::encode(field_placement, writer)?;
                 writer.write_key("order");
-                Encode::<Json>::encode(order, writer)?;
+                Encode::<Json>::encode(field_order, writer)?;
                 writer.end_object();
             }
-            Self::Text { object, text, size, color, is_sharp, placement, order } => {
+            Self::Text {
+                object: field_object,
+                text: field_text,
+                size: field_size,
+                color: field_color,
+                is_sharp: field_is_sharp,
+                placement: field_placement,
+                order: field_order,
+            } => {
                 writer.write_key("Text");
                 writer.begin_object();
                 writer.write_key("object");
-                Encode::<Json>::encode(object, writer)?;
+                Encode::<Json>::encode(field_object, writer)?;
                 writer.write_key("text");
-                Encode::<Json>::encode(text, writer)?;
+                Encode::<Json>::encode(field_text, writer)?;
                 writer.write_key("size");
-                Encode::<Json>::encode(size, writer)?;
+                Encode::<Json>::encode(field_size, writer)?;
                 writer.write_key("color");
-                Encode::<Json>::encode(color, writer)?;
+                Encode::<Json>::encode(field_color, writer)?;
                 writer.write_key("isSharp");
-                Encode::<Json>::encode(is_sharp, writer)?;
+                Encode::<Json>::encode(field_is_sharp, writer)?;
                 writer.write_key("placement");
-                Encode::<Json>::encode(placement, writer)?;
+                Encode::<Json>::encode(field_placement, writer)?;
                 writer.write_key("order");
-                Encode::<Json>::encode(order, writer)?;
+                Encode::<Json>::encode(field_order, writer)?;
                 writer.end_object();
             }
             Self::Tilemap {
-                object,
-                image,
-                tile_width,
-                tile_height,
-                columns,
-                rows,
-                tiles,
-                placement,
-                order,
+                object: field_object,
+                image: field_image,
+                tile_width: field_tile_width,
+                tile_height: field_tile_height,
+                columns: field_columns,
+                rows: field_rows,
+                tiles: field_tiles,
+                placement: field_placement,
+                order: field_order,
             } => {
                 writer.write_key("Tilemap");
                 writer.begin_object();
                 writer.write_key("object");
-                Encode::<Json>::encode(object, writer)?;
+                Encode::<Json>::encode(field_object, writer)?;
                 writer.write_key("image");
-                Encode::<Json>::encode(image, writer)?;
+                Encode::<Json>::encode(field_image, writer)?;
                 writer.write_key("tileWidth");
-                Encode::<Json>::encode(tile_width, writer)?;
+                Encode::<Json>::encode(field_tile_width, writer)?;
                 writer.write_key("tileHeight");
-                Encode::<Json>::encode(tile_height, writer)?;
+                Encode::<Json>::encode(field_tile_height, writer)?;
                 writer.write_key("columns");
-                Encode::<Json>::encode(columns, writer)?;
+                Encode::<Json>::encode(field_columns, writer)?;
                 writer.write_key("rows");
-                Encode::<Json>::encode(rows, writer)?;
+                Encode::<Json>::encode(field_rows, writer)?;
                 writer.write_key("tiles");
-                Encode::<Json>::encode(tiles, writer)?;
+                Encode::<Json>::encode(field_tiles, writer)?;
                 writer.write_key("placement");
-                Encode::<Json>::encode(placement, writer)?;
+                Encode::<Json>::encode(field_placement, writer)?;
                 writer.write_key("order");
-                Encode::<Json>::encode(order, writer)?;
+                Encode::<Json>::encode(field_order, writer)?;
                 writer.end_object();
             }
-            Self::Place { object, x, y } => {
+            Self::Place { object: field_object, x: field_x, y: field_y } => {
                 writer.write_key("Place");
                 writer.begin_object();
                 writer.write_key("object");
-                Encode::<Json>::encode(object, writer)?;
+                Encode::<Json>::encode(field_object, writer)?;
                 writer.write_key("x");
-                Encode::<Json>::encode(x, writer)?;
+                Encode::<Json>::encode(field_x, writer)?;
                 writer.write_key("y");
-                Encode::<Json>::encode(y, writer)?;
+                Encode::<Json>::encode(field_y, writer)?;
                 writer.end_object();
             }
-            Self::Rotate { object, rotation } => {
+            Self::Rotate { object: field_object, rotation: field_rotation } => {
                 writer.write_key("Rotate");
                 writer.begin_object();
                 writer.write_key("object");
-                Encode::<Json>::encode(object, writer)?;
+                Encode::<Json>::encode(field_object, writer)?;
                 writer.write_key("rotation");
-                Encode::<Json>::encode(rotation, writer)?;
+                Encode::<Json>::encode(field_rotation, writer)?;
                 writer.end_object();
             }
-            Self::Scale { object, scale_x, scale_y } => {
+            Self::Scale {
+                object: field_object,
+                scale_x: field_scale_x,
+                scale_y: field_scale_y,
+            } => {
                 writer.write_key("Scale");
                 writer.begin_object();
                 writer.write_key("object");
-                Encode::<Json>::encode(object, writer)?;
+                Encode::<Json>::encode(field_object, writer)?;
                 writer.write_key("scaleX");
-                Encode::<Json>::encode(scale_x, writer)?;
+                Encode::<Json>::encode(field_scale_x, writer)?;
                 writer.write_key("scaleY");
-                Encode::<Json>::encode(scale_y, writer)?;
+                Encode::<Json>::encode(field_scale_y, writer)?;
                 writer.end_object();
             }
-            Self::Order { object, order } => {
+            Self::Order { object: field_object, order: field_order } => {
                 writer.write_key("Order");
                 writer.begin_object();
                 writer.write_key("object");
-                Encode::<Json>::encode(object, writer)?;
+                Encode::<Json>::encode(field_object, writer)?;
                 writer.write_key("order");
-                Encode::<Json>::encode(order, writer)?;
+                Encode::<Json>::encode(field_order, writer)?;
                 writer.end_object();
             }
-            Self::Tint { object, color } => {
+            Self::Tint { object: field_object, color: field_color } => {
                 writer.write_key("Tint");
                 writer.begin_object();
                 writer.write_key("object");
-                Encode::<Json>::encode(object, writer)?;
+                Encode::<Json>::encode(field_object, writer)?;
                 writer.write_key("color");
-                Encode::<Json>::encode(color, writer)?;
+                Encode::<Json>::encode(field_color, writer)?;
                 writer.end_object();
             }
-            Self::Visibility { object, is_visible } => {
+            Self::Visibility { object: field_object, is_visible: field_is_visible } => {
                 writer.write_key("Visibility");
                 writer.begin_object();
                 writer.write_key("object");
-                Encode::<Json>::encode(object, writer)?;
+                Encode::<Json>::encode(field_object, writer)?;
                 writer.write_key("isVisible");
-                Encode::<Json>::encode(is_visible, writer)?;
+                Encode::<Json>::encode(field_is_visible, writer)?;
                 writer.end_object();
             }
-            Self::SetSprite { object, image, source } => {
+            Self::SetSprite {
+                object: field_object,
+                image: field_image,
+                source: field_source,
+            } => {
                 writer.write_key("SetSprite");
                 writer.begin_object();
                 writer.write_key("object");
-                Encode::<Json>::encode(object, writer)?;
+                Encode::<Json>::encode(field_object, writer)?;
                 writer.write_key("image");
-                Encode::<Json>::encode(image, writer)?;
+                Encode::<Json>::encode(field_image, writer)?;
                 writer.write_key("source");
-                Encode::<Json>::encode(source, writer)?;
+                Encode::<Json>::encode(field_source, writer)?;
                 writer.end_object();
             }
-            Self::SetText { object, text } => {
+            Self::SetText { object: field_object, text: field_text } => {
                 writer.write_key("SetText");
                 writer.begin_object();
                 writer.write_key("object");
-                Encode::<Json>::encode(object, writer)?;
+                Encode::<Json>::encode(field_object, writer)?;
                 writer.write_key("text");
-                Encode::<Json>::encode(text, writer)?;
+                Encode::<Json>::encode(field_text, writer)?;
                 writer.end_object();
             }
-            Self::SetTiles { object, area, tiles } => {
+            Self::SetTiles {
+                object: field_object,
+                area: field_area,
+                tiles: field_tiles,
+            } => {
                 writer.write_key("SetTiles");
                 writer.begin_object();
                 writer.write_key("object");
-                Encode::<Json>::encode(object, writer)?;
+                Encode::<Json>::encode(field_object, writer)?;
                 writer.write_key("area");
-                Encode::<Json>::encode(area, writer)?;
+                Encode::<Json>::encode(field_area, writer)?;
                 writer.write_key("tiles");
-                Encode::<Json>::encode(tiles, writer)?;
+                Encode::<Json>::encode(field_tiles, writer)?;
                 writer.end_object();
             }
-            Self::DestroyObject { object } => {
+            Self::DestroyObject { object: field_object } => {
                 writer.write_key("DestroyObject");
                 writer.begin_object();
                 writer.write_key("object");
-                Encode::<Json>::encode(object, writer)?;
+                Encode::<Json>::encode(field_object, writer)?;
                 writer.end_object();
             }
-            Self::Fade { distance, level } => {
+            Self::Fade { distance: field_distance, level: field_level } => {
                 writer.write_key("Fade");
                 writer.begin_object();
                 writer.write_key("distance");
-                Encode::<Json>::encode(distance, writer)?;
+                Encode::<Json>::encode(field_distance, writer)?;
                 writer.write_key("level");
-                Encode::<Json>::encode(level, writer)?;
+                Encode::<Json>::encode(field_level, writer)?;
                 writer.end_object();
             }
-            Self::Flash { color } => {
+            Self::Flash { color: field_color } => {
                 writer.write_key("Flash");
                 writer.begin_object();
                 writer.write_key("color");
-                Encode::<Json>::encode(color, writer)?;
+                Encode::<Json>::encode(field_color, writer)?;
                 writer.end_object();
             }
-            Self::LevelCamera { x, y, z, angle, pitch, field_of_view, shift } => {
+            Self::LevelCamera {
+                x: field_x,
+                y: field_y,
+                z: field_z,
+                angle: field_angle,
+                pitch: field_pitch,
+                field_of_view: field_field_of_view,
+                shift: field_shift,
+            } => {
                 writer.write_key("LevelCamera");
                 writer.begin_object();
                 writer.write_key("x");
-                Encode::<Json>::encode(x, writer)?;
+                Encode::<Json>::encode(field_x, writer)?;
                 writer.write_key("y");
-                Encode::<Json>::encode(y, writer)?;
+                Encode::<Json>::encode(field_y, writer)?;
                 writer.write_key("z");
-                Encode::<Json>::encode(z, writer)?;
+                Encode::<Json>::encode(field_z, writer)?;
                 writer.write_key("angle");
-                Encode::<Json>::encode(angle, writer)?;
+                Encode::<Json>::encode(field_angle, writer)?;
                 writer.write_key("pitch");
-                Encode::<Json>::encode(pitch, writer)?;
+                Encode::<Json>::encode(field_pitch, writer)?;
                 writer.write_key("fieldOfView");
-                Encode::<Json>::encode(field_of_view, writer)?;
+                Encode::<Json>::encode(field_field_of_view, writer)?;
                 writer.write_key("shift");
-                Encode::<Json>::encode(shift, writer)?;
+                Encode::<Json>::encode(field_shift, writer)?;
                 writer.end_object();
             }
-            Self::Wall { object, image, x0, y0, x1, y1, bottom, top, u, v, light } => {
+            Self::Wall {
+                object: field_object,
+                image: field_image,
+                x0: field_x0,
+                y0: field_y0,
+                x1: field_x1,
+                y1: field_y1,
+                bottom: field_bottom,
+                top: field_top,
+                u: field_u,
+                v: field_v,
+                light: field_light,
+            } => {
                 writer.write_key("Wall");
                 writer.begin_object();
                 writer.write_key("object");
-                Encode::<Json>::encode(object, writer)?;
+                Encode::<Json>::encode(field_object, writer)?;
                 writer.write_key("image");
-                Encode::<Json>::encode(image, writer)?;
+                Encode::<Json>::encode(field_image, writer)?;
                 writer.write_key("x0");
-                Encode::<Json>::encode(x0, writer)?;
+                Encode::<Json>::encode(field_x0, writer)?;
                 writer.write_key("y0");
-                Encode::<Json>::encode(y0, writer)?;
+                Encode::<Json>::encode(field_y0, writer)?;
                 writer.write_key("x1");
-                Encode::<Json>::encode(x1, writer)?;
+                Encode::<Json>::encode(field_x1, writer)?;
                 writer.write_key("y1");
-                Encode::<Json>::encode(y1, writer)?;
+                Encode::<Json>::encode(field_y1, writer)?;
                 writer.write_key("bottom");
-                Encode::<Json>::encode(bottom, writer)?;
+                Encode::<Json>::encode(field_bottom, writer)?;
                 writer.write_key("top");
-                Encode::<Json>::encode(top, writer)?;
+                Encode::<Json>::encode(field_top, writer)?;
                 writer.write_key("u");
-                Encode::<Json>::encode(u, writer)?;
+                Encode::<Json>::encode(field_u, writer)?;
                 writer.write_key("v");
-                Encode::<Json>::encode(v, writer)?;
+                Encode::<Json>::encode(field_v, writer)?;
                 writer.write_key("light");
-                Encode::<Json>::encode(light, writer)?;
+                Encode::<Json>::encode(field_light, writer)?;
                 writer.end_object();
             }
-            Self::Plane { object, image, points, z, u, v, light } => {
+            Self::Plane {
+                object: field_object,
+                image: field_image,
+                points: field_points,
+                z: field_z,
+                u: field_u,
+                v: field_v,
+                light: field_light,
+            } => {
                 writer.write_key("Plane");
                 writer.begin_object();
                 writer.write_key("object");
-                Encode::<Json>::encode(object, writer)?;
+                Encode::<Json>::encode(field_object, writer)?;
                 writer.write_key("image");
-                Encode::<Json>::encode(image, writer)?;
+                Encode::<Json>::encode(field_image, writer)?;
                 writer.write_key("points");
-                Encode::<Json>::encode(points, writer)?;
+                Encode::<Json>::encode(field_points, writer)?;
                 writer.write_key("z");
-                Encode::<Json>::encode(z, writer)?;
+                Encode::<Json>::encode(field_z, writer)?;
                 writer.write_key("u");
-                Encode::<Json>::encode(u, writer)?;
+                Encode::<Json>::encode(field_u, writer)?;
                 writer.write_key("v");
-                Encode::<Json>::encode(v, writer)?;
+                Encode::<Json>::encode(field_v, writer)?;
                 writer.write_key("light");
-                Encode::<Json>::encode(light, writer)?;
+                Encode::<Json>::encode(field_light, writer)?;
                 writer.end_object();
             }
             Self::Billboard {
-                object,
-                image,
-                source,
-                has_pivot,
-                pivot,
-                x,
-                y,
-                z,
-                scale_x,
-                scale_y,
-                light,
+                object: field_object,
+                image: field_image,
+                source: field_source,
+                has_pivot: field_has_pivot,
+                pivot: field_pivot,
+                x: field_x,
+                y: field_y,
+                z: field_z,
+                scale_x: field_scale_x,
+                scale_y: field_scale_y,
+                light: field_light,
             } => {
                 writer.write_key("Billboard");
                 writer.begin_object();
                 writer.write_key("object");
-                Encode::<Json>::encode(object, writer)?;
+                Encode::<Json>::encode(field_object, writer)?;
                 writer.write_key("image");
-                Encode::<Json>::encode(image, writer)?;
+                Encode::<Json>::encode(field_image, writer)?;
                 writer.write_key("source");
-                Encode::<Json>::encode(source, writer)?;
+                Encode::<Json>::encode(field_source, writer)?;
                 writer.write_key("hasPivot");
-                Encode::<Json>::encode(has_pivot, writer)?;
+                Encode::<Json>::encode(field_has_pivot, writer)?;
                 writer.write_key("pivot");
-                Encode::<Json>::encode(pivot, writer)?;
+                Encode::<Json>::encode(field_pivot, writer)?;
                 writer.write_key("x");
-                Encode::<Json>::encode(x, writer)?;
+                Encode::<Json>::encode(field_x, writer)?;
                 writer.write_key("y");
-                Encode::<Json>::encode(y, writer)?;
+                Encode::<Json>::encode(field_y, writer)?;
                 writer.write_key("z");
-                Encode::<Json>::encode(z, writer)?;
+                Encode::<Json>::encode(field_z, writer)?;
                 writer.write_key("scaleX");
-                Encode::<Json>::encode(scale_x, writer)?;
+                Encode::<Json>::encode(field_scale_x, writer)?;
                 writer.write_key("scaleY");
-                Encode::<Json>::encode(scale_y, writer)?;
+                Encode::<Json>::encode(field_scale_y, writer)?;
                 writer.write_key("light");
-                Encode::<Json>::encode(light, writer)?;
+                Encode::<Json>::encode(field_light, writer)?;
                 writer.end_object();
             }
-            Self::Background { object, image, turn_width, top } => {
+            Self::Background {
+                object: field_object,
+                image: field_image,
+                turn_width: field_turn_width,
+                top: field_top,
+            } => {
                 writer.write_key("Background");
                 writer.begin_object();
                 writer.write_key("object");
-                Encode::<Json>::encode(object, writer)?;
+                Encode::<Json>::encode(field_object, writer)?;
                 writer.write_key("image");
-                Encode::<Json>::encode(image, writer)?;
+                Encode::<Json>::encode(field_image, writer)?;
                 writer.write_key("turnWidth");
-                Encode::<Json>::encode(turn_width, writer)?;
+                Encode::<Json>::encode(field_turn_width, writer)?;
                 writer.write_key("top");
-                Encode::<Json>::encode(top, writer)?;
+                Encode::<Json>::encode(field_top, writer)?;
                 writer.end_object();
             }
-            Self::Light { object, level } => {
+            Self::Light { object: field_object, level: field_level } => {
                 writer.write_key("Light");
                 writer.begin_object();
                 writer.write_key("object");
-                Encode::<Json>::encode(object, writer)?;
+                Encode::<Json>::encode(field_object, writer)?;
                 writer.write_key("level");
-                Encode::<Json>::encode(level, writer)?;
+                Encode::<Json>::encode(field_level, writer)?;
                 writer.end_object();
             }
-            Self::PlaceBatch { places } => {
+            Self::PlaceBatch { places: field_places } => {
                 writer.write_key("PlaceBatch");
                 writer.begin_object();
                 writer.write_key("places");
-                Encode::<Json>::encode(places, writer)?;
+                Encode::<Json>::encode(field_places, writer)?;
                 writer.end_object();
             }
-            Self::LevelPlaceBatch { places } => {
+            Self::LevelPlaceBatch { places: field_places } => {
                 writer.write_key("LevelPlaceBatch");
                 writer.begin_object();
                 writer.write_key("places");
-                Encode::<Json>::encode(places, writer)?;
+                Encode::<Json>::encode(field_places, writer)?;
                 writer.end_object();
             }
             Self::Mesh {
-                object,
-                image,
-                vertices,
-                triangles,
-                x,
-                y,
-                z,
-                yaw,
-                pitch,
-                roll,
-                scale,
-                light,
+                object: field_object,
+                image: field_image,
+                vertices: field_vertices,
+                triangles: field_triangles,
+                x: field_x,
+                y: field_y,
+                z: field_z,
+                yaw: field_yaw,
+                pitch: field_pitch,
+                roll: field_roll,
+                scale: field_scale,
+                light: field_light,
             } => {
                 writer.write_key("Mesh");
                 writer.begin_object();
                 writer.write_key("object");
-                Encode::<Json>::encode(object, writer)?;
+                Encode::<Json>::encode(field_object, writer)?;
                 writer.write_key("image");
-                Encode::<Json>::encode(image, writer)?;
+                Encode::<Json>::encode(field_image, writer)?;
                 writer.write_key("vertices");
-                Encode::<Json>::encode(vertices, writer)?;
+                Encode::<Json>::encode(field_vertices, writer)?;
                 writer.write_key("triangles");
-                Encode::<Json>::encode(triangles, writer)?;
+                Encode::<Json>::encode(field_triangles, writer)?;
                 writer.write_key("x");
-                Encode::<Json>::encode(x, writer)?;
+                Encode::<Json>::encode(field_x, writer)?;
                 writer.write_key("y");
-                Encode::<Json>::encode(y, writer)?;
+                Encode::<Json>::encode(field_y, writer)?;
                 writer.write_key("z");
-                Encode::<Json>::encode(z, writer)?;
+                Encode::<Json>::encode(field_z, writer)?;
                 writer.write_key("yaw");
-                Encode::<Json>::encode(yaw, writer)?;
+                Encode::<Json>::encode(field_yaw, writer)?;
                 writer.write_key("pitch");
-                Encode::<Json>::encode(pitch, writer)?;
+                Encode::<Json>::encode(field_pitch, writer)?;
                 writer.write_key("roll");
-                Encode::<Json>::encode(roll, writer)?;
+                Encode::<Json>::encode(field_roll, writer)?;
                 writer.write_key("scale");
-                Encode::<Json>::encode(scale, writer)?;
+                Encode::<Json>::encode(field_scale, writer)?;
                 writer.write_key("light");
-                Encode::<Json>::encode(light, writer)?;
+                Encode::<Json>::encode(field_light, writer)?;
                 writer.end_object();
             }
-            Self::SpacePlaceBatch { places } => {
+            Self::SpacePlaceBatch { places: field_places } => {
                 writer.write_key("SpacePlaceBatch");
                 writer.begin_object();
                 writer.write_key("places");
-                Encode::<Json>::encode(places, writer)?;
+                Encode::<Json>::encode(field_places, writer)?;
                 writer.end_object();
             }
-            Self::Pivot { image, x, y } => {
+            Self::Pivot { image: field_image, x: field_x, y: field_y } => {
                 writer.write_key("Pivot");
                 writer.begin_object();
                 writer.write_key("image");
-                Encode::<Json>::encode(image, writer)?;
+                Encode::<Json>::encode(field_image, writer)?;
                 writer.write_key("x");
-                Encode::<Json>::encode(x, writer)?;
+                Encode::<Json>::encode(field_x, writer)?;
                 writer.write_key("y");
-                Encode::<Json>::encode(y, writer)?;
+                Encode::<Json>::encode(field_y, writer)?;
                 writer.end_object();
             }
             Self::ShadedImage {
-                image,
-                width,
-                height,
-                has_pivot,
-                pivot,
-                is_wide,
-                pixels,
-                shades,
-                blends,
+                image: field_image,
+                width: field_width,
+                height: field_height,
+                has_pivot: field_has_pivot,
+                pivot: field_pivot,
+                is_wide: field_is_wide,
+                pixels: field_pixels,
+                shades: field_shades,
+                blends: field_blends,
             } => {
                 writer.write_key("ShadedImage");
                 writer.begin_object();
                 writer.write_key("image");
-                Encode::<Json>::encode(image, writer)?;
+                Encode::<Json>::encode(field_image, writer)?;
                 writer.write_key("width");
-                Encode::<Json>::encode(width, writer)?;
+                Encode::<Json>::encode(field_width, writer)?;
                 writer.write_key("height");
-                Encode::<Json>::encode(height, writer)?;
+                Encode::<Json>::encode(field_height, writer)?;
                 writer.write_key("hasPivot");
-                Encode::<Json>::encode(has_pivot, writer)?;
+                Encode::<Json>::encode(field_has_pivot, writer)?;
                 writer.write_key("pivot");
-                Encode::<Json>::encode(pivot, writer)?;
+                Encode::<Json>::encode(field_pivot, writer)?;
                 writer.write_key("isWide");
-                Encode::<Json>::encode(is_wide, writer)?;
+                Encode::<Json>::encode(field_is_wide, writer)?;
                 writer.write_key("pixels");
-                Encode::<Json>::encode(pixels, writer)?;
+                Encode::<Json>::encode(field_pixels, writer)?;
                 writer.write_key("shades");
-                Encode::<Json>::encode(shades, writer)?;
+                Encode::<Json>::encode(field_shades, writer)?;
                 writer.write_key("blends");
-                Encode::<Json>::encode(blends, writer)?;
+                Encode::<Json>::encode(field_blends, writer)?;
                 writer.end_object();
             }
-            Self::ImageOffset { first } => {
+            Self::ImageOffset { first: field_first } => {
                 writer.write_key("ImageOffset");
                 writer.begin_object();
                 writer.write_key("first");
-                Encode::<Json>::encode(first, writer)?;
+                Encode::<Json>::encode(field_first, writer)?;
                 writer.end_object();
             }
-            Self::Layer { object, is_screen } => {
+            Self::Layer { object: field_object, is_screen: field_is_screen } => {
                 writer.write_key("Layer");
                 writer.begin_object();
                 writer.write_key("object");
-                Encode::<Json>::encode(object, writer)?;
+                Encode::<Json>::encode(field_object, writer)?;
                 writer.write_key("isScreen");
-                Encode::<Json>::encode(is_screen, writer)?;
+                Encode::<Json>::encode(field_is_screen, writer)?;
                 writer.end_object();
             }
-            Self::Scroll { object, x, y } => {
+            Self::Scroll { object: field_object, x: field_x, y: field_y } => {
                 writer.write_key("Scroll");
                 writer.begin_object();
                 writer.write_key("object");
-                Encode::<Json>::encode(object, writer)?;
+                Encode::<Json>::encode(field_object, writer)?;
                 writer.write_key("x");
-                Encode::<Json>::encode(x, writer)?;
+                Encode::<Json>::encode(field_x, writer)?;
                 writer.write_key("y");
-                Encode::<Json>::encode(y, writer)?;
+                Encode::<Json>::encode(field_y, writer)?;
                 writer.end_object();
             }
-            Self::SetSnapshotSections { sections } => {
+            Self::SetSnapshotSections { sections: field_sections } => {
                 writer.write_key("SetSnapshotSections");
                 writer.begin_object();
                 writer.write_key("sections");
-                Encode::<Json>::encode(sections, writer)?;
+                Encode::<Json>::encode(field_sections, writer)?;
                 writer.end_object();
             }
         }
@@ -15974,9 +17330,7 @@ impl CommandHelloJsonFieldTable {
             "version" => {
                 reader.read_field(&mut self.version, &Validation::Any)?;
             }
-            _ => {
-                return Ok(false);
-            }
+            _ => return Ok(false),
         }
         Ok(true)
     }
@@ -15994,15 +17348,12 @@ impl CommandSizeJsonFieldTable {
         key: &str,
         reader: &mut JsonReader<'_>,
     ) -> Result<bool, typecast_json::Error> {
-        match key {
-            "request" => {
-                reader.read_field(&mut self.request, &Validation::Any)?;
-            }
-            _ => {
-                return Ok(false);
-            }
+        if key == "request" {
+            reader.read_field(&mut self.request, &Validation::Any)?;
+            Ok(true)
+        } else {
+            Ok(false)
         }
-        Ok(true)
     }
 }
 
@@ -16018,15 +17369,12 @@ impl CommandTextSizeJsonFieldTable {
         key: &str,
         reader: &mut JsonReader<'_>,
     ) -> Result<bool, typecast_json::Error> {
-        match key {
-            "request" => {
-                reader.read_field(&mut self.request, &Validation::Any)?;
-            }
-            _ => {
-                return Ok(false);
-            }
+        if key == "request" {
+            reader.read_field(&mut self.request, &Validation::Any)?;
+            Ok(true)
+        } else {
+            Ok(false)
         }
-        Ok(true)
     }
 }
 
@@ -16050,9 +17398,7 @@ impl CommandResizeJsonFieldTable {
             "height" => {
                 reader.read_field(&mut self.height, &Validation::Any)?;
             }
-            _ => {
-                return Ok(false);
-            }
+            _ => return Ok(false),
         }
         Ok(true)
     }
@@ -16078,9 +17424,7 @@ impl CommandMoveJsonFieldTable {
             "y" => {
                 reader.read_field(&mut self.y, &Validation::Any)?;
             }
-            _ => {
-                return Ok(false);
-            }
+            _ => return Ok(false),
         }
         Ok(true)
     }
@@ -16098,15 +17442,12 @@ impl CommandTitleJsonFieldTable {
         key: &str,
         reader: &mut JsonReader<'_>,
     ) -> Result<bool, typecast_json::Error> {
-        match key {
-            "text" => {
-                reader.read_field(&mut self.text, &Validation::Any)?;
-            }
-            _ => {
-                return Ok(false);
-            }
+        if key == "text" {
+            reader.read_field(&mut self.text, &Validation::Any)?;
+            Ok(true)
+        } else {
+            Ok(false)
         }
-        Ok(true)
     }
 }
 
@@ -16122,15 +17463,12 @@ impl CommandDockJsonFieldTable {
         key: &str,
         reader: &mut JsonReader<'_>,
     ) -> Result<bool, typecast_json::Error> {
-        match key {
-            "side" => {
-                reader.read_field(&mut self.side, &Validation::Any)?;
-            }
-            _ => {
-                return Ok(false);
-            }
+        if key == "side" {
+            reader.read_field(&mut self.side, &Validation::Any)?;
+            Ok(true)
+        } else {
+            Ok(false)
         }
-        Ok(true)
     }
 }
 
@@ -16146,15 +17484,12 @@ impl CommandRemoveLinesJsonFieldTable {
         key: &str,
         reader: &mut JsonReader<'_>,
     ) -> Result<bool, typecast_json::Error> {
-        match key {
-            "count" => {
-                reader.read_field(&mut self.count, &Validation::Any)?;
-            }
-            _ => {
-                return Ok(false);
-            }
+        if key == "count" {
+            reader.read_field(&mut self.count, &Validation::Any)?;
+            Ok(true)
+        } else {
+            Ok(false)
         }
-        Ok(true)
     }
 }
 
@@ -16178,9 +17513,7 @@ impl CommandReplaceLineJsonFieldTable {
             "text" => {
                 reader.read_field(&mut self.text, &Validation::Any)?;
             }
-            _ => {
-                return Ok(false);
-            }
+            _ => return Ok(false),
         }
         Ok(true)
     }
@@ -16198,15 +17531,12 @@ impl CommandScrollLockJsonFieldTable {
         key: &str,
         reader: &mut JsonReader<'_>,
     ) -> Result<bool, typecast_json::Error> {
-        match key {
-            "isLocked" => {
-                reader.read_field(&mut self.is_locked, &Validation::Any)?;
-            }
-            _ => {
-                return Ok(false);
-            }
+        if key == "isLocked" {
+            reader.read_field(&mut self.is_locked, &Validation::Any)?;
+            Ok(true)
+        } else {
+            Ok(false)
         }
-        Ok(true)
     }
 }
 
@@ -16222,15 +17552,12 @@ impl CommandBeginJsonFieldTable {
         key: &str,
         reader: &mut JsonReader<'_>,
     ) -> Result<bool, typecast_json::Error> {
-        match key {
-            "transaction" => {
-                reader.read_field(&mut self.transaction, &Validation::Any)?;
-            }
-            _ => {
-                return Ok(false);
-            }
+        if key == "transaction" {
+            reader.read_field(&mut self.transaction, &Validation::Any)?;
+            Ok(true)
+        } else {
+            Ok(false)
         }
-        Ok(true)
     }
 }
 
@@ -16254,9 +17581,7 @@ impl CommandCommitJsonFieldTable {
             "commandCount" => {
                 reader.read_field(&mut self.command_count, &Validation::Any)?;
             }
-            _ => {
-                return Ok(false);
-            }
+            _ => return Ok(false),
         }
         Ok(true)
     }
@@ -16282,9 +17607,7 @@ impl CommandPaletteJsonFieldTable {
             "colors" => {
                 reader.read_field(&mut self.colors, &Validation::Any)?;
             }
-            _ => {
-                return Ok(false);
-            }
+            _ => return Ok(false),
         }
         Ok(true)
     }
@@ -16326,9 +17649,7 @@ impl CommandImageJsonFieldTable {
             "pixels" => {
                 reader.read_field(&mut self.pixels, &Validation::Any)?;
             }
-            _ => {
-                return Ok(false);
-            }
+            _ => return Ok(false),
         }
         Ok(true)
     }
@@ -16354,9 +17675,7 @@ impl CommandFrameJsonFieldTable {
             "pixels" => {
                 reader.read_field(&mut self.pixels, &Validation::Any)?;
             }
-            _ => {
-                return Ok(false);
-            }
+            _ => return Ok(false),
         }
         Ok(true)
     }
@@ -16386,9 +17705,7 @@ impl CommandPatchJsonFieldTable {
             "pixels" => {
                 reader.read_field(&mut self.pixels, &Validation::Any)?;
             }
-            _ => {
-                return Ok(false);
-            }
+            _ => return Ok(false),
         }
         Ok(true)
     }
@@ -16418,9 +17735,7 @@ impl CommandFillJsonFieldTable {
             "color" => {
                 reader.read_field(&mut self.color, &Validation::Any)?;
             }
-            _ => {
-                return Ok(false);
-            }
+            _ => return Ok(false),
         }
         Ok(true)
     }
@@ -16458,9 +17773,7 @@ impl CommandBlitJsonFieldTable {
             "shade" => {
                 reader.read_field(&mut self.shade, &Validation::Any)?;
             }
-            _ => {
-                return Ok(false);
-            }
+            _ => return Ok(false),
         }
         Ok(true)
     }
@@ -16490,9 +17803,7 @@ impl CommandColumnBatchJsonFieldTable {
             "columns" => {
                 reader.read_field(&mut self.columns, &Validation::Any)?;
             }
-            _ => {
-                return Ok(false);
-            }
+            _ => return Ok(false),
         }
         Ok(true)
     }
@@ -16522,9 +17833,7 @@ impl CommandSpanBatchJsonFieldTable {
             "spans" => {
                 reader.read_field(&mut self.spans, &Validation::Any)?;
             }
-            _ => {
-                return Ok(false);
-            }
+            _ => return Ok(false),
         }
         Ok(true)
     }
@@ -16550,9 +17859,7 @@ impl CommandLineBatchJsonFieldTable {
             "lines" => {
                 reader.read_field(&mut self.lines, &Validation::Any)?;
             }
-            _ => {
-                return Ok(false);
-            }
+            _ => return Ok(false),
         }
         Ok(true)
     }
@@ -16570,15 +17877,12 @@ impl CommandDestroyImageJsonFieldTable {
         key: &str,
         reader: &mut JsonReader<'_>,
     ) -> Result<bool, typecast_json::Error> {
-        match key {
-            "image" => {
-                reader.read_field(&mut self.image, &Validation::Any)?;
-            }
-            _ => {
-                return Ok(false);
-            }
+        if key == "image" {
+            reader.read_field(&mut self.image, &Validation::Any)?;
+            Ok(true)
+        } else {
+            Ok(false)
         }
-        Ok(true)
     }
 }
 
@@ -16610,9 +17914,7 @@ impl CommandSceneJsonFieldTable {
             "background" => {
                 reader.read_field(&mut self.background, &Validation::Any)?;
             }
-            _ => {
-                return Ok(false);
-            }
+            _ => return Ok(false),
         }
         Ok(true)
     }
@@ -16638,9 +17940,7 @@ impl CommandSceneAreaJsonFieldTable {
             "scale" => {
                 reader.read_field(&mut self.scale, &Validation::Any)?;
             }
-            _ => {
-                return Ok(false);
-            }
+            _ => return Ok(false),
         }
         Ok(true)
     }
@@ -16670,9 +17970,7 @@ impl CommandCameraJsonFieldTable {
             "zoom" => {
                 reader.read_field(&mut self.zoom, &Validation::Any)?;
             }
-            _ => {
-                return Ok(false);
-            }
+            _ => return Ok(false),
         }
         Ok(true)
     }
@@ -16718,9 +18016,7 @@ impl CommandSpriteJsonFieldTable {
             "order" => {
                 reader.read_field(&mut self.order, &Validation::Any)?;
             }
-            _ => {
-                return Ok(false);
-            }
+            _ => return Ok(false),
         }
         Ok(true)
     }
@@ -16766,9 +18062,7 @@ impl CommandRectangleJsonFieldTable {
             "order" => {
                 reader.read_field(&mut self.order, &Validation::Any)?;
             }
-            _ => {
-                return Ok(false);
-            }
+            _ => return Ok(false),
         }
         Ok(true)
     }
@@ -16818,9 +18112,7 @@ impl CommandCircleJsonFieldTable {
             "order" => {
                 reader.read_field(&mut self.order, &Validation::Any)?;
             }
-            _ => {
-                return Ok(false);
-            }
+            _ => return Ok(false),
         }
         Ok(true)
     }
@@ -16866,9 +18158,7 @@ impl CommandPolygonJsonFieldTable {
             "order" => {
                 reader.read_field(&mut self.order, &Validation::Any)?;
             }
-            _ => {
-                return Ok(false);
-            }
+            _ => return Ok(false),
         }
         Ok(true)
     }
@@ -16922,9 +18212,7 @@ impl CommandSegmentJsonFieldTable {
             "order" => {
                 reader.read_field(&mut self.order, &Validation::Any)?;
             }
-            _ => {
-                return Ok(false);
-            }
+            _ => return Ok(false),
         }
         Ok(true)
     }
@@ -16970,9 +18258,7 @@ impl CommandTextJsonFieldTable {
             "order" => {
                 reader.read_field(&mut self.order, &Validation::Any)?;
             }
-            _ => {
-                return Ok(false);
-            }
+            _ => return Ok(false),
         }
         Ok(true)
     }
@@ -17026,9 +18312,7 @@ impl CommandTilemapJsonFieldTable {
             "order" => {
                 reader.read_field(&mut self.order, &Validation::Any)?;
             }
-            _ => {
-                return Ok(false);
-            }
+            _ => return Ok(false),
         }
         Ok(true)
     }
@@ -17058,9 +18342,7 @@ impl CommandPlaceJsonFieldTable {
             "y" => {
                 reader.read_field(&mut self.y, &Validation::Any)?;
             }
-            _ => {
-                return Ok(false);
-            }
+            _ => return Ok(false),
         }
         Ok(true)
     }
@@ -17086,9 +18368,7 @@ impl CommandRotateJsonFieldTable {
             "rotation" => {
                 reader.read_field(&mut self.rotation, &Validation::Any)?;
             }
-            _ => {
-                return Ok(false);
-            }
+            _ => return Ok(false),
         }
         Ok(true)
     }
@@ -17118,9 +18398,7 @@ impl CommandScaleJsonFieldTable {
             "scaleY" => {
                 reader.read_field(&mut self.scale_y, &Validation::Any)?;
             }
-            _ => {
-                return Ok(false);
-            }
+            _ => return Ok(false),
         }
         Ok(true)
     }
@@ -17146,9 +18424,7 @@ impl CommandOrderJsonFieldTable {
             "order" => {
                 reader.read_field(&mut self.order, &Validation::Any)?;
             }
-            _ => {
-                return Ok(false);
-            }
+            _ => return Ok(false),
         }
         Ok(true)
     }
@@ -17174,9 +18450,7 @@ impl CommandTintJsonFieldTable {
             "color" => {
                 reader.read_field(&mut self.color, &Validation::Any)?;
             }
-            _ => {
-                return Ok(false);
-            }
+            _ => return Ok(false),
         }
         Ok(true)
     }
@@ -17202,9 +18476,7 @@ impl CommandVisibilityJsonFieldTable {
             "isVisible" => {
                 reader.read_field(&mut self.is_visible, &Validation::Any)?;
             }
-            _ => {
-                return Ok(false);
-            }
+            _ => return Ok(false),
         }
         Ok(true)
     }
@@ -17234,9 +18506,7 @@ impl CommandSetSpriteJsonFieldTable {
             "source" => {
                 reader.read_field(&mut self.source, &Validation::Any)?;
             }
-            _ => {
-                return Ok(false);
-            }
+            _ => return Ok(false),
         }
         Ok(true)
     }
@@ -17262,9 +18532,7 @@ impl CommandSetTextJsonFieldTable {
             "text" => {
                 reader.read_field(&mut self.text, &Validation::Any)?;
             }
-            _ => {
-                return Ok(false);
-            }
+            _ => return Ok(false),
         }
         Ok(true)
     }
@@ -17294,9 +18562,7 @@ impl CommandSetTilesJsonFieldTable {
             "tiles" => {
                 reader.read_field(&mut self.tiles, &Validation::Any)?;
             }
-            _ => {
-                return Ok(false);
-            }
+            _ => return Ok(false),
         }
         Ok(true)
     }
@@ -17314,15 +18580,12 @@ impl CommandDestroyObjectJsonFieldTable {
         key: &str,
         reader: &mut JsonReader<'_>,
     ) -> Result<bool, typecast_json::Error> {
-        match key {
-            "object" => {
-                reader.read_field(&mut self.object, &Validation::Any)?;
-            }
-            _ => {
-                return Ok(false);
-            }
+        if key == "object" {
+            reader.read_field(&mut self.object, &Validation::Any)?;
+            Ok(true)
+        } else {
+            Ok(false)
         }
-        Ok(true)
     }
 }
 
@@ -17346,9 +18609,7 @@ impl CommandFadeJsonFieldTable {
             "level" => {
                 reader.read_field(&mut self.level, &Validation::Any)?;
             }
-            _ => {
-                return Ok(false);
-            }
+            _ => return Ok(false),
         }
         Ok(true)
     }
@@ -17366,15 +18627,12 @@ impl CommandFlashJsonFieldTable {
         key: &str,
         reader: &mut JsonReader<'_>,
     ) -> Result<bool, typecast_json::Error> {
-        match key {
-            "color" => {
-                reader.read_field(&mut self.color, &Validation::Any)?;
-            }
-            _ => {
-                return Ok(false);
-            }
+        if key == "color" {
+            reader.read_field(&mut self.color, &Validation::Any)?;
+            Ok(true)
+        } else {
+            Ok(false)
         }
-        Ok(true)
     }
 }
 
@@ -17418,9 +18676,7 @@ impl CommandLevelCameraJsonFieldTable {
             "shift" => {
                 reader.read_field(&mut self.shift, &Validation::Any)?;
             }
-            _ => {
-                return Ok(false);
-            }
+            _ => return Ok(false),
         }
         Ok(true)
     }
@@ -17482,9 +18738,7 @@ impl CommandWallJsonFieldTable {
             "light" => {
                 reader.read_field(&mut self.light, &Validation::Any)?;
             }
-            _ => {
-                return Ok(false);
-            }
+            _ => return Ok(false),
         }
         Ok(true)
     }
@@ -17530,9 +18784,7 @@ impl CommandPlaneJsonFieldTable {
             "light" => {
                 reader.read_field(&mut self.light, &Validation::Any)?;
             }
-            _ => {
-                return Ok(false);
-            }
+            _ => return Ok(false),
         }
         Ok(true)
     }
@@ -17594,9 +18846,7 @@ impl CommandBillboardJsonFieldTable {
             "light" => {
                 reader.read_field(&mut self.light, &Validation::Any)?;
             }
-            _ => {
-                return Ok(false);
-            }
+            _ => return Ok(false),
         }
         Ok(true)
     }
@@ -17630,9 +18880,7 @@ impl CommandBackgroundJsonFieldTable {
             "top" => {
                 reader.read_field(&mut self.top, &Validation::Any)?;
             }
-            _ => {
-                return Ok(false);
-            }
+            _ => return Ok(false),
         }
         Ok(true)
     }
@@ -17658,9 +18906,7 @@ impl CommandLightJsonFieldTable {
             "level" => {
                 reader.read_field(&mut self.level, &Validation::Any)?;
             }
-            _ => {
-                return Ok(false);
-            }
+            _ => return Ok(false),
         }
         Ok(true)
     }
@@ -17678,15 +18924,12 @@ impl CommandPlaceBatchJsonFieldTable {
         key: &str,
         reader: &mut JsonReader<'_>,
     ) -> Result<bool, typecast_json::Error> {
-        match key {
-            "places" => {
-                reader.read_field(&mut self.places, &Validation::Any)?;
-            }
-            _ => {
-                return Ok(false);
-            }
+        if key == "places" {
+            reader.read_field(&mut self.places, &Validation::Any)?;
+            Ok(true)
+        } else {
+            Ok(false)
         }
-        Ok(true)
     }
 }
 
@@ -17702,15 +18945,12 @@ impl CommandLevelPlaceBatchJsonFieldTable {
         key: &str,
         reader: &mut JsonReader<'_>,
     ) -> Result<bool, typecast_json::Error> {
-        match key {
-            "places" => {
-                reader.read_field(&mut self.places, &Validation::Any)?;
-            }
-            _ => {
-                return Ok(false);
-            }
+        if key == "places" {
+            reader.read_field(&mut self.places, &Validation::Any)?;
+            Ok(true)
+        } else {
+            Ok(false)
         }
-        Ok(true)
     }
 }
 
@@ -17774,9 +19014,7 @@ impl CommandMeshJsonFieldTable {
             "light" => {
                 reader.read_field(&mut self.light, &Validation::Any)?;
             }
-            _ => {
-                return Ok(false);
-            }
+            _ => return Ok(false),
         }
         Ok(true)
     }
@@ -17794,15 +19032,12 @@ impl CommandSpacePlaceBatchJsonFieldTable {
         key: &str,
         reader: &mut JsonReader<'_>,
     ) -> Result<bool, typecast_json::Error> {
-        match key {
-            "places" => {
-                reader.read_field(&mut self.places, &Validation::Any)?;
-            }
-            _ => {
-                return Ok(false);
-            }
+        if key == "places" {
+            reader.read_field(&mut self.places, &Validation::Any)?;
+            Ok(true)
+        } else {
+            Ok(false)
         }
-        Ok(true)
     }
 }
 
@@ -17830,9 +19065,7 @@ impl CommandPivotJsonFieldTable {
             "y" => {
                 reader.read_field(&mut self.y, &Validation::Any)?;
             }
-            _ => {
-                return Ok(false);
-            }
+            _ => return Ok(false),
         }
         Ok(true)
     }
@@ -17886,9 +19119,7 @@ impl CommandShadedImageJsonFieldTable {
             "blends" => {
                 reader.read_field(&mut self.blends, &Validation::Any)?;
             }
-            _ => {
-                return Ok(false);
-            }
+            _ => return Ok(false),
         }
         Ok(true)
     }
@@ -17906,15 +19137,12 @@ impl CommandImageOffsetJsonFieldTable {
         key: &str,
         reader: &mut JsonReader<'_>,
     ) -> Result<bool, typecast_json::Error> {
-        match key {
-            "first" => {
-                reader.read_field(&mut self.first, &Validation::Any)?;
-            }
-            _ => {
-                return Ok(false);
-            }
+        if key == "first" {
+            reader.read_field(&mut self.first, &Validation::Any)?;
+            Ok(true)
+        } else {
+            Ok(false)
         }
-        Ok(true)
     }
 }
 
@@ -17938,9 +19166,7 @@ impl CommandLayerJsonFieldTable {
             "isScreen" => {
                 reader.read_field(&mut self.is_screen, &Validation::Any)?;
             }
-            _ => {
-                return Ok(false);
-            }
+            _ => return Ok(false),
         }
         Ok(true)
     }
@@ -17970,9 +19196,7 @@ impl CommandScrollJsonFieldTable {
             "y" => {
                 reader.read_field(&mut self.y, &Validation::Any)?;
             }
-            _ => {
-                return Ok(false);
-            }
+            _ => return Ok(false),
         }
         Ok(true)
     }
@@ -17990,19 +19214,17 @@ impl CommandSetSnapshotSectionsJsonFieldTable {
         key: &str,
         reader: &mut JsonReader<'_>,
     ) -> Result<bool, typecast_json::Error> {
-        match key {
-            "sections" => {
-                reader.read_field(&mut self.sections, &Validation::Any)?;
-            }
-            _ => {
-                return Ok(false);
-            }
+        if key == "sections" {
+            reader.read_field(&mut self.sections, &Validation::Any)?;
+            Ok(true)
+        } else {
+            Ok(false)
         }
-        Ok(true)
     }
 }
 
 impl Decode<Json> for Command {
+    #[allow(clippy::too_many_lines, reason = "one part per item of the schema")]
     fn decode(reader: &mut JsonReader<'_>) -> Result<Self, typecast_json::Error> {
         let object = reader.begin_value()?;
         let mut value = None;
@@ -22017,9 +23239,18 @@ impl Metadata for Response {
 }
 
 impl AsValueRef for Response {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
+    #[allow(clippy::too_many_lines, reason = "one part per item of the schema")]
     fn as_value_ref(&self) -> ValueRef<'_> {
         match self {
-            Self::Size { request, width, height } => {
+            Self::Size {
+                request: field_request,
+                width: field_width,
+                height: field_height,
+            } => {
                 ValueRef::Variant {
                     name: "Size",
                     tags: &[],
@@ -22038,12 +23269,19 @@ impl AsValueRef for Response {
                         },
                     ],
                     values: vec![
-                        AsValueRef::as_value_ref(request),
-                        AsValueRef::as_value_ref(width), AsValueRef::as_value_ref(height)
+                        AsValueRef::as_value_ref(field_request),
+                        AsValueRef::as_value_ref(field_width),
+                        AsValueRef::as_value_ref(field_height)
                     ],
                 }
             }
-            Self::Snapshot { version, time, terminal, input, stats } => {
+            Self::Snapshot {
+                version: field_version,
+                time: field_time,
+                terminal: field_terminal,
+                input: field_input,
+                stats: field_stats,
+            } => {
                 ValueRef::Variant {
                     name: "Snapshot",
                     tags: &[],
@@ -22070,14 +23308,15 @@ impl AsValueRef for Response {
                         },
                     ],
                     values: vec![
-                        AsValueRef::as_value_ref(version),
-                        AsValueRef::as_value_ref(time),
-                        AsValueRef::as_value_ref(terminal),
-                        AsValueRef::as_value_ref(input), AsValueRef::as_value_ref(stats)
+                        AsValueRef::as_value_ref(field_version),
+                        AsValueRef::as_value_ref(field_time),
+                        AsValueRef::as_value_ref(field_terminal),
+                        AsValueRef::as_value_ref(field_input),
+                        AsValueRef::as_value_ref(field_stats)
                     ],
                 }
             }
-            Self::Transaction { result } => {
+            Self::Transaction { result: field_result } => {
                 ValueRef::Variant {
                     name: "Transaction",
                     tags: &[],
@@ -22087,10 +23326,10 @@ impl AsValueRef for Response {
                             tags: &[],
                         },
                     ],
-                    values: vec![AsValueRef::as_value_ref(result)],
+                    values: vec![AsValueRef::as_value_ref(field_result)],
                 }
             }
-            Self::Error { message } => {
+            Self::Error { message: field_message } => {
                 ValueRef::Variant {
                     name: "Error",
                     tags: &[],
@@ -22100,7 +23339,7 @@ impl AsValueRef for Response {
                             tags: &[],
                         },
                     ],
-                    values: vec![AsValueRef::as_value_ref(message)],
+                    values: vec![AsValueRef::as_value_ref(field_message)],
                 }
             }
         }
@@ -22108,46 +23347,60 @@ impl AsValueRef for Response {
 }
 
 impl Encode<Binary> for Response {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn encode(&self, writer: &mut BinaryWriter) -> Result<(), typecast_binary::Error> {
         match self {
-            Self::Size { request, width, height } => {
+            Self::Size {
+                request: field_request,
+                width: field_width,
+                height: field_height,
+            } => {
                 writer.write_u32(0);
-                Encode::<Binary>::encode(request, writer)?;
-                Encode::<Binary>::encode(width, writer)?;
-                Encode::<Binary>::encode(height, writer)?;
+                Encode::<Binary>::encode(field_request, writer)?;
+                Encode::<Binary>::encode(field_width, writer)?;
+                Encode::<Binary>::encode(field_height, writer)?;
             }
-            Self::Snapshot { version, time, terminal, input, stats } => {
+            Self::Snapshot {
+                version: field_version,
+                time: field_time,
+                terminal: field_terminal,
+                input: field_input,
+                stats: field_stats,
+            } => {
                 writer.write_u32(1);
                 let mut flags = [0; 1];
-                if terminal.is_some() {
+                if field_terminal.is_some() {
                     flags[0] |= 1;
                 }
-                if input.is_some() {
+                if field_input.is_some() {
                     flags[0] |= 2;
                 }
-                if stats.is_some() {
+                if field_stats.is_some() {
                     flags[0] |= 4;
                 }
                 writer.write_raw(&flags);
-                Encode::<Binary>::encode(version, writer)?;
-                Encode::<Binary>::encode(time, writer)?;
-                if let Some(value) = terminal {
+                Encode::<Binary>::encode(field_version, writer)?;
+                Encode::<Binary>::encode(field_time, writer)?;
+                if let Some(value) = field_terminal {
                     Encode::<Binary>::encode(value, writer)?;
                 }
-                if let Some(value) = input {
+                if let Some(value) = field_input {
                     Encode::<Binary>::encode(value, writer)?;
                 }
-                if let Some(value) = stats {
+                if let Some(value) = field_stats {
                     Encode::<Binary>::encode(value, writer)?;
                 }
             }
-            Self::Transaction { result } => {
+            Self::Transaction { result: field_result } => {
                 writer.write_u32(2);
-                Encode::<Binary>::encode(result, writer)?;
+                Encode::<Binary>::encode(field_result, writer)?;
             }
-            Self::Error { message } => {
+            Self::Error { message: field_message } => {
                 writer.write_u32(3);
-                Encode::<Binary>::encode(message, writer)?;
+                Encode::<Binary>::encode(field_message, writer)?;
             }
         }
         Ok(())
@@ -22155,53 +23408,63 @@ impl Encode<Binary> for Response {
 }
 
 impl Decode<Binary> for Response {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
         Ok(
             match reader.read_u32()? {
                 0 => {
-                    let request: u32 = Decode::<Binary>::decode(reader)?;
-                    let width: u32 = Decode::<Binary>::decode(reader)?;
-                    let height: u32 = Decode::<Binary>::decode(reader)?;
+                    let field_request: u32 = Decode::<Binary>::decode(reader)?;
+                    let field_width: u32 = Decode::<Binary>::decode(reader)?;
+                    let field_height: u32 = Decode::<Binary>::decode(reader)?;
                     Self::Size {
-                        request,
-                        width,
-                        height,
+                        request: field_request,
+                        width: field_width,
+                        height: field_height,
                     }
                 }
                 1 => {
                     let flags = [reader.read_flags(7)?];
-                    let version: u32 = Decode::<Binary>::decode(reader)?;
-                    let time: u32 = Decode::<Binary>::decode(reader)?;
-                    let terminal: Option<TerminalSection> = if flags[0] & 1 != 0 {
+                    let field_version: u32 = Decode::<Binary>::decode(reader)?;
+                    let field_time: u32 = Decode::<Binary>::decode(reader)?;
+                    let field_terminal: Option<TerminalSection> = if flags[0] & 1 != 0 {
                         Some(Decode::<Binary>::decode(reader)?)
                     } else {
                         None
                     };
-                    let input: Option<InputSection> = if flags[0] & 2 != 0 {
+                    let field_input: Option<InputSection> = if flags[0] & 2 != 0 {
                         Some(Decode::<Binary>::decode(reader)?)
                     } else {
                         None
                     };
-                    let stats: Option<StatsSection> = if flags[0] & 4 != 0 {
+                    let field_stats: Option<StatsSection> = if flags[0] & 4 != 0 {
                         Some(Decode::<Binary>::decode(reader)?)
                     } else {
                         None
                     };
                     Self::Snapshot {
-                        version,
-                        time,
-                        terminal,
-                        input,
-                        stats,
+                        version: field_version,
+                        time: field_time,
+                        terminal: field_terminal,
+                        input: field_input,
+                        stats: field_stats,
                     }
                 }
                 2 => {
-                    let result: TransactionResult = Decode::<Binary>::decode(reader)?;
-                    Self::Transaction { result }
+                    let field_result: TransactionResult = Decode::<
+                        Binary,
+                    >::decode(reader)?;
+                    Self::Transaction {
+                        result: field_result,
+                    }
                 }
                 3 => {
-                    let message: String = Decode::<Binary>::decode(reader)?;
-                    Self::Error { message }
+                    let field_message: String = Decode::<Binary>::decode(reader)?;
+                    Self::Error {
+                        message: field_message,
+                    }
                 }
                 index => {
                     return Err(
@@ -22247,57 +23510,67 @@ pub enum ResponseRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for ResponseRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
         Ok(
             match reader.read_u32()? {
                 0 => {
-                    let request: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let width: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let height: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_request: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_width: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_height: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
                     Self::Size {
-                        request,
-                        width,
-                        height,
+                        request: field_request,
+                        width: field_width,
+                        height: field_height,
                     }
                 }
                 1 => {
                     let flags = [reader.read_flags(7)?];
-                    let version: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let time: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let terminal: Option<TerminalSection> = if flags[0] & 1 != 0 {
+                    let field_version: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_time: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_terminal: Option<TerminalSection> = if flags[0] & 1 != 0 {
                         Some(BorrowDecode::<Binary>::decode_ref(reader)?)
                     } else {
                         None
                     };
-                    let input: Option<InputSection> = if flags[0] & 2 != 0 {
+                    let field_input: Option<InputSection> = if flags[0] & 2 != 0 {
                         Some(BorrowDecode::<Binary>::decode_ref(reader)?)
                     } else {
                         None
                     };
-                    let stats: Option<StatsSection> = if flags[0] & 4 != 0 {
+                    let field_stats: Option<StatsSection> = if flags[0] & 4 != 0 {
                         Some(BorrowDecode::<Binary>::decode_ref(reader)?)
                     } else {
                         None
                     };
                     Self::Snapshot {
-                        version,
-                        time,
-                        terminal,
-                        input,
-                        stats,
+                        version: field_version,
+                        time: field_time,
+                        terminal: field_terminal,
+                        input: field_input,
+                        stats: field_stats,
                     }
                 }
                 2 => {
-                    let result: TransactionResult = BorrowDecode::<
+                    let field_result: TransactionResult = BorrowDecode::<
                         Binary,
                     >::decode_ref(reader)?;
-                    Self::Transaction { result }
+                    Self::Transaction {
+                        result: field_result,
+                    }
                 }
                 3 => {
-                    let message: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    Self::Error { message }
+                    let field_message: &'a str = BorrowDecode::<
+                        Binary,
+                    >::decode_ref(reader)?;
+                    Self::Error {
+                        message: field_message,
+                    }
                 }
                 index => {
                     return Err(
@@ -22318,30 +23591,48 @@ impl<'a> BorrowDecode<'a, Binary> for ResponseRef<'a> {
     }
 }
 
-impl<'a> ResponseRef<'a> {
+impl ResponseRef<'_> {
     #[must_use]
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     pub fn into_owned(self) -> Response {
         match self {
-            Self::Size { request, width, height } => {
+            Self::Size {
+                request: field_request,
+                width: field_width,
+                height: field_height,
+            } => {
                 Response::Size {
-                    request,
-                    width,
-                    height,
+                    request: field_request,
+                    width: field_width,
+                    height: field_height,
                 }
             }
-            Self::Snapshot { version, time, terminal, input, stats } => {
+            Self::Snapshot {
+                version: field_version,
+                time: field_time,
+                terminal: field_terminal,
+                input: field_input,
+                stats: field_stats,
+            } => {
                 Response::Snapshot {
-                    version,
-                    time,
-                    terminal,
-                    input,
-                    stats,
+                    version: field_version,
+                    time: field_time,
+                    terminal: field_terminal,
+                    input: field_input,
+                    stats: field_stats,
                 }
             }
-            Self::Transaction { result } => Response::Transaction { result },
-            Self::Error { message } => {
+            Self::Transaction { result: field_result } => {
+                Response::Transaction {
+                    result: field_result,
+                }
+            }
+            Self::Error { message: field_message } => {
                 Response::Error {
-                    message: String::from(message),
+                    message: String::from(field_message),
                 }
             }
         }
@@ -22349,32 +23640,46 @@ impl<'a> ResponseRef<'a> {
 }
 
 impl Encode<Termbase> for Response {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn encode(
         &self,
         writer: &mut TermbaseWriter,
     ) -> Result<(), typecast_termbase::Error> {
         match self {
-            Self::Size { request, width, height } => {
+            Self::Size {
+                request: field_request,
+                width: field_width,
+                height: field_height,
+            } => {
                 writer.write_integer(0);
-                Encode::<Termbase>::encode(request, writer)?;
-                Encode::<Termbase>::encode(width, writer)?;
-                Encode::<Termbase>::encode(height, writer)?;
+                Encode::<Termbase>::encode(field_request, writer)?;
+                Encode::<Termbase>::encode(field_width, writer)?;
+                Encode::<Termbase>::encode(field_height, writer)?;
             }
-            Self::Snapshot { version, time, terminal, input, stats } => {
+            Self::Snapshot {
+                version: field_version,
+                time: field_time,
+                terminal: field_terminal,
+                input: field_input,
+                stats: field_stats,
+            } => {
                 writer.write_integer(1);
-                Encode::<Termbase>::encode(version, writer)?;
-                Encode::<Termbase>::encode(time, writer)?;
-                Encode::<Termbase>::encode(terminal, writer)?;
-                Encode::<Termbase>::encode(input, writer)?;
-                Encode::<Termbase>::encode(stats, writer)?;
+                Encode::<Termbase>::encode(field_version, writer)?;
+                Encode::<Termbase>::encode(field_time, writer)?;
+                Encode::<Termbase>::encode(field_terminal, writer)?;
+                Encode::<Termbase>::encode(field_input, writer)?;
+                Encode::<Termbase>::encode(field_stats, writer)?;
             }
-            Self::Transaction { result } => {
+            Self::Transaction { result: field_result } => {
                 writer.write_integer(2);
-                Encode::<Termbase>::encode(result, writer)?;
+                Encode::<Termbase>::encode(field_result, writer)?;
             }
-            Self::Error { message } => {
+            Self::Error { message: field_message } => {
                 writer.write_integer(3);
-                Encode::<Termbase>::encode(message, writer)?;
+                Encode::<Termbase>::encode(field_message, writer)?;
             }
         }
         Ok(())
@@ -22382,6 +23687,10 @@ impl Encode<Termbase> for Response {
 }
 
 impl Decode<Termbase> for Response {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(
         reader: &mut TermbaseReader<'_>,
     ) -> Result<Self, typecast_termbase::Error> {
@@ -22391,63 +23700,67 @@ impl Decode<Termbase> for Response {
                 match index {
                     0 => {
                         reader.enter_field("request");
-                        let request: u32 = Decode::<Termbase>::decode(reader)?;
+                        let field_request: u32 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("width");
-                        let width: u32 = Decode::<Termbase>::decode(reader)?;
+                        let field_width: u32 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("height");
-                        let height: u32 = Decode::<Termbase>::decode(reader)?;
+                        let field_height: u32 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         Self::Size {
-                            request,
-                            width,
-                            height,
+                            request: field_request,
+                            width: field_width,
+                            height: field_height,
                         }
                     }
                     1 => {
                         reader.enter_field("version");
-                        let version: u32 = Decode::<Termbase>::decode(reader)?;
+                        let field_version: u32 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("time");
-                        let time: u32 = Decode::<Termbase>::decode(reader)?;
+                        let field_time: u32 = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
                         reader.enter_field("terminal");
-                        let terminal: Option<TerminalSection> = Decode::<
+                        let field_terminal: Option<TerminalSection> = Decode::<
                             Termbase,
                         >::decode(reader)?;
                         reader.exit();
                         reader.enter_field("input");
-                        let input: Option<InputSection> = Decode::<
+                        let field_input: Option<InputSection> = Decode::<
                             Termbase,
                         >::decode(reader)?;
                         reader.exit();
                         reader.enter_field("stats");
-                        let stats: Option<StatsSection> = Decode::<
+                        let field_stats: Option<StatsSection> = Decode::<
                             Termbase,
                         >::decode(reader)?;
                         reader.exit();
                         Self::Snapshot {
-                            version,
-                            time,
-                            terminal,
-                            input,
-                            stats,
+                            version: field_version,
+                            time: field_time,
+                            terminal: field_terminal,
+                            input: field_input,
+                            stats: field_stats,
                         }
                     }
                     2 => {
                         reader.enter_field("result");
-                        let result: TransactionResult = Decode::<
+                        let field_result: TransactionResult = Decode::<
                             Termbase,
                         >::decode(reader)?;
                         reader.exit();
-                        Self::Transaction { result }
+                        Self::Transaction {
+                            result: field_result,
+                        }
                     }
                     3 => {
                         reader.enter_field("message");
-                        let message: String = Decode::<Termbase>::decode(reader)?;
+                        let field_message: String = Decode::<Termbase>::decode(reader)?;
                         reader.exit();
-                        Self::Error { message }
+                        Self::Error {
+                            message: field_message,
+                        }
                     }
                     index => {
                         return Err(
@@ -22465,47 +23778,61 @@ impl Decode<Termbase> for Response {
 }
 
 impl Encode<Json> for Response {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn encode(&self, writer: &mut JsonWriter) -> Result<(), typecast_json::Error> {
         writer.begin_object();
         match self {
-            Self::Size { request, width, height } => {
+            Self::Size {
+                request: field_request,
+                width: field_width,
+                height: field_height,
+            } => {
                 writer.write_key("Size");
                 writer.begin_object();
                 writer.write_key("request");
-                Encode::<Json>::encode(request, writer)?;
+                Encode::<Json>::encode(field_request, writer)?;
                 writer.write_key("width");
-                Encode::<Json>::encode(width, writer)?;
+                Encode::<Json>::encode(field_width, writer)?;
                 writer.write_key("height");
-                Encode::<Json>::encode(height, writer)?;
+                Encode::<Json>::encode(field_height, writer)?;
                 writer.end_object();
             }
-            Self::Snapshot { version, time, terminal, input, stats } => {
+            Self::Snapshot {
+                version: field_version,
+                time: field_time,
+                terminal: field_terminal,
+                input: field_input,
+                stats: field_stats,
+            } => {
                 writer.write_key("Snapshot");
                 writer.begin_object();
                 writer.write_key("version");
-                Encode::<Json>::encode(version, writer)?;
+                Encode::<Json>::encode(field_version, writer)?;
                 writer.write_key("time");
-                Encode::<Json>::encode(time, writer)?;
+                Encode::<Json>::encode(field_time, writer)?;
                 writer.write_key("terminal");
-                Encode::<Json>::encode(terminal, writer)?;
+                Encode::<Json>::encode(field_terminal, writer)?;
                 writer.write_key("input");
-                Encode::<Json>::encode(input, writer)?;
+                Encode::<Json>::encode(field_input, writer)?;
                 writer.write_key("stats");
-                Encode::<Json>::encode(stats, writer)?;
+                Encode::<Json>::encode(field_stats, writer)?;
                 writer.end_object();
             }
-            Self::Transaction { result } => {
+            Self::Transaction { result: field_result } => {
                 writer.write_key("Transaction");
                 writer.begin_object();
                 writer.write_key("result");
-                Encode::<Json>::encode(result, writer)?;
+                Encode::<Json>::encode(field_result, writer)?;
                 writer.end_object();
             }
-            Self::Error { message } => {
+            Self::Error { message: field_message } => {
                 writer.write_key("Error");
                 writer.begin_object();
                 writer.write_key("message");
-                Encode::<Json>::encode(message, writer)?;
+                Encode::<Json>::encode(field_message, writer)?;
                 writer.end_object();
             }
         }
@@ -22538,9 +23865,7 @@ impl ResponseSizeJsonFieldTable {
             "height" => {
                 reader.read_field(&mut self.height, &Validation::Any)?;
             }
-            _ => {
-                return Ok(false);
-            }
+            _ => return Ok(false),
         }
         Ok(true)
     }
@@ -22551,8 +23876,11 @@ impl ResponseSizeJsonFieldTable {
 pub struct ResponseSnapshotJsonFieldTable {
     version: Option<u32>,
     time: Option<u32>,
+    #[allow(clippy::option_option, reason = "an optional field that may be null")]
     terminal: Option<Option<TerminalSection>>,
+    #[allow(clippy::option_option, reason = "an optional field that may be null")]
     input: Option<Option<InputSection>>,
+    #[allow(clippy::option_option, reason = "an optional field that may be null")]
     stats: Option<Option<StatsSection>>,
 }
 
@@ -22578,9 +23906,7 @@ impl ResponseSnapshotJsonFieldTable {
             "stats" => {
                 reader.read_field(&mut self.stats, &Validation::Any)?;
             }
-            _ => {
-                return Ok(false);
-            }
+            _ => return Ok(false),
         }
         Ok(true)
     }
@@ -22598,15 +23924,12 @@ impl ResponseTransactionJsonFieldTable {
         key: &str,
         reader: &mut JsonReader<'_>,
     ) -> Result<bool, typecast_json::Error> {
-        match key {
-            "result" => {
-                reader.read_field(&mut self.result, &Validation::Any)?;
-            }
-            _ => {
-                return Ok(false);
-            }
+        if key == "result" {
+            reader.read_field(&mut self.result, &Validation::Any)?;
+            Ok(true)
+        } else {
+            Ok(false)
         }
-        Ok(true)
     }
 }
 
@@ -22622,19 +23945,17 @@ impl ResponseErrorJsonFieldTable {
         key: &str,
         reader: &mut JsonReader<'_>,
     ) -> Result<bool, typecast_json::Error> {
-        match key {
-            "message" => {
-                reader.read_field(&mut self.message, &Validation::Any)?;
-            }
-            _ => {
-                return Ok(false);
-            }
+        if key == "message" {
+            reader.read_field(&mut self.message, &Validation::Any)?;
+            Ok(true)
+        } else {
+            Ok(false)
         }
-        Ok(true)
     }
 }
 
 impl Decode<Json> for Response {
+    #[allow(clippy::too_many_lines, reason = "one part per item of the schema")]
     fn decode(reader: &mut JsonReader<'_>) -> Result<Self, typecast_json::Error> {
         let object = reader.begin_value()?;
         let mut value = None;

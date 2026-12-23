@@ -42,9 +42,13 @@ impl Metadata for SetupEvent {
 }
 
 impl AsValueRef for SetupEvent {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn as_value_ref(&self) -> ValueRef<'_> {
         match self {
-            Self::Progress { message } => {
+            Self::Progress { message: field_message } => {
                 ValueRef::Variant {
                     name: "Progress",
                     tags: &[],
@@ -54,10 +58,10 @@ impl AsValueRef for SetupEvent {
                             tags: &[],
                         },
                     ],
-                    values: vec![AsValueRef::as_value_ref(message)],
+                    values: vec![AsValueRef::as_value_ref(field_message)],
                 }
             }
-            Self::Error { message } => {
+            Self::Error { message: field_message } => {
                 ValueRef::Variant {
                     name: "Error",
                     tags: &[],
@@ -67,7 +71,7 @@ impl AsValueRef for SetupEvent {
                             tags: &[],
                         },
                     ],
-                    values: vec![AsValueRef::as_value_ref(message)],
+                    values: vec![AsValueRef::as_value_ref(field_message)],
                 }
             }
             Self::Status(value) => {
@@ -91,15 +95,19 @@ impl AsValueRef for SetupEvent {
 }
 
 impl Encode<Binary> for SetupEvent {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn encode(&self, writer: &mut BinaryWriter) -> Result<(), typecast_binary::Error> {
         match self {
-            Self::Progress { message } => {
+            Self::Progress { message: field_message } => {
                 writer.write_u32(0);
-                Encode::<Binary>::encode(message, writer)?;
+                Encode::<Binary>::encode(field_message, writer)?;
             }
-            Self::Error { message } => {
+            Self::Error { message: field_message } => {
                 writer.write_u32(1);
-                Encode::<Binary>::encode(message, writer)?;
+                Encode::<Binary>::encode(field_message, writer)?;
             }
             Self::Status(value) => {
                 writer.write_u32(2);
@@ -115,16 +123,24 @@ impl Encode<Binary> for SetupEvent {
 }
 
 impl Decode<Binary> for SetupEvent {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
         Ok(
             match reader.read_u32()? {
                 0 => {
-                    let message: String = Decode::<Binary>::decode(reader)?;
-                    Self::Progress { message }
+                    let field_message: String = Decode::<Binary>::decode(reader)?;
+                    Self::Progress {
+                        message: field_message,
+                    }
                 }
                 1 => {
-                    let message: String = Decode::<Binary>::decode(reader)?;
-                    Self::Error { message }
+                    let field_message: String = Decode::<Binary>::decode(reader)?;
+                    Self::Error {
+                        message: field_message,
+                    }
                 }
                 2 => Self::Status(Decode::<Binary>::decode(reader)?),
                 3 => Self::Done(Decode::<Binary>::decode(reader)?),
@@ -160,18 +176,30 @@ pub enum SetupEventRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for SetupEventRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
         Ok(
             match reader.read_u32()? {
                 0 => {
-                    let message: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    Self::Progress { message }
+                    let field_message: &'a str = BorrowDecode::<
+                        Binary,
+                    >::decode_ref(reader)?;
+                    Self::Progress {
+                        message: field_message,
+                    }
                 }
                 1 => {
-                    let message: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    Self::Error { message }
+                    let field_message: &'a str = BorrowDecode::<
+                        Binary,
+                    >::decode_ref(reader)?;
+                    Self::Error {
+                        message: field_message,
+                    }
                 }
                 2 => Self::Status(BorrowDecode::<Binary>::decode_ref(reader)?),
                 3 => Self::Done(BorrowDecode::<Binary>::decode_ref(reader)?),
@@ -194,18 +222,22 @@ impl<'a> BorrowDecode<'a, Binary> for SetupEventRef<'a> {
     }
 }
 
-impl<'a> SetupEventRef<'a> {
+impl SetupEventRef<'_> {
     #[must_use]
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     pub fn into_owned(self) -> SetupEvent {
         match self {
-            Self::Progress { message } => {
+            Self::Progress { message: field_message } => {
                 SetupEvent::Progress {
-                    message: String::from(message),
+                    message: String::from(field_message),
                 }
             }
-            Self::Error { message } => {
+            Self::Error { message: field_message } => {
                 SetupEvent::Error {
-                    message: String::from(message),
+                    message: String::from(field_message),
                 }
             }
             Self::Status(value) => SetupEvent::Status(value.into_owned()),
@@ -215,21 +247,25 @@ impl<'a> SetupEventRef<'a> {
 }
 
 impl Encode<Json> for SetupEvent {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn encode(&self, writer: &mut JsonWriter) -> Result<(), typecast_json::Error> {
         writer.begin_object();
         match self {
-            Self::Progress { message } => {
+            Self::Progress { message: field_message } => {
                 writer.write_key("progress");
                 writer.begin_object();
                 writer.write_key("message");
-                Encode::<Json>::encode(message, writer)?;
+                Encode::<Json>::encode(field_message, writer)?;
                 writer.end_object();
             }
-            Self::Error { message } => {
+            Self::Error { message: field_message } => {
                 writer.write_key("error");
                 writer.begin_object();
                 writer.write_key("message");
-                Encode::<Json>::encode(message, writer)?;
+                Encode::<Json>::encode(field_message, writer)?;
                 writer.end_object();
             }
             Self::Status(value) => {
@@ -258,15 +294,12 @@ impl SetupEventProgressJsonFieldTable {
         key: &str,
         reader: &mut JsonReader<'_>,
     ) -> Result<bool, typecast_json::Error> {
-        match key {
-            "message" => {
-                reader.read_field(&mut self.message, &Validation::Any)?;
-            }
-            _ => {
-                return Ok(false);
-            }
+        if key == "message" {
+            reader.read_field(&mut self.message, &Validation::Any)?;
+            Ok(true)
+        } else {
+            Ok(false)
         }
-        Ok(true)
     }
 }
 
@@ -282,19 +315,17 @@ impl SetupEventErrorJsonFieldTable {
         key: &str,
         reader: &mut JsonReader<'_>,
     ) -> Result<bool, typecast_json::Error> {
-        match key {
-            "message" => {
-                reader.read_field(&mut self.message, &Validation::Any)?;
-            }
-            _ => {
-                return Ok(false);
-            }
+        if key == "message" {
+            reader.read_field(&mut self.message, &Validation::Any)?;
+            Ok(true)
+        } else {
+            Ok(false)
         }
-        Ok(true)
     }
 }
 
 impl Decode<Json> for SetupEvent {
+    #[allow(clippy::too_many_lines, reason = "one part per item of the schema")]
     fn decode(reader: &mut JsonReader<'_>) -> Result<Self, typecast_json::Error> {
         let object = reader.begin_value()?;
         let mut value = None;
@@ -493,20 +524,24 @@ impl Encode<Binary> for StatusReport {
 }
 
 impl Decode<Binary> for StatusReport {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let status: GameStatus = Decode::<Binary>::decode(reader)?;
-        let readiness_text: String = Decode::<Binary>::decode(reader)?;
-        let bepinex_releases: Vec<BepInExReleaseLink> = Decode::<
+        let field_status: GameStatus = Decode::<Binary>::decode(reader)?;
+        let field_readiness_text: String = Decode::<Binary>::decode(reader)?;
+        let field_bepinex_releases: Vec<BepInExReleaseLink> = Decode::<
             Binary,
         >::decode(reader)?;
-        let hook_release: String = Decode::<Binary>::decode(reader)?;
-        let default_port: u16 = Decode::<Binary>::decode(reader)?;
+        let field_hook_release: String = Decode::<Binary>::decode(reader)?;
+        let field_default_port: u16 = Decode::<Binary>::decode(reader)?;
         Ok(Self {
-            status,
-            readiness_text,
-            bepinex_releases,
-            hook_release,
-            default_port,
+            status: field_status,
+            readiness_text: field_readiness_text,
+            bepinex_releases: field_bepinex_releases,
+            hook_release: field_hook_release,
+            default_port: field_default_port,
         })
     }
 }
@@ -531,22 +566,28 @@ pub struct StatusReportRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for StatusReportRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
-        let status: GameStatusRef<'a> = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let readiness_text: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let bepinex_releases: Vec<BepInExReleaseLinkRef<'a>> = BorrowDecode::<
+        let field_status: GameStatusRef<'a> = BorrowDecode::<
             Binary,
         >::decode_ref(reader)?;
-        let hook_release: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let default_port: u16 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_readiness_text: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_bepinex_releases: Vec<BepInExReleaseLinkRef<'a>> = BorrowDecode::<
+            Binary,
+        >::decode_ref(reader)?;
+        let field_hook_release: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_default_port: u16 = BorrowDecode::<Binary>::decode_ref(reader)?;
         Ok(Self {
-            status,
-            readiness_text,
-            bepinex_releases,
-            hook_release,
-            default_port,
+            status: field_status,
+            readiness_text: field_readiness_text,
+            bepinex_releases: field_bepinex_releases,
+            hook_release: field_hook_release,
+            default_port: field_default_port,
         })
     }
     fn decode_ref_with_validation(
@@ -557,7 +598,7 @@ impl<'a> BorrowDecode<'a, Binary> for StatusReportRef<'a> {
     }
 }
 
-impl<'a> StatusReportRef<'a> {
+impl StatusReportRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> StatusReport {
         StatusReport {
@@ -566,7 +607,7 @@ impl<'a> StatusReportRef<'a> {
             bepinex_releases: self
                 .bepinex_releases
                 .into_iter()
-                .map(|item| item.into_owned())
+                .map(BepInExReleaseLinkRef::into_owned)
                 .collect(),
             hook_release: String::from(self.hook_release),
             default_port: self.default_port,
@@ -606,9 +647,7 @@ impl StatusReportJsonFieldTable {
             "defaultPort" => {
                 reader.read_field(&mut self.default_port, &Validation::Any)?;
             }
-            _ => {
-                return Ok(false);
-            }
+            _ => return Ok(false),
         }
         Ok(true)
     }
@@ -909,55 +948,59 @@ impl Encode<Binary> for GameStatus {
 }
 
 impl Decode<Binary> for GameStatus {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(63)?];
-        let folder: String = Decode::<Binary>::decode(reader)?;
-        let executable: String = Decode::<Binary>::decode(reader)?;
-        let bepinex: Option<BepInExInstallation> = if flags[0] & 1 != 0 {
+        let field_folder: String = Decode::<Binary>::decode(reader)?;
+        let field_executable: String = Decode::<Binary>::decode(reader)?;
+        let field_bepinex: Option<BepInExInstallation> = if flags[0] & 1 != 0 {
             Some(Decode::<Binary>::decode(reader)?)
         } else {
             None
         };
-        let plugins: Vec<String> = Decode::<Binary>::decode(reader)?;
-        let hook: Option<String> = if flags[0] & 2 != 0 {
+        let field_plugins: Vec<String> = Decode::<Binary>::decode(reader)?;
+        let field_hook: Option<String> = if flags[0] & 2 != 0 {
             Some(Decode::<Binary>::decode(reader)?)
         } else {
             None
         };
-        let hook_version: Option<String> = if flags[0] & 4 != 0 {
+        let field_hook_version: Option<String> = if flags[0] & 4 != 0 {
             Some(Decode::<Binary>::decode(reader)?)
         } else {
             None
         };
-        let port: Option<u16> = if flags[0] & 8 != 0 {
+        let field_port: Option<u16> = if flags[0] & 8 != 0 {
             Some(Decode::<Binary>::decode(reader)?)
         } else {
             None
         };
-        let features: Vec<Feature> = Decode::<Binary>::decode(reader)?;
-        let launch_option: Option<String> = if flags[0] & 16 != 0 {
+        let field_features: Vec<Feature> = Decode::<Binary>::decode(reader)?;
+        let field_launch_option: Option<String> = if flags[0] & 16 != 0 {
             Some(Decode::<Binary>::decode(reader)?)
         } else {
             None
         };
-        let duplicate_steam_api: Option<String> = if flags[0] & 32 != 0 {
+        let field_duplicate_steam_api: Option<String> = if flags[0] & 32 != 0 {
             Some(Decode::<Binary>::decode(reader)?)
         } else {
             None
         };
-        let readiness: Readiness = Decode::<Binary>::decode(reader)?;
+        let field_readiness: Readiness = Decode::<Binary>::decode(reader)?;
         Ok(Self {
-            folder,
-            executable,
-            bepinex,
-            plugins,
-            hook,
-            hook_version,
-            port,
-            features,
-            launch_option,
-            duplicate_steam_api,
-            readiness,
+            folder: field_folder,
+            executable: field_executable,
+            bepinex: field_bepinex,
+            plugins: field_plugins,
+            hook: field_hook,
+            hook_version: field_hook_version,
+            port: field_port,
+            features: field_features,
+            launch_option: field_launch_option,
+            duplicate_steam_api: field_duplicate_steam_api,
+            readiness: field_readiness,
         })
     }
 }
@@ -992,57 +1035,63 @@ pub struct GameStatusRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for GameStatusRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(63)?];
-        let folder: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let executable: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let bepinex: Option<BepInExInstallationRef<'a>> = if flags[0] & 1 != 0 {
+        let field_folder: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_executable: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_bepinex: Option<BepInExInstallationRef<'a>> = if flags[0] & 1 != 0 {
             Some(BorrowDecode::<Binary>::decode_ref(reader)?)
         } else {
             None
         };
-        let plugins: Vec<&'a str> = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let hook: Option<&'a str> = if flags[0] & 2 != 0 {
+        let field_plugins: Vec<&'a str> = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_hook: Option<&'a str> = if flags[0] & 2 != 0 {
             Some(BorrowDecode::<Binary>::decode_ref(reader)?)
         } else {
             None
         };
-        let hook_version: Option<&'a str> = if flags[0] & 4 != 0 {
+        let field_hook_version: Option<&'a str> = if flags[0] & 4 != 0 {
             Some(BorrowDecode::<Binary>::decode_ref(reader)?)
         } else {
             None
         };
-        let port: Option<u16> = if flags[0] & 8 != 0 {
+        let field_port: Option<u16> = if flags[0] & 8 != 0 {
             Some(BorrowDecode::<Binary>::decode_ref(reader)?)
         } else {
             None
         };
-        let features: Vec<Feature> = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let launch_option: Option<&'a str> = if flags[0] & 16 != 0 {
+        let field_features: Vec<Feature> = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_launch_option: Option<&'a str> = if flags[0] & 16 != 0 {
             Some(BorrowDecode::<Binary>::decode_ref(reader)?)
         } else {
             None
         };
-        let duplicate_steam_api: Option<&'a str> = if flags[0] & 32 != 0 {
+        let field_duplicate_steam_api: Option<&'a str> = if flags[0] & 32 != 0 {
             Some(BorrowDecode::<Binary>::decode_ref(reader)?)
         } else {
             None
         };
-        let readiness: ReadinessRef<'a> = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_readiness: ReadinessRef<'a> = BorrowDecode::<
+            Binary,
+        >::decode_ref(reader)?;
         Ok(Self {
-            folder,
-            executable,
-            bepinex,
-            plugins,
-            hook,
-            hook_version,
-            port,
-            features,
-            launch_option,
-            duplicate_steam_api,
-            readiness,
+            folder: field_folder,
+            executable: field_executable,
+            bepinex: field_bepinex,
+            plugins: field_plugins,
+            hook: field_hook,
+            hook_version: field_hook_version,
+            port: field_port,
+            features: field_features,
+            launch_option: field_launch_option,
+            duplicate_steam_api: field_duplicate_steam_api,
+            readiness: field_readiness,
         })
     }
     fn decode_ref_with_validation(
@@ -1053,13 +1102,13 @@ impl<'a> BorrowDecode<'a, Binary> for GameStatusRef<'a> {
     }
 }
 
-impl<'a> GameStatusRef<'a> {
+impl GameStatusRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> GameStatus {
         GameStatus {
             folder: String::from(self.folder),
             executable: String::from(self.executable),
-            bepinex: self.bepinex.map(|value| value.into_owned()),
+            bepinex: self.bepinex.map(BepInExInstallationRef::into_owned),
             plugins: self.plugins.into_iter().map(String::from).collect(),
             hook: self.hook.map(String::from),
             hook_version: self.hook_version.map(String::from),
@@ -1077,13 +1126,19 @@ impl<'a> GameStatusRef<'a> {
 pub struct GameStatusJsonFieldTable {
     folder: Option<String>,
     executable: Option<String>,
+    #[allow(clippy::option_option, reason = "an optional field that may be null")]
     bepinex: Option<Option<BepInExInstallation>>,
     plugins: Option<Vec<String>>,
+    #[allow(clippy::option_option, reason = "an optional field that may be null")]
     hook: Option<Option<String>>,
+    #[allow(clippy::option_option, reason = "an optional field that may be null")]
     hook_version: Option<Option<String>>,
+    #[allow(clippy::option_option, reason = "an optional field that may be null")]
     port: Option<Option<u16>>,
     features: Option<Vec<Feature>>,
+    #[allow(clippy::option_option, reason = "an optional field that may be null")]
     launch_option: Option<Option<String>>,
+    #[allow(clippy::option_option, reason = "an optional field that may be null")]
     duplicate_steam_api: Option<Option<String>>,
     readiness: Option<Readiness>,
 }
@@ -1128,9 +1183,7 @@ impl GameStatusJsonFieldTable {
             "readiness" => {
                 reader.read_field(&mut self.readiness, &Validation::Any)?;
             }
-            _ => {
-                return Ok(false);
-            }
+            _ => return Ok(false),
         }
         Ok(true)
     }
@@ -1326,10 +1379,17 @@ impl Encode<Binary> for BepInExInstallation {
 }
 
 impl Decode<Binary> for BepInExInstallation {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let major: BepInExMajor = Decode::<Binary>::decode(reader)?;
-        let version: String = Decode::<Binary>::decode(reader)?;
-        Ok(Self { major, version })
+        let field_major: BepInExMajor = Decode::<Binary>::decode(reader)?;
+        let field_version: String = Decode::<Binary>::decode(reader)?;
+        Ok(Self {
+            major: field_major,
+            version: field_version,
+        })
     }
 }
 
@@ -1350,12 +1410,19 @@ pub struct BepInExInstallationRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for BepInExInstallationRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
-        let major: BepInExMajor = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let version: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        Ok(Self { major, version })
+        let field_major: BepInExMajor = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_version: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        Ok(Self {
+            major: field_major,
+            version: field_version,
+        })
     }
     fn decode_ref_with_validation(
         reader: &mut BinaryReader<'a>,
@@ -1365,7 +1432,7 @@ impl<'a> BorrowDecode<'a, Binary> for BepInExInstallationRef<'a> {
     }
 }
 
-impl<'a> BepInExInstallationRef<'a> {
+impl BepInExInstallationRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> BepInExInstallation {
         BepInExInstallation {
@@ -1395,9 +1462,7 @@ impl BepInExInstallationJsonFieldTable {
             "version" => {
                 reader.read_field(&mut self.version, &Validation::Any)?;
             }
-            _ => {
-                return Ok(false);
-            }
+            _ => return Ok(false),
         }
         Ok(true)
     }
@@ -1549,7 +1614,7 @@ impl RecordKey for Feature {
 
 impl FromStr for Feature {
     type Err = MemberTextError;
-    fn from_str(text: &str) -> Result<Self, Self::Err> {
+    fn from_str(text: &str) -> Result<Self, MemberTextError> {
         Ok(
             match text {
                 "terminal-extension" => Self::TerminalExtension,
@@ -1706,7 +1771,7 @@ impl RecordKey for BepInExMajor {
 
 impl FromStr for BepInExMajor {
     type Err = MemberTextError;
-    fn from_str(text: &str) -> Result<Self, Self::Err> {
+    fn from_str(text: &str) -> Result<Self, MemberTextError> {
         Ok(
             match text {
                 "Stable" => Self::Stable,
@@ -1887,11 +1952,19 @@ impl Encode<Binary> for BepInExReleaseLink {
 }
 
 impl Decode<Binary> for BepInExReleaseLink {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let major: BepInExMajor = Decode::<Binary>::decode(reader)?;
-        let version: String = Decode::<Binary>::decode(reader)?;
-        let url: String = Decode::<Binary>::decode(reader)?;
-        Ok(Self { major, version, url })
+        let field_major: BepInExMajor = Decode::<Binary>::decode(reader)?;
+        let field_version: String = Decode::<Binary>::decode(reader)?;
+        let field_url: String = Decode::<Binary>::decode(reader)?;
+        Ok(Self {
+            major: field_major,
+            version: field_version,
+            url: field_url,
+        })
     }
 }
 
@@ -1912,13 +1985,21 @@ pub struct BepInExReleaseLinkRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for BepInExReleaseLinkRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
-        let major: BepInExMajor = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let version: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let url: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        Ok(Self { major, version, url })
+        let field_major: BepInExMajor = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_version: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_url: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        Ok(Self {
+            major: field_major,
+            version: field_version,
+            url: field_url,
+        })
     }
     fn decode_ref_with_validation(
         reader: &mut BinaryReader<'a>,
@@ -1928,7 +2009,7 @@ impl<'a> BorrowDecode<'a, Binary> for BepInExReleaseLinkRef<'a> {
     }
 }
 
-impl<'a> BepInExReleaseLinkRef<'a> {
+impl BepInExReleaseLinkRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> BepInExReleaseLink {
         BepInExReleaseLink {
@@ -1963,9 +2044,7 @@ impl BepInExReleaseLinkJsonFieldTable {
             "url" => {
                 reader.read_field(&mut self.url, &Validation::Any)?;
             }
-            _ => {
-                return Ok(false);
-            }
+            _ => return Ok(false),
         }
         Ok(true)
     }
@@ -2092,16 +2171,16 @@ pub enum HookReleaseTag {
 impl Validatable for HookReleaseTag {
     fn validate(&self, _: &Validation) -> Result<(), ValidationError> {
         match self {
-            Self::Latest => {}
-            Self::Exact { name } => {
+            Self::Exact { name: field_name } => {
                 const VALIDATION: Validation = Validation::Length {
                     min: 1,
                     max: 128,
                     pattern: None,
                 };
-                Validatable::validate(name, &VALIDATION)
+                Validatable::validate(field_name, &VALIDATION)
                     .map_err(|error| error.prepend_position(0))?;
             }
+            Self::Latest => {}
         }
         Ok(())
     }
@@ -2122,7 +2201,7 @@ impl AsValueRef for HookReleaseTag {
                     values: Vec::new(),
                 }
             }
-            Self::Exact { name } => {
+            Self::Exact { name: field_name } => {
                 ValueRef::Variant {
                     name: "Exact",
                     tags: &[],
@@ -2132,7 +2211,7 @@ impl AsValueRef for HookReleaseTag {
                             tags: &[],
                         },
                     ],
-                    values: vec![AsValueRef::as_value_ref(name)],
+                    values: vec![AsValueRef::as_value_ref(field_name)],
                 }
             }
         }
@@ -2145,9 +2224,9 @@ impl Encode<Binary> for HookReleaseTag {
             Self::Latest => {
                 writer.write_u32(0);
             }
-            Self::Exact { name } => {
+            Self::Exact { name: field_name } => {
                 writer.write_u32(1);
-                Encode::<Binary>::encode(name, writer)?;
+                Encode::<Binary>::encode(field_name, writer)?;
             }
         }
         Ok(())
@@ -2160,7 +2239,7 @@ impl Decode<Binary> for HookReleaseTag {
             match reader.read_u32()? {
                 0 => Self::Latest,
                 1 => {
-                    let name: String = {
+                    let field_name: String = {
                         const VALIDATION: Validation = Validation::Length {
                             min: 1,
                             max: 128,
@@ -2171,7 +2250,7 @@ impl Decode<Binary> for HookReleaseTag {
                         >::decode_with_validation(reader, &VALIDATION)
                             .map_err(|error| error.prepend_field_position(0))?
                     };
-                    Self::Exact { name }
+                    Self::Exact { name: field_name }
                 }
                 index => {
                     return Err(
@@ -2211,7 +2290,7 @@ impl<'a> BorrowDecode<'a, Binary> for HookReleaseTagRef<'a> {
             match reader.read_u32()? {
                 0 => Self::Latest,
                 1 => {
-                    let name: &'a str = {
+                    let field_name: &'a str = {
                         const VALIDATION: Validation = Validation::Length {
                             min: 1,
                             max: 128,
@@ -2222,7 +2301,7 @@ impl<'a> BorrowDecode<'a, Binary> for HookReleaseTagRef<'a> {
                         >::decode_ref_with_validation(reader, &VALIDATION)
                             .map_err(|error| error.prepend_field_position(0))?
                     };
-                    Self::Exact { name }
+                    Self::Exact { name: field_name }
                 }
                 index => {
                     return Err(
@@ -2243,14 +2322,14 @@ impl<'a> BorrowDecode<'a, Binary> for HookReleaseTagRef<'a> {
     }
 }
 
-impl<'a> HookReleaseTagRef<'a> {
+impl HookReleaseTagRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> HookReleaseTag {
         match self {
             Self::Latest => HookReleaseTag::Latest,
-            Self::Exact { name } => {
+            Self::Exact { name: field_name } => {
                 HookReleaseTag::Exact {
-                    name: String::from(name),
+                    name: String::from(field_name),
                 }
             }
         }
@@ -2266,11 +2345,11 @@ impl Encode<Json> for HookReleaseTag {
                 writer.begin_object();
                 writer.end_object();
             }
-            Self::Exact { name } => {
+            Self::Exact { name: field_name } => {
                 writer.write_key("Exact");
                 writer.begin_object();
                 writer.write_key("name");
-                Encode::<Json>::encode(name, writer)?;
+                Encode::<Json>::encode(field_name, writer)?;
                 writer.end_object();
             }
         }
@@ -2291,20 +2370,17 @@ impl HookReleaseTagExactJsonFieldTable {
         key: &str,
         reader: &mut JsonReader<'_>,
     ) -> Result<bool, typecast_json::Error> {
-        match key {
-            "name" => {
-                const VALIDATION: Validation = Validation::Length {
-                    min: 1,
-                    max: 128,
-                    pattern: None,
-                };
-                reader.read_field(&mut self.name, &VALIDATION)?;
-            }
-            _ => {
-                return Ok(false);
-            }
+        if key == "name" {
+            const VALIDATION: Validation = Validation::Length {
+                min: 1,
+                max: 128,
+                pattern: None,
+            };
+            reader.read_field(&mut self.name, &VALIDATION)?;
+            Ok(true)
+        } else {
+            Ok(false)
         }
-        Ok(true)
     }
 }
 
@@ -2424,6 +2500,11 @@ impl Metadata for Readiness {
 }
 
 impl AsValueRef for Readiness {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
+    #[allow(clippy::too_many_lines, reason = "one part per item of the schema")]
     fn as_value_ref(&self) -> ValueRef<'_> {
         match self {
             Self::NoBepInEx => {
@@ -2442,7 +2523,11 @@ impl AsValueRef for Readiness {
                     values: Vec::new(),
                 }
             }
-            Self::InvalidHook { hook, major, assembly_name } => {
+            Self::InvalidHook {
+                hook: field_hook,
+                major: field_major,
+                assembly_name: field_assembly_name,
+            } => {
                 ValueRef::Variant {
                     name: "InvalidHook",
                     tags: &[],
@@ -2461,12 +2546,13 @@ impl AsValueRef for Readiness {
                         },
                     ],
                     values: vec![
-                        AsValueRef::as_value_ref(hook), AsValueRef::as_value_ref(major),
-                        AsValueRef::as_value_ref(assembly_name)
+                        AsValueRef::as_value_ref(field_hook),
+                        AsValueRef::as_value_ref(field_major),
+                        AsValueRef::as_value_ref(field_assembly_name)
                     ],
                 }
             }
-            Self::Ready { port } => {
+            Self::Ready { port: field_port } => {
                 ValueRef::Variant {
                     name: "Ready",
                     tags: &[],
@@ -2476,10 +2562,14 @@ impl AsValueRef for Readiness {
                             tags: &[],
                         },
                     ],
-                    values: vec![AsValueRef::as_value_ref(port)],
+                    values: vec![AsValueRef::as_value_ref(field_port)],
                 }
             }
-            Self::OtherHookVersion { version, target_version, port } => {
+            Self::OtherHookVersion {
+                version: field_version,
+                target_version: field_target_version,
+                port: field_port,
+            } => {
                 ValueRef::Variant {
                     name: "OtherHookVersion",
                     tags: &[],
@@ -2498,9 +2588,9 @@ impl AsValueRef for Readiness {
                         },
                     ],
                     values: vec![
-                        AsValueRef::as_value_ref(version),
-                        AsValueRef::as_value_ref(target_version),
-                        AsValueRef::as_value_ref(port)
+                        AsValueRef::as_value_ref(field_version),
+                        AsValueRef::as_value_ref(field_target_version),
+                        AsValueRef::as_value_ref(field_port)
                     ],
                 }
             }
@@ -2509,6 +2599,10 @@ impl AsValueRef for Readiness {
 }
 
 impl Encode<Binary> for Readiness {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn encode(&self, writer: &mut BinaryWriter) -> Result<(), typecast_binary::Error> {
         match self {
             Self::NoBepInEx => {
@@ -2517,21 +2611,29 @@ impl Encode<Binary> for Readiness {
             Self::NoHook => {
                 writer.write_u32(1);
             }
-            Self::InvalidHook { hook, major, assembly_name } => {
+            Self::InvalidHook {
+                hook: field_hook,
+                major: field_major,
+                assembly_name: field_assembly_name,
+            } => {
                 writer.write_u32(2);
-                Encode::<Binary>::encode(hook, writer)?;
-                Encode::<Binary>::encode(major, writer)?;
-                Encode::<Binary>::encode(assembly_name, writer)?;
+                Encode::<Binary>::encode(field_hook, writer)?;
+                Encode::<Binary>::encode(field_major, writer)?;
+                Encode::<Binary>::encode(field_assembly_name, writer)?;
             }
-            Self::Ready { port } => {
+            Self::Ready { port: field_port } => {
                 writer.write_u32(3);
-                Encode::<Binary>::encode(port, writer)?;
+                Encode::<Binary>::encode(field_port, writer)?;
             }
-            Self::OtherHookVersion { version, target_version, port } => {
+            Self::OtherHookVersion {
+                version: field_version,
+                target_version: field_target_version,
+                port: field_port,
+            } => {
                 writer.write_u32(4);
-                Encode::<Binary>::encode(version, writer)?;
-                Encode::<Binary>::encode(target_version, writer)?;
-                Encode::<Binary>::encode(port, writer)?;
+                Encode::<Binary>::encode(field_version, writer)?;
+                Encode::<Binary>::encode(field_target_version, writer)?;
+                Encode::<Binary>::encode(field_port, writer)?;
             }
         }
         Ok(())
@@ -2539,33 +2641,37 @@ impl Encode<Binary> for Readiness {
 }
 
 impl Decode<Binary> for Readiness {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
         Ok(
             match reader.read_u32()? {
                 0 => Self::NoBepInEx,
                 1 => Self::NoHook,
                 2 => {
-                    let hook: String = Decode::<Binary>::decode(reader)?;
-                    let major: BepInExMajor = Decode::<Binary>::decode(reader)?;
-                    let assembly_name: String = Decode::<Binary>::decode(reader)?;
+                    let field_hook: String = Decode::<Binary>::decode(reader)?;
+                    let field_major: BepInExMajor = Decode::<Binary>::decode(reader)?;
+                    let field_assembly_name: String = Decode::<Binary>::decode(reader)?;
                     Self::InvalidHook {
-                        hook,
-                        major,
-                        assembly_name,
+                        hook: field_hook,
+                        major: field_major,
+                        assembly_name: field_assembly_name,
                     }
                 }
                 3 => {
-                    let port: u16 = Decode::<Binary>::decode(reader)?;
-                    Self::Ready { port }
+                    let field_port: u16 = Decode::<Binary>::decode(reader)?;
+                    Self::Ready { port: field_port }
                 }
                 4 => {
-                    let version: String = Decode::<Binary>::decode(reader)?;
-                    let target_version: String = Decode::<Binary>::decode(reader)?;
-                    let port: u16 = Decode::<Binary>::decode(reader)?;
+                    let field_version: String = Decode::<Binary>::decode(reader)?;
+                    let field_target_version: String = Decode::<Binary>::decode(reader)?;
+                    let field_port: u16 = Decode::<Binary>::decode(reader)?;
                     Self::OtherHookVersion {
-                        version,
-                        target_version,
-                        port,
+                        version: field_version,
+                        target_version: field_target_version,
+                        port: field_port,
                     }
                 }
                 index => {
@@ -2602,6 +2708,10 @@ pub enum ReadinessRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for ReadinessRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
@@ -2610,33 +2720,37 @@ impl<'a> BorrowDecode<'a, Binary> for ReadinessRef<'a> {
                 0 => Self::NoBepInEx,
                 1 => Self::NoHook,
                 2 => {
-                    let hook: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let major: BepInExMajor = BorrowDecode::<
+                    let field_hook: &'a str = BorrowDecode::<
                         Binary,
                     >::decode_ref(reader)?;
-                    let assembly_name: &'a str = BorrowDecode::<
+                    let field_major: BepInExMajor = BorrowDecode::<
+                        Binary,
+                    >::decode_ref(reader)?;
+                    let field_assembly_name: &'a str = BorrowDecode::<
                         Binary,
                     >::decode_ref(reader)?;
                     Self::InvalidHook {
-                        hook,
-                        major,
-                        assembly_name,
+                        hook: field_hook,
+                        major: field_major,
+                        assembly_name: field_assembly_name,
                     }
                 }
                 3 => {
-                    let port: u16 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    Self::Ready { port }
+                    let field_port: u16 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    Self::Ready { port: field_port }
                 }
                 4 => {
-                    let version: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let target_version: &'a str = BorrowDecode::<
+                    let field_version: &'a str = BorrowDecode::<
                         Binary,
                     >::decode_ref(reader)?;
-                    let port: u16 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_target_version: &'a str = BorrowDecode::<
+                        Binary,
+                    >::decode_ref(reader)?;
+                    let field_port: u16 = BorrowDecode::<Binary>::decode_ref(reader)?;
                     Self::OtherHookVersion {
-                        version,
-                        target_version,
-                        port,
+                        version: field_version,
+                        target_version: field_target_version,
+                        port: field_port,
                     }
                 }
                 index => {
@@ -2658,25 +2772,41 @@ impl<'a> BorrowDecode<'a, Binary> for ReadinessRef<'a> {
     }
 }
 
-impl<'a> ReadinessRef<'a> {
+impl ReadinessRef<'_> {
     #[must_use]
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     pub fn into_owned(self) -> Readiness {
         match self {
             Self::NoBepInEx => Readiness::NoBepInEx,
             Self::NoHook => Readiness::NoHook,
-            Self::InvalidHook { hook, major, assembly_name } => {
+            Self::InvalidHook {
+                hook: field_hook,
+                major: field_major,
+                assembly_name: field_assembly_name,
+            } => {
                 Readiness::InvalidHook {
-                    hook: String::from(hook),
-                    major,
-                    assembly_name: String::from(assembly_name),
+                    hook: String::from(field_hook),
+                    major: field_major,
+                    assembly_name: String::from(field_assembly_name),
                 }
             }
-            Self::Ready { port } => Readiness::Ready { port },
-            Self::OtherHookVersion { version, target_version, port } => {
+            Self::Ready { port: field_port } => {
+                Readiness::Ready {
+                    port: field_port,
+                }
+            }
+            Self::OtherHookVersion {
+                version: field_version,
+                target_version: field_target_version,
+                port: field_port,
+            } => {
                 Readiness::OtherHookVersion {
-                    version: String::from(version),
-                    target_version: String::from(target_version),
-                    port,
+                    version: String::from(field_version),
+                    target_version: String::from(field_target_version),
+                    port: field_port,
                 }
             }
         }
@@ -2684,6 +2814,10 @@ impl<'a> ReadinessRef<'a> {
 }
 
 impl Encode<Json> for Readiness {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn encode(&self, writer: &mut JsonWriter) -> Result<(), typecast_json::Error> {
         writer.begin_object();
         match self {
@@ -2697,33 +2831,41 @@ impl Encode<Json> for Readiness {
                 writer.begin_object();
                 writer.end_object();
             }
-            Self::InvalidHook { hook, major, assembly_name } => {
+            Self::InvalidHook {
+                hook: field_hook,
+                major: field_major,
+                assembly_name: field_assembly_name,
+            } => {
                 writer.write_key("InvalidHook");
                 writer.begin_object();
                 writer.write_key("hook");
-                Encode::<Json>::encode(hook, writer)?;
+                Encode::<Json>::encode(field_hook, writer)?;
                 writer.write_key("major");
-                Encode::<Json>::encode(major, writer)?;
+                Encode::<Json>::encode(field_major, writer)?;
                 writer.write_key("assemblyName");
-                Encode::<Json>::encode(assembly_name, writer)?;
+                Encode::<Json>::encode(field_assembly_name, writer)?;
                 writer.end_object();
             }
-            Self::Ready { port } => {
+            Self::Ready { port: field_port } => {
                 writer.write_key("Ready");
                 writer.begin_object();
                 writer.write_key("port");
-                Encode::<Json>::encode(port, writer)?;
+                Encode::<Json>::encode(field_port, writer)?;
                 writer.end_object();
             }
-            Self::OtherHookVersion { version, target_version, port } => {
+            Self::OtherHookVersion {
+                version: field_version,
+                target_version: field_target_version,
+                port: field_port,
+            } => {
                 writer.write_key("OtherHookVersion");
                 writer.begin_object();
                 writer.write_key("version");
-                Encode::<Json>::encode(version, writer)?;
+                Encode::<Json>::encode(field_version, writer)?;
                 writer.write_key("targetVersion");
-                Encode::<Json>::encode(target_version, writer)?;
+                Encode::<Json>::encode(field_target_version, writer)?;
                 writer.write_key("port");
-                Encode::<Json>::encode(port, writer)?;
+                Encode::<Json>::encode(field_port, writer)?;
                 writer.end_object();
             }
         }
@@ -2756,9 +2898,7 @@ impl ReadinessInvalidHookJsonFieldTable {
             "assemblyName" => {
                 reader.read_field(&mut self.assembly_name, &Validation::Any)?;
             }
-            _ => {
-                return Ok(false);
-            }
+            _ => return Ok(false),
         }
         Ok(true)
     }
@@ -2776,15 +2916,12 @@ impl ReadinessReadyJsonFieldTable {
         key: &str,
         reader: &mut JsonReader<'_>,
     ) -> Result<bool, typecast_json::Error> {
-        match key {
-            "port" => {
-                reader.read_field(&mut self.port, &Validation::Any)?;
-            }
-            _ => {
-                return Ok(false);
-            }
+        if key == "port" {
+            reader.read_field(&mut self.port, &Validation::Any)?;
+            Ok(true)
+        } else {
+            Ok(false)
         }
-        Ok(true)
     }
 }
 
@@ -2812,15 +2949,14 @@ impl ReadinessOtherHookVersionJsonFieldTable {
             "port" => {
                 reader.read_field(&mut self.port, &Validation::Any)?;
             }
-            _ => {
-                return Ok(false);
-            }
+            _ => return Ok(false),
         }
         Ok(true)
     }
 }
 
 impl Decode<Json> for Readiness {
+    #[allow(clippy::too_many_lines, reason = "one part per item of the schema")]
     fn decode(reader: &mut JsonReader<'_>) -> Result<Self, typecast_json::Error> {
         let object = reader.begin_value()?;
         let mut value = None;

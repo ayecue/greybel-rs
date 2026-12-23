@@ -101,21 +101,25 @@ impl Encode<Binary> for WorldListEntry {
 }
 
 impl Decode<Binary> for WorldListEntry {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(1)?];
-        let seed: String = Decode::<Binary>::decode(reader)?;
-        let file: String = Decode::<Binary>::decode(reader)?;
-        let size: u64 = Decode::<Binary>::decode(reader)?;
-        let created: u32 = Decode::<Binary>::decode(reader)?;
-        let last_used: u32 = Decode::<Binary>::decode(reader)?;
-        let is_readable: bool = flags[0] & 1 != 0;
+        let field_seed: String = Decode::<Binary>::decode(reader)?;
+        let field_file: String = Decode::<Binary>::decode(reader)?;
+        let field_size: u64 = Decode::<Binary>::decode(reader)?;
+        let field_created: u32 = Decode::<Binary>::decode(reader)?;
+        let field_last_used: u32 = Decode::<Binary>::decode(reader)?;
+        let field_is_readable: bool = flags[0] & 1 != 0;
         Ok(Self {
-            seed,
-            file,
-            size,
-            created,
-            last_used,
-            is_readable,
+            seed: field_seed,
+            file: field_file,
+            size: field_size,
+            created: field_created,
+            last_used: field_last_used,
+            is_readable: field_is_readable,
         })
     }
 }
@@ -143,23 +147,27 @@ pub struct WorldListEntryRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for WorldListEntryRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(1)?];
-        let seed: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let file: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let size: u64 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let created: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let last_used: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let is_readable: bool = flags[0] & 1 != 0;
+        let field_seed: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_file: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_size: u64 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_created: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_last_used: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_is_readable: bool = flags[0] & 1 != 0;
         Ok(Self {
-            seed,
-            file,
-            size,
-            created,
-            last_used,
-            is_readable,
+            seed: field_seed,
+            file: field_file,
+            size: field_size,
+            created: field_created,
+            last_used: field_last_used,
+            is_readable: field_is_readable,
         })
     }
     fn decode_ref_with_validation(
@@ -170,7 +178,7 @@ impl<'a> BorrowDecode<'a, Binary> for WorldListEntryRef<'a> {
     }
 }
 
-impl<'a> WorldListEntryRef<'a> {
+impl WorldListEntryRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> WorldListEntry {
         WorldListEntry {

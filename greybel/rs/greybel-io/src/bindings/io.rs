@@ -63,9 +63,20 @@ impl Metadata for GuiOp {
 }
 
 impl AsValueRef for GuiOp {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
+    #[allow(clippy::too_many_lines, reason = "one part per item of the schema")]
     fn as_value_ref(&self) -> ValueRef<'_> {
         match self {
-            Self::CreateWindow { window, title, program, width, height } => {
+            Self::CreateWindow {
+                window: field_window,
+                title: field_title,
+                program: field_program,
+                width: field_width,
+                height: field_height,
+            } => {
                 ValueRef::Variant {
                     name: "CreateWindow",
                     tags: &[],
@@ -92,25 +103,26 @@ impl AsValueRef for GuiOp {
                         },
                     ],
                     values: vec![
-                        AsValueRef::as_value_ref(window),
-                        AsValueRef::as_value_ref(title),
-                        AsValueRef::as_value_ref(program),
-                        AsValueRef::as_value_ref(width), AsValueRef::as_value_ref(height)
+                        AsValueRef::as_value_ref(field_window),
+                        AsValueRef::as_value_ref(field_title),
+                        AsValueRef::as_value_ref(field_program),
+                        AsValueRef::as_value_ref(field_width),
+                        AsValueRef::as_value_ref(field_height)
                     ],
                 }
             }
             Self::AddWidget {
-                window,
-                id,
-                widget,
-                parent,
-                text,
-                value,
-                items,
-                rows,
-                enabled,
-                visible,
-                color,
+                window: field_window,
+                id: field_id,
+                widget: field_widget,
+                parent: field_parent,
+                text: field_text,
+                value: field_value,
+                items: field_items,
+                rows: field_rows,
+                enabled: field_enabled,
+                visible: field_visible,
+                color: field_color,
             } => {
                 ValueRef::Variant {
                     name: "AddWidget",
@@ -162,26 +174,29 @@ impl AsValueRef for GuiOp {
                         },
                     ],
                     values: vec![
-                        AsValueRef::as_value_ref(window), AsValueRef::as_value_ref(id),
-                        AsValueRef::as_value_ref(widget),
-                        AsValueRef::as_value_ref(parent), AsValueRef::as_value_ref(text),
-                        AsValueRef::as_value_ref(value), AsValueRef::as_value_ref(items),
-                        AsValueRef::as_value_ref(rows),
-                        AsValueRef::as_value_ref(enabled),
-                        AsValueRef::as_value_ref(visible),
-                        AsValueRef::as_value_ref(color)
+                        AsValueRef::as_value_ref(field_window),
+                        AsValueRef::as_value_ref(field_id),
+                        AsValueRef::as_value_ref(field_widget),
+                        AsValueRef::as_value_ref(field_parent),
+                        AsValueRef::as_value_ref(field_text),
+                        AsValueRef::as_value_ref(field_value),
+                        AsValueRef::as_value_ref(field_items),
+                        AsValueRef::as_value_ref(field_rows),
+                        AsValueRef::as_value_ref(field_enabled),
+                        AsValueRef::as_value_ref(field_visible),
+                        AsValueRef::as_value_ref(field_color)
                     ],
                 }
             }
             Self::SetWidget {
-                window,
-                id,
-                text,
-                value,
-                items,
-                enabled,
-                visible,
-                color,
+                window: field_window,
+                id: field_id,
+                text: field_text,
+                value: field_value,
+                items: field_items,
+                enabled: field_enabled,
+                visible: field_visible,
+                color: field_color,
             } => {
                 ValueRef::Variant {
                     name: "SetWidget",
@@ -221,16 +236,18 @@ impl AsValueRef for GuiOp {
                         },
                     ],
                     values: vec![
-                        AsValueRef::as_value_ref(window), AsValueRef::as_value_ref(id),
-                        AsValueRef::as_value_ref(text), AsValueRef::as_value_ref(value),
-                        AsValueRef::as_value_ref(items),
-                        AsValueRef::as_value_ref(enabled),
-                        AsValueRef::as_value_ref(visible),
-                        AsValueRef::as_value_ref(color)
+                        AsValueRef::as_value_ref(field_window),
+                        AsValueRef::as_value_ref(field_id),
+                        AsValueRef::as_value_ref(field_text),
+                        AsValueRef::as_value_ref(field_value),
+                        AsValueRef::as_value_ref(field_items),
+                        AsValueRef::as_value_ref(field_enabled),
+                        AsValueRef::as_value_ref(field_visible),
+                        AsValueRef::as_value_ref(field_color)
                     ],
                 }
             }
-            Self::ShowWindow { window } => {
+            Self::ShowWindow { window: field_window } => {
                 ValueRef::Variant {
                     name: "ShowWindow",
                     tags: &[],
@@ -240,10 +257,10 @@ impl AsValueRef for GuiOp {
                             tags: &[],
                         },
                     ],
-                    values: vec![AsValueRef::as_value_ref(window)],
+                    values: vec![AsValueRef::as_value_ref(field_window)],
                 }
             }
-            Self::CloseWindow { window } => {
+            Self::CloseWindow { window: field_window } => {
                 ValueRef::Variant {
                     name: "CloseWindow",
                     tags: &[],
@@ -253,10 +270,10 @@ impl AsValueRef for GuiOp {
                             tags: &[],
                         },
                     ],
-                    values: vec![AsValueRef::as_value_ref(window)],
+                    values: vec![AsValueRef::as_value_ref(field_window)],
                 }
             }
-            Self::RemoveWidget { window, id } => {
+            Self::RemoveWidget { window: field_window, id: field_id } => {
                 ValueRef::Variant {
                     name: "RemoveWidget",
                     tags: &[],
@@ -271,7 +288,8 @@ impl AsValueRef for GuiOp {
                         },
                     ],
                     values: vec![
-                        AsValueRef::as_value_ref(window), AsValueRef::as_value_ref(id)
+                        AsValueRef::as_value_ref(field_window),
+                        AsValueRef::as_value_ref(field_id)
                     ],
                 }
             }
@@ -280,148 +298,159 @@ impl AsValueRef for GuiOp {
 }
 
 impl Encode<Binary> for GuiOp {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
+    #[allow(clippy::too_many_lines, reason = "one part per item of the schema")]
     fn encode(&self, writer: &mut BinaryWriter) -> Result<(), typecast_binary::Error> {
         match self {
-            Self::CreateWindow { window, title, program, width, height } => {
+            Self::CreateWindow {
+                window: field_window,
+                title: field_title,
+                program: field_program,
+                width: field_width,
+                height: field_height,
+            } => {
                 writer.write_u32(0);
-                Encode::<Binary>::encode(window, writer)?;
-                Encode::<Binary>::encode(title, writer)?;
-                Encode::<Binary>::encode(program, writer)?;
-                Encode::<Binary>::encode(width, writer)?;
-                Encode::<Binary>::encode(height, writer)?;
+                Encode::<Binary>::encode(field_window, writer)?;
+                Encode::<Binary>::encode(field_title, writer)?;
+                Encode::<Binary>::encode(field_program, writer)?;
+                Encode::<Binary>::encode(field_width, writer)?;
+                Encode::<Binary>::encode(field_height, writer)?;
             }
             Self::AddWidget {
-                window,
-                id,
-                widget,
-                parent,
-                text,
-                value,
-                items,
-                rows,
-                enabled,
-                visible,
-                color,
+                window: field_window,
+                id: field_id,
+                widget: field_widget,
+                parent: field_parent,
+                text: field_text,
+                value: field_value,
+                items: field_items,
+                rows: field_rows,
+                enabled: field_enabled,
+                visible: field_visible,
+                color: field_color,
             } => {
                 writer.write_u32(1);
                 let mut flags = [0; 2];
-                if parent.is_some() {
+                if field_parent.is_some() {
                     flags[0] |= 1;
                 }
-                if text.is_some() {
+                if field_text.is_some() {
                     flags[0] |= 2;
                 }
-                if value.is_some() {
+                if field_value.is_some() {
                     flags[0] |= 4;
                 }
-                if items.is_some() {
+                if field_items.is_some() {
                     flags[0] |= 8;
                 }
-                if rows.is_some() {
+                if field_rows.is_some() {
                     flags[0] |= 16;
                 }
-                if let Some(value) = enabled {
+                if let Some(value) = field_enabled {
                     flags[0] |= 32;
                     if *value {
                         flags[0] |= 64;
                     }
                 }
-                if let Some(value) = visible {
+                if let Some(value) = field_visible {
                     flags[0] |= 128;
                     if *value {
                         flags[1] |= 1;
                     }
                 }
-                if color.is_some() {
+                if field_color.is_some() {
                     flags[1] |= 2;
                 }
                 writer.write_raw(&flags);
-                Encode::<Binary>::encode(window, writer)?;
-                Encode::<Binary>::encode(id, writer)?;
-                Encode::<Binary>::encode(widget, writer)?;
-                if let Some(value) = parent {
+                Encode::<Binary>::encode(field_window, writer)?;
+                Encode::<Binary>::encode(field_id, writer)?;
+                Encode::<Binary>::encode(field_widget, writer)?;
+                if let Some(value) = field_parent {
                     Encode::<Binary>::encode(value, writer)?;
                 }
-                if let Some(value) = text {
+                if let Some(value) = field_text {
                     Encode::<Binary>::encode(value, writer)?;
                 }
-                if let Some(value) = value {
+                if let Some(value) = field_value {
                     Encode::<Binary>::encode(value, writer)?;
                 }
-                if let Some(value) = items {
+                if let Some(value) = field_items {
                     Encode::<Binary>::encode(value, writer)?;
                 }
-                if let Some(value) = rows {
+                if let Some(value) = field_rows {
                     Encode::<Binary>::encode(value, writer)?;
                 }
-                if let Some(value) = color {
+                if let Some(value) = field_color {
                     Encode::<Binary>::encode(value, writer)?;
                 }
             }
             Self::SetWidget {
-                window,
-                id,
-                text,
-                value,
-                items,
-                enabled,
-                visible,
-                color,
+                window: field_window,
+                id: field_id,
+                text: field_text,
+                value: field_value,
+                items: field_items,
+                enabled: field_enabled,
+                visible: field_visible,
+                color: field_color,
             } => {
                 writer.write_u32(2);
                 let mut flags = [0; 1];
-                if text.is_some() {
+                if field_text.is_some() {
                     flags[0] |= 1;
                 }
-                if value.is_some() {
+                if field_value.is_some() {
                     flags[0] |= 2;
                 }
-                if items.is_some() {
+                if field_items.is_some() {
                     flags[0] |= 4;
                 }
-                if let Some(value) = enabled {
+                if let Some(value) = field_enabled {
                     flags[0] |= 8;
                     if *value {
                         flags[0] |= 16;
                     }
                 }
-                if let Some(value) = visible {
+                if let Some(value) = field_visible {
                     flags[0] |= 32;
                     if *value {
                         flags[0] |= 64;
                     }
                 }
-                if color.is_some() {
+                if field_color.is_some() {
                     flags[0] |= 128;
                 }
                 writer.write_raw(&flags);
-                Encode::<Binary>::encode(window, writer)?;
-                Encode::<Binary>::encode(id, writer)?;
-                if let Some(value) = text {
+                Encode::<Binary>::encode(field_window, writer)?;
+                Encode::<Binary>::encode(field_id, writer)?;
+                if let Some(value) = field_text {
                     Encode::<Binary>::encode(value, writer)?;
                 }
-                if let Some(value) = value {
+                if let Some(value) = field_value {
                     Encode::<Binary>::encode(value, writer)?;
                 }
-                if let Some(value) = items {
+                if let Some(value) = field_items {
                     Encode::<Binary>::encode(value, writer)?;
                 }
-                if let Some(value) = color {
+                if let Some(value) = field_color {
                     Encode::<Binary>::encode(value, writer)?;
                 }
             }
-            Self::ShowWindow { window } => {
+            Self::ShowWindow { window: field_window } => {
                 writer.write_u32(3);
-                Encode::<Binary>::encode(window, writer)?;
+                Encode::<Binary>::encode(field_window, writer)?;
             }
-            Self::CloseWindow { window } => {
+            Self::CloseWindow { window: field_window } => {
                 writer.write_u32(4);
-                Encode::<Binary>::encode(window, writer)?;
+                Encode::<Binary>::encode(field_window, writer)?;
             }
-            Self::RemoveWidget { window, id } => {
+            Self::RemoveWidget { window: field_window, id: field_id } => {
                 writer.write_u32(5);
-                Encode::<Binary>::encode(window, writer)?;
-                Encode::<Binary>::encode(id, writer)?;
+                Encode::<Binary>::encode(field_window, writer)?;
+                Encode::<Binary>::encode(field_id, writer)?;
             }
         }
         Ok(())
@@ -429,139 +458,151 @@ impl Encode<Binary> for GuiOp {
 }
 
 impl Decode<Binary> for GuiOp {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
+    #[allow(clippy::too_many_lines, reason = "one part per item of the schema")]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
         Ok(
             match reader.read_u32()? {
                 0 => {
-                    let window: u32 = Decode::<Binary>::decode(reader)?;
-                    let title: String = Decode::<Binary>::decode(reader)?;
-                    let program: String = Decode::<Binary>::decode(reader)?;
-                    let width: u32 = Decode::<Binary>::decode(reader)?;
-                    let height: u32 = Decode::<Binary>::decode(reader)?;
+                    let field_window: u32 = Decode::<Binary>::decode(reader)?;
+                    let field_title: String = Decode::<Binary>::decode(reader)?;
+                    let field_program: String = Decode::<Binary>::decode(reader)?;
+                    let field_width: u32 = Decode::<Binary>::decode(reader)?;
+                    let field_height: u32 = Decode::<Binary>::decode(reader)?;
                     Self::CreateWindow {
-                        window,
-                        title,
-                        program,
-                        width,
-                        height,
+                        window: field_window,
+                        title: field_title,
+                        program: field_program,
+                        width: field_width,
+                        height: field_height,
                     }
                 }
                 1 => {
                     let flags = [reader.read_flags(255)?, reader.read_flags(3)?];
-                    let window: u32 = Decode::<Binary>::decode(reader)?;
-                    let id: String = Decode::<Binary>::decode(reader)?;
-                    let widget: GuiWidget = Decode::<Binary>::decode(reader)?;
-                    let parent: Option<String> = if flags[0] & 1 != 0 {
+                    let field_window: u32 = Decode::<Binary>::decode(reader)?;
+                    let field_id: String = Decode::<Binary>::decode(reader)?;
+                    let field_widget: GuiWidget = Decode::<Binary>::decode(reader)?;
+                    let field_parent: Option<String> = if flags[0] & 1 != 0 {
                         Some(Decode::<Binary>::decode(reader)?)
                     } else {
                         None
                     };
-                    let text: Option<String> = if flags[0] & 2 != 0 {
+                    let field_text: Option<String> = if flags[0] & 2 != 0 {
                         Some(Decode::<Binary>::decode(reader)?)
                     } else {
                         None
                     };
-                    let value: Option<String> = if flags[0] & 4 != 0 {
+                    let field_value: Option<String> = if flags[0] & 4 != 0 {
                         Some(Decode::<Binary>::decode(reader)?)
                     } else {
                         None
                     };
-                    let items: Option<Vec<String>> = if flags[0] & 8 != 0 {
+                    let field_items: Option<Vec<String>> = if flags[0] & 8 != 0 {
                         Some(Decode::<Binary>::decode(reader)?)
                     } else {
                         None
                     };
-                    let rows: Option<u32> = if flags[0] & 16 != 0 {
+                    let field_rows: Option<u32> = if flags[0] & 16 != 0 {
                         Some(Decode::<Binary>::decode(reader)?)
                     } else {
                         None
                     };
-                    let enabled: Option<bool> = if flags[0] & 32 != 0 {
+                    let field_enabled: Option<bool> = if flags[0] & 32 != 0 {
                         Some(flags[0] & 64 != 0)
                     } else {
                         None
                     };
-                    let visible: Option<bool> = if flags[0] & 128 != 0 {
+                    let field_visible: Option<bool> = if flags[0] & 128 != 0 {
                         Some(flags[1] & 1 != 0)
                     } else {
                         None
                     };
-                    let color: Option<String> = if flags[1] & 2 != 0 {
+                    let field_color: Option<String> = if flags[1] & 2 != 0 {
                         Some(Decode::<Binary>::decode(reader)?)
                     } else {
                         None
                     };
                     Self::AddWidget {
-                        window,
-                        id,
-                        widget,
-                        parent,
-                        text,
-                        value,
-                        items,
-                        rows,
-                        enabled,
-                        visible,
-                        color,
+                        window: field_window,
+                        id: field_id,
+                        widget: field_widget,
+                        parent: field_parent,
+                        text: field_text,
+                        value: field_value,
+                        items: field_items,
+                        rows: field_rows,
+                        enabled: field_enabled,
+                        visible: field_visible,
+                        color: field_color,
                     }
                 }
                 2 => {
                     let flags = [reader.read_flags(255)?];
-                    let window: u32 = Decode::<Binary>::decode(reader)?;
-                    let id: String = Decode::<Binary>::decode(reader)?;
-                    let text: Option<String> = if flags[0] & 1 != 0 {
+                    let field_window: u32 = Decode::<Binary>::decode(reader)?;
+                    let field_id: String = Decode::<Binary>::decode(reader)?;
+                    let field_text: Option<String> = if flags[0] & 1 != 0 {
                         Some(Decode::<Binary>::decode(reader)?)
                     } else {
                         None
                     };
-                    let value: Option<String> = if flags[0] & 2 != 0 {
+                    let field_value: Option<String> = if flags[0] & 2 != 0 {
                         Some(Decode::<Binary>::decode(reader)?)
                     } else {
                         None
                     };
-                    let items: Option<Vec<String>> = if flags[0] & 4 != 0 {
+                    let field_items: Option<Vec<String>> = if flags[0] & 4 != 0 {
                         Some(Decode::<Binary>::decode(reader)?)
                     } else {
                         None
                     };
-                    let enabled: Option<bool> = if flags[0] & 8 != 0 {
+                    let field_enabled: Option<bool> = if flags[0] & 8 != 0 {
                         Some(flags[0] & 16 != 0)
                     } else {
                         None
                     };
-                    let visible: Option<bool> = if flags[0] & 32 != 0 {
+                    let field_visible: Option<bool> = if flags[0] & 32 != 0 {
                         Some(flags[0] & 64 != 0)
                     } else {
                         None
                     };
-                    let color: Option<String> = if flags[0] & 128 != 0 {
+                    let field_color: Option<String> = if flags[0] & 128 != 0 {
                         Some(Decode::<Binary>::decode(reader)?)
                     } else {
                         None
                     };
                     Self::SetWidget {
-                        window,
-                        id,
-                        text,
-                        value,
-                        items,
-                        enabled,
-                        visible,
-                        color,
+                        window: field_window,
+                        id: field_id,
+                        text: field_text,
+                        value: field_value,
+                        items: field_items,
+                        enabled: field_enabled,
+                        visible: field_visible,
+                        color: field_color,
                     }
                 }
                 3 => {
-                    let window: u32 = Decode::<Binary>::decode(reader)?;
-                    Self::ShowWindow { window }
+                    let field_window: u32 = Decode::<Binary>::decode(reader)?;
+                    Self::ShowWindow {
+                        window: field_window,
+                    }
                 }
                 4 => {
-                    let window: u32 = Decode::<Binary>::decode(reader)?;
-                    Self::CloseWindow { window }
+                    let field_window: u32 = Decode::<Binary>::decode(reader)?;
+                    Self::CloseWindow {
+                        window: field_window,
+                    }
                 }
                 5 => {
-                    let window: u32 = Decode::<Binary>::decode(reader)?;
-                    let id: String = Decode::<Binary>::decode(reader)?;
-                    Self::RemoveWidget { window, id }
+                    let field_window: u32 = Decode::<Binary>::decode(reader)?;
+                    let field_id: String = Decode::<Binary>::decode(reader)?;
+                    Self::RemoveWidget {
+                        window: field_window,
+                        id: field_id,
+                    }
                 }
                 index => {
                     return Err(
@@ -624,141 +665,159 @@ pub enum GuiOpRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for GuiOpRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
+    #[allow(clippy::too_many_lines, reason = "one part per item of the schema")]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
         Ok(
             match reader.read_u32()? {
                 0 => {
-                    let window: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let title: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let program: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let width: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let height: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_window: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_title: &'a str = BorrowDecode::<
+                        Binary,
+                    >::decode_ref(reader)?;
+                    let field_program: &'a str = BorrowDecode::<
+                        Binary,
+                    >::decode_ref(reader)?;
+                    let field_width: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_height: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
                     Self::CreateWindow {
-                        window,
-                        title,
-                        program,
-                        width,
-                        height,
+                        window: field_window,
+                        title: field_title,
+                        program: field_program,
+                        width: field_width,
+                        height: field_height,
                     }
                 }
                 1 => {
                     let flags = [reader.read_flags(255)?, reader.read_flags(3)?];
-                    let window: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let id: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let widget: GuiWidget = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let parent: Option<&'a str> = if flags[0] & 1 != 0 {
+                    let field_window: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_id: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_widget: GuiWidget = BorrowDecode::<
+                        Binary,
+                    >::decode_ref(reader)?;
+                    let field_parent: Option<&'a str> = if flags[0] & 1 != 0 {
                         Some(BorrowDecode::<Binary>::decode_ref(reader)?)
                     } else {
                         None
                     };
-                    let text: Option<&'a str> = if flags[0] & 2 != 0 {
+                    let field_text: Option<&'a str> = if flags[0] & 2 != 0 {
                         Some(BorrowDecode::<Binary>::decode_ref(reader)?)
                     } else {
                         None
                     };
-                    let value: Option<&'a str> = if flags[0] & 4 != 0 {
+                    let field_value: Option<&'a str> = if flags[0] & 4 != 0 {
                         Some(BorrowDecode::<Binary>::decode_ref(reader)?)
                     } else {
                         None
                     };
-                    let items: Option<Vec<&'a str>> = if flags[0] & 8 != 0 {
+                    let field_items: Option<Vec<&'a str>> = if flags[0] & 8 != 0 {
                         Some(BorrowDecode::<Binary>::decode_ref(reader)?)
                     } else {
                         None
                     };
-                    let rows: Option<u32> = if flags[0] & 16 != 0 {
+                    let field_rows: Option<u32> = if flags[0] & 16 != 0 {
                         Some(BorrowDecode::<Binary>::decode_ref(reader)?)
                     } else {
                         None
                     };
-                    let enabled: Option<bool> = if flags[0] & 32 != 0 {
+                    let field_enabled: Option<bool> = if flags[0] & 32 != 0 {
                         Some(flags[0] & 64 != 0)
                     } else {
                         None
                     };
-                    let visible: Option<bool> = if flags[0] & 128 != 0 {
+                    let field_visible: Option<bool> = if flags[0] & 128 != 0 {
                         Some(flags[1] & 1 != 0)
                     } else {
                         None
                     };
-                    let color: Option<&'a str> = if flags[1] & 2 != 0 {
+                    let field_color: Option<&'a str> = if flags[1] & 2 != 0 {
                         Some(BorrowDecode::<Binary>::decode_ref(reader)?)
                     } else {
                         None
                     };
                     Self::AddWidget {
-                        window,
-                        id,
-                        widget,
-                        parent,
-                        text,
-                        value,
-                        items,
-                        rows,
-                        enabled,
-                        visible,
-                        color,
+                        window: field_window,
+                        id: field_id,
+                        widget: field_widget,
+                        parent: field_parent,
+                        text: field_text,
+                        value: field_value,
+                        items: field_items,
+                        rows: field_rows,
+                        enabled: field_enabled,
+                        visible: field_visible,
+                        color: field_color,
                     }
                 }
                 2 => {
                     let flags = [reader.read_flags(255)?];
-                    let window: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let id: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let text: Option<&'a str> = if flags[0] & 1 != 0 {
+                    let field_window: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_id: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_text: Option<&'a str> = if flags[0] & 1 != 0 {
                         Some(BorrowDecode::<Binary>::decode_ref(reader)?)
                     } else {
                         None
                     };
-                    let value: Option<&'a str> = if flags[0] & 2 != 0 {
+                    let field_value: Option<&'a str> = if flags[0] & 2 != 0 {
                         Some(BorrowDecode::<Binary>::decode_ref(reader)?)
                     } else {
                         None
                     };
-                    let items: Option<Vec<&'a str>> = if flags[0] & 4 != 0 {
+                    let field_items: Option<Vec<&'a str>> = if flags[0] & 4 != 0 {
                         Some(BorrowDecode::<Binary>::decode_ref(reader)?)
                     } else {
                         None
                     };
-                    let enabled: Option<bool> = if flags[0] & 8 != 0 {
+                    let field_enabled: Option<bool> = if flags[0] & 8 != 0 {
                         Some(flags[0] & 16 != 0)
                     } else {
                         None
                     };
-                    let visible: Option<bool> = if flags[0] & 32 != 0 {
+                    let field_visible: Option<bool> = if flags[0] & 32 != 0 {
                         Some(flags[0] & 64 != 0)
                     } else {
                         None
                     };
-                    let color: Option<&'a str> = if flags[0] & 128 != 0 {
+                    let field_color: Option<&'a str> = if flags[0] & 128 != 0 {
                         Some(BorrowDecode::<Binary>::decode_ref(reader)?)
                     } else {
                         None
                     };
                     Self::SetWidget {
-                        window,
-                        id,
-                        text,
-                        value,
-                        items,
-                        enabled,
-                        visible,
-                        color,
+                        window: field_window,
+                        id: field_id,
+                        text: field_text,
+                        value: field_value,
+                        items: field_items,
+                        enabled: field_enabled,
+                        visible: field_visible,
+                        color: field_color,
                     }
                 }
                 3 => {
-                    let window: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    Self::ShowWindow { window }
+                    let field_window: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    Self::ShowWindow {
+                        window: field_window,
+                    }
                 }
                 4 => {
-                    let window: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    Self::CloseWindow { window }
+                    let field_window: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    Self::CloseWindow {
+                        window: field_window,
+                    }
                 }
                 5 => {
-                    let window: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let id: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    Self::RemoveWidget { window, id }
+                    let field_window: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    let field_id: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    Self::RemoveWidget {
+                        window: field_window,
+                        id: field_id,
+                    }
                 }
                 index => {
                     return Err(
@@ -779,75 +838,93 @@ impl<'a> BorrowDecode<'a, Binary> for GuiOpRef<'a> {
     }
 }
 
-impl<'a> GuiOpRef<'a> {
+impl GuiOpRef<'_> {
     #[must_use]
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     pub fn into_owned(self) -> GuiOp {
         match self {
-            Self::CreateWindow { window, title, program, width, height } => {
+            Self::CreateWindow {
+                window: field_window,
+                title: field_title,
+                program: field_program,
+                width: field_width,
+                height: field_height,
+            } => {
                 GuiOp::CreateWindow {
-                    window,
-                    title: String::from(title),
-                    program: String::from(program),
-                    width,
-                    height,
+                    window: field_window,
+                    title: String::from(field_title),
+                    program: String::from(field_program),
+                    width: field_width,
+                    height: field_height,
                 }
             }
             Self::AddWidget {
-                window,
-                id,
-                widget,
-                parent,
-                text,
-                value,
-                items,
-                rows,
-                enabled,
-                visible,
-                color,
+                window: field_window,
+                id: field_id,
+                widget: field_widget,
+                parent: field_parent,
+                text: field_text,
+                value: field_value,
+                items: field_items,
+                rows: field_rows,
+                enabled: field_enabled,
+                visible: field_visible,
+                color: field_color,
             } => {
                 GuiOp::AddWidget {
-                    window,
-                    id: String::from(id),
-                    widget,
-                    parent: parent.map(String::from),
-                    text: text.map(String::from),
-                    value: value.map(String::from),
-                    items: items
+                    window: field_window,
+                    id: String::from(field_id),
+                    widget: field_widget,
+                    parent: field_parent.map(String::from),
+                    text: field_text.map(String::from),
+                    value: field_value.map(String::from),
+                    items: field_items
                         .map(|value| value.into_iter().map(String::from).collect()),
-                    rows,
-                    enabled,
-                    visible,
-                    color: color.map(String::from),
+                    rows: field_rows,
+                    enabled: field_enabled,
+                    visible: field_visible,
+                    color: field_color.map(String::from),
                 }
             }
             Self::SetWidget {
-                window,
-                id,
-                text,
-                value,
-                items,
-                enabled,
-                visible,
-                color,
+                window: field_window,
+                id: field_id,
+                text: field_text,
+                value: field_value,
+                items: field_items,
+                enabled: field_enabled,
+                visible: field_visible,
+                color: field_color,
             } => {
                 GuiOp::SetWidget {
-                    window,
-                    id: String::from(id),
-                    text: text.map(String::from),
-                    value: value.map(String::from),
-                    items: items
+                    window: field_window,
+                    id: String::from(field_id),
+                    text: field_text.map(String::from),
+                    value: field_value.map(String::from),
+                    items: field_items
                         .map(|value| value.into_iter().map(String::from).collect()),
-                    enabled,
-                    visible,
-                    color: color.map(String::from),
+                    enabled: field_enabled,
+                    visible: field_visible,
+                    color: field_color.map(String::from),
                 }
             }
-            Self::ShowWindow { window } => GuiOp::ShowWindow { window },
-            Self::CloseWindow { window } => GuiOp::CloseWindow { window },
-            Self::RemoveWidget { window, id } => {
+            Self::ShowWindow { window: field_window } => {
+                GuiOp::ShowWindow {
+                    window: field_window,
+                }
+            }
+            Self::CloseWindow { window: field_window } => {
+                GuiOp::CloseWindow {
+                    window: field_window,
+                }
+            }
+            Self::RemoveWidget { window: field_window, id: field_id } => {
                 GuiOp::RemoveWidget {
-                    window,
-                    id: String::from(id),
+                    window: field_window,
+                    id: String::from(field_id),
                 }
             }
         }
@@ -929,7 +1006,7 @@ impl RecordKey for GuiWidget {
 
 impl FromStr for GuiWidget {
     type Err = MemberTextError;
-    fn from_str(text: &str) -> Result<Self, Self::Err> {
+    fn from_str(text: &str) -> Result<Self, MemberTextError> {
         Ok(
             match text {
                 "Label" => Self::Label,
@@ -1128,7 +1205,7 @@ impl RecordKey for GuiEventKind {
 
 impl FromStr for GuiEventKind {
     type Err = MemberTextError;
-    fn from_str(text: &str) -> Result<Self, Self::Err> {
+    fn from_str(text: &str) -> Result<Self, MemberTextError> {
         Ok(
             match text {
                 "Click" => Self::Click,
@@ -1300,7 +1377,7 @@ impl RecordKey for GuiEventDrop {
 
 impl FromStr for GuiEventDrop {
     type Err = MemberTextError;
-    fn from_str(text: &str) -> Result<Self, Self::Err> {
+    fn from_str(text: &str) -> Result<Self, MemberTextError> {
         Ok(
             match text {
                 "Limits" => Self::Limits,
@@ -1490,7 +1567,7 @@ impl RecordKey for CensorMode {
 
 impl FromStr for CensorMode {
     type Err = MemberTextError;
-    fn from_str(text: &str) -> Result<Self, Self::Err> {
+    fn from_str(text: &str) -> Result<Self, MemberTextError> {
         Ok(
             match text {
                 "Ip" => Self::Ip,
@@ -1630,7 +1707,7 @@ impl RecordKey for Echo {
 
 impl FromStr for Echo {
     type Err = MemberTextError;
-    fn from_str(text: &str) -> Result<Self, Self::Err> {
+    fn from_str(text: &str) -> Result<Self, MemberTextError> {
         Ok(
             match text {
                 "Visible" => Self::Visible,
@@ -1755,7 +1832,7 @@ impl RecordKey for ReadFailure {
 
 impl FromStr for ReadFailure {
     type Err = MemberTextError;
-    fn from_str(text: &str) -> Result<Self, Self::Err> {
+    fn from_str(text: &str) -> Result<Self, MemberTextError> {
         Ok(
             match text {
                 "Cancellation" => Self::Cancellation,
@@ -1843,9 +1920,17 @@ impl Metadata for Output {
 }
 
 impl AsValueRef for Output {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn as_value_ref(&self) -> ValueRef<'_> {
         match self {
-            Self::Print { text, options, original } => {
+            Self::Print {
+                text: field_text,
+                options: field_options,
+                original: field_original,
+            } => {
                 ValueRef::Variant {
                     name: "Print",
                     tags: &[],
@@ -1864,9 +1949,9 @@ impl AsValueRef for Output {
                         },
                     ],
                     values: vec![
-                        AsValueRef::as_value_ref(text),
-                        AsValueRef::as_value_ref(options),
-                        AsValueRef::as_value_ref(original)
+                        AsValueRef::as_value_ref(field_text),
+                        AsValueRef::as_value_ref(field_options),
+                        AsValueRef::as_value_ref(field_original)
                     ],
                 }
             }
@@ -1883,18 +1968,26 @@ impl AsValueRef for Output {
 }
 
 impl Encode<Binary> for Output {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn encode(&self, writer: &mut BinaryWriter) -> Result<(), typecast_binary::Error> {
         match self {
-            Self::Print { text, options, original } => {
+            Self::Print {
+                text: field_text,
+                options: field_options,
+                original: field_original,
+            } => {
                 writer.write_u32(0);
                 let mut flags = [0; 1];
-                if original.is_some() {
+                if field_original.is_some() {
                     flags[0] |= 1;
                 }
                 writer.write_raw(&flags);
-                Encode::<Binary>::encode(text, writer)?;
-                Encode::<Binary>::encode(options, writer)?;
-                if let Some(value) = original {
+                Encode::<Binary>::encode(field_text, writer)?;
+                Encode::<Binary>::encode(field_options, writer)?;
+                if let Some(value) = field_original {
                     Encode::<Binary>::encode(value, writer)?;
                 }
             }
@@ -1907,22 +2000,26 @@ impl Encode<Binary> for Output {
 }
 
 impl Decode<Binary> for Output {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
         Ok(
             match reader.read_u32()? {
                 0 => {
                     let flags = [reader.read_flags(1)?];
-                    let text: String = Decode::<Binary>::decode(reader)?;
-                    let options: PrintOptions = Decode::<Binary>::decode(reader)?;
-                    let original: Option<String> = if flags[0] & 1 != 0 {
+                    let field_text: String = Decode::<Binary>::decode(reader)?;
+                    let field_options: PrintOptions = Decode::<Binary>::decode(reader)?;
+                    let field_original: Option<String> = if flags[0] & 1 != 0 {
                         Some(Decode::<Binary>::decode(reader)?)
                     } else {
                         None
                     };
                     Self::Print {
-                        text,
-                        options,
-                        original,
+                        text: field_text,
+                        options: field_options,
+                        original: field_original,
                     }
                 }
                 1 => Self::Clear,
@@ -1961,6 +2058,10 @@ pub enum OutputRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for OutputRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
@@ -1968,19 +2069,21 @@ impl<'a> BorrowDecode<'a, Binary> for OutputRef<'a> {
             match reader.read_u32()? {
                 0 => {
                     let flags = [reader.read_flags(1)?];
-                    let text: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let options: PrintOptions = BorrowDecode::<
+                    let field_text: &'a str = BorrowDecode::<
                         Binary,
                     >::decode_ref(reader)?;
-                    let original: Option<&'a str> = if flags[0] & 1 != 0 {
+                    let field_options: PrintOptions = BorrowDecode::<
+                        Binary,
+                    >::decode_ref(reader)?;
+                    let field_original: Option<&'a str> = if flags[0] & 1 != 0 {
                         Some(BorrowDecode::<Binary>::decode_ref(reader)?)
                     } else {
                         None
                     };
                     Self::Print {
-                        text,
-                        options,
-                        original,
+                        text: field_text,
+                        options: field_options,
+                        original: field_original,
                     }
                 }
                 1 => Self::Clear,
@@ -2003,15 +2106,23 @@ impl<'a> BorrowDecode<'a, Binary> for OutputRef<'a> {
     }
 }
 
-impl<'a> OutputRef<'a> {
+impl OutputRef<'_> {
     #[must_use]
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     pub fn into_owned(self) -> Output {
         match self {
-            Self::Print { text, options, original } => {
+            Self::Print {
+                text: field_text,
+                options: field_options,
+                original: field_original,
+            } => {
                 Output::Print {
-                    text: String::from(text),
-                    options,
-                    original: original.map(String::from),
+                    text: String::from(field_text),
+                    options: field_options,
+                    original: field_original.map(String::from),
                 }
             }
             Self::Clear => Output::Clear,
@@ -2115,33 +2226,37 @@ impl Encode<Binary> for TerminalUpdate {
 }
 
 impl Decode<Binary> for TerminalUpdate {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(31)?];
-        let prints: Option<u32> = if flags[0] & 1 != 0 {
+        let field_prints: Option<u32> = if flags[0] & 1 != 0 {
             Some(Decode::<Binary>::decode(reader)?)
         } else {
             None
         };
-        let replacement: Option<bool> = if flags[0] & 2 != 0 {
+        let field_replacement: Option<bool> = if flags[0] & 2 != 0 {
             Some(flags[0] & 4 != 0)
         } else {
             None
         };
-        let work_microseconds: Option<u64> = if flags[0] & 8 != 0 {
+        let field_work_microseconds: Option<u64> = if flags[0] & 8 != 0 {
             Some(Decode::<Binary>::decode(reader)?)
         } else {
             None
         };
-        let game_frame: Option<GameFrame> = if flags[0] & 16 != 0 {
+        let field_game_frame: Option<GameFrame> = if flags[0] & 16 != 0 {
             Some(Decode::<Binary>::decode(reader)?)
         } else {
             None
         };
         Ok(Self {
-            prints,
-            replacement,
-            work_microseconds,
-            game_frame,
+            prints: field_prints,
+            replacement: field_replacement,
+            work_microseconds: field_work_microseconds,
+            game_frame: field_game_frame,
         })
     }
 }
@@ -2168,35 +2283,39 @@ pub struct TerminalUpdateRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for TerminalUpdateRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(31)?];
-        let prints: Option<u32> = if flags[0] & 1 != 0 {
+        let field_prints: Option<u32> = if flags[0] & 1 != 0 {
             Some(BorrowDecode::<Binary>::decode_ref(reader)?)
         } else {
             None
         };
-        let replacement: Option<bool> = if flags[0] & 2 != 0 {
+        let field_replacement: Option<bool> = if flags[0] & 2 != 0 {
             Some(flags[0] & 4 != 0)
         } else {
             None
         };
-        let work_microseconds: Option<u64> = if flags[0] & 8 != 0 {
+        let field_work_microseconds: Option<u64> = if flags[0] & 8 != 0 {
             Some(BorrowDecode::<Binary>::decode_ref(reader)?)
         } else {
             None
         };
-        let game_frame: Option<GameFrameRef<'a>> = if flags[0] & 16 != 0 {
+        let field_game_frame: Option<GameFrameRef<'a>> = if flags[0] & 16 != 0 {
             Some(BorrowDecode::<Binary>::decode_ref(reader)?)
         } else {
             None
         };
         Ok(Self {
-            prints,
-            replacement,
-            work_microseconds,
-            game_frame,
+            prints: field_prints,
+            replacement: field_replacement,
+            work_microseconds: field_work_microseconds,
+            game_frame: field_game_frame,
         })
     }
     fn decode_ref_with_validation(
@@ -2207,14 +2326,14 @@ impl<'a> BorrowDecode<'a, Binary> for TerminalUpdateRef<'a> {
     }
 }
 
-impl<'a> TerminalUpdateRef<'a> {
+impl TerminalUpdateRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> TerminalUpdate {
         TerminalUpdate {
             prints: self.prints,
             replacement: self.replacement,
             work_microseconds: self.work_microseconds,
-            game_frame: self.game_frame.map(|value| value.into_owned()),
+            game_frame: self.game_frame.map(GameFrameRef::into_owned),
         }
     }
 }
@@ -2372,53 +2491,57 @@ impl Encode<Binary> for GameFrame {
 }
 
 impl Decode<Binary> for GameFrame {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(127)?];
-        let time_microseconds: u64 = Decode::<Binary>::decode(reader)?;
-        let layout_microseconds: Option<u64> = if flags[0] & 1 != 0 {
+        let field_time_microseconds: u64 = Decode::<Binary>::decode(reader)?;
+        let field_layout_microseconds: Option<u64> = if flags[0] & 1 != 0 {
             Some(Decode::<Binary>::decode(reader)?)
         } else {
             None
         };
-        let character_count: Option<u32> = if flags[0] & 2 != 0 {
+        let field_character_count: Option<u32> = if flags[0] & 2 != 0 {
             Some(Decode::<Binary>::decode(reader)?)
         } else {
             None
         };
-        let extension_microseconds: Option<u64> = if flags[0] & 4 != 0 {
+        let field_extension_microseconds: Option<u64> = if flags[0] & 4 != 0 {
             Some(Decode::<Binary>::decode(reader)?)
         } else {
             None
         };
-        let command_character_count: Option<u32> = if flags[0] & 8 != 0 {
+        let field_command_character_count: Option<u32> = if flags[0] & 8 != 0 {
             Some(Decode::<Binary>::decode(reader)?)
         } else {
             None
         };
-        let show_count: Option<u32> = if flags[0] & 16 != 0 {
+        let field_show_count: Option<u32> = if flags[0] & 16 != 0 {
             Some(Decode::<Binary>::decode(reader)?)
         } else {
             None
         };
-        let png: Option<Bytes> = if flags[0] & 32 != 0 {
+        let field_png: Option<Bytes> = if flags[0] & 32 != 0 {
             Some(Decode::<Binary>::decode(reader)?)
         } else {
             None
         };
-        let capture_microseconds: Option<u64> = if flags[0] & 64 != 0 {
+        let field_capture_microseconds: Option<u64> = if flags[0] & 64 != 0 {
             Some(Decode::<Binary>::decode(reader)?)
         } else {
             None
         };
         Ok(Self {
-            time_microseconds,
-            layout_microseconds,
-            character_count,
-            extension_microseconds,
-            command_character_count,
-            show_count,
-            png,
-            capture_microseconds,
+            time_microseconds: field_time_microseconds,
+            layout_microseconds: field_layout_microseconds,
+            character_count: field_character_count,
+            extension_microseconds: field_extension_microseconds,
+            command_character_count: field_command_character_count,
+            show_count: field_show_count,
+            png: field_png,
+            capture_microseconds: field_capture_microseconds,
         })
     }
 }
@@ -2453,55 +2576,59 @@ pub struct GameFrameRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for GameFrameRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(127)?];
-        let time_microseconds: u64 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let layout_microseconds: Option<u64> = if flags[0] & 1 != 0 {
+        let field_time_microseconds: u64 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_layout_microseconds: Option<u64> = if flags[0] & 1 != 0 {
             Some(BorrowDecode::<Binary>::decode_ref(reader)?)
         } else {
             None
         };
-        let character_count: Option<u32> = if flags[0] & 2 != 0 {
+        let field_character_count: Option<u32> = if flags[0] & 2 != 0 {
             Some(BorrowDecode::<Binary>::decode_ref(reader)?)
         } else {
             None
         };
-        let extension_microseconds: Option<u64> = if flags[0] & 4 != 0 {
+        let field_extension_microseconds: Option<u64> = if flags[0] & 4 != 0 {
             Some(BorrowDecode::<Binary>::decode_ref(reader)?)
         } else {
             None
         };
-        let command_character_count: Option<u32> = if flags[0] & 8 != 0 {
+        let field_command_character_count: Option<u32> = if flags[0] & 8 != 0 {
             Some(BorrowDecode::<Binary>::decode_ref(reader)?)
         } else {
             None
         };
-        let show_count: Option<u32> = if flags[0] & 16 != 0 {
+        let field_show_count: Option<u32> = if flags[0] & 16 != 0 {
             Some(BorrowDecode::<Binary>::decode_ref(reader)?)
         } else {
             None
         };
-        let png: Option<&'a [u8]> = if flags[0] & 32 != 0 {
+        let field_png: Option<&'a [u8]> = if flags[0] & 32 != 0 {
             Some(BorrowDecode::<Binary>::decode_ref(reader)?)
         } else {
             None
         };
-        let capture_microseconds: Option<u64> = if flags[0] & 64 != 0 {
+        let field_capture_microseconds: Option<u64> = if flags[0] & 64 != 0 {
             Some(BorrowDecode::<Binary>::decode_ref(reader)?)
         } else {
             None
         };
         Ok(Self {
-            time_microseconds,
-            layout_microseconds,
-            character_count,
-            extension_microseconds,
-            command_character_count,
-            show_count,
-            png,
-            capture_microseconds,
+            time_microseconds: field_time_microseconds,
+            layout_microseconds: field_layout_microseconds,
+            character_count: field_character_count,
+            extension_microseconds: field_extension_microseconds,
+            command_character_count: field_command_character_count,
+            show_count: field_show_count,
+            png: field_png,
+            capture_microseconds: field_capture_microseconds,
         })
     }
     fn decode_ref_with_validation(
@@ -2512,7 +2639,7 @@ impl<'a> BorrowDecode<'a, Binary> for GameFrameRef<'a> {
     }
 }
 
-impl<'a> GameFrameRef<'a> {
+impl GameFrameRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> GameFrame {
         GameFrame {
@@ -2610,24 +2737,32 @@ impl Encode<Binary> for KeyPollResult {
 }
 
 impl Decode<Binary> for KeyPollResult {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(7)?];
-        let key: Option<Key> = if flags[0] & 1 != 0 {
+        let field_key: Option<Key> = if flags[0] & 1 != 0 {
             Some(Decode::<Binary>::decode(reader)?)
         } else {
             None
         };
-        let presses: Option<Vec<Key>> = if flags[0] & 2 != 0 {
+        let field_presses: Option<Vec<Key>> = if flags[0] & 2 != 0 {
             Some(Decode::<Binary>::decode(reader)?)
         } else {
             None
         };
-        let active_keys: Option<Vec<Key>> = if flags[0] & 4 != 0 {
+        let field_active_keys: Option<Vec<Key>> = if flags[0] & 4 != 0 {
             Some(Decode::<Binary>::decode(reader)?)
         } else {
             None
         };
-        Ok(Self { key, presses, active_keys })
+        Ok(Self {
+            key: field_key,
+            presses: field_presses,
+            active_keys: field_active_keys,
+        })
     }
 }
 
@@ -2714,11 +2849,18 @@ impl Encode<Binary> for PrintOptions {
 }
 
 impl Decode<Binary> for PrintOptions {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(3)?];
-        let new_line: bool = flags[0] & 1 != 0;
-        let replace: bool = flags[0] & 2 != 0;
-        Ok(Self { new_line, replace })
+        let field_new_line: bool = flags[0] & 1 != 0;
+        let field_replace: bool = flags[0] & 2 != 0;
+        Ok(Self {
+            new_line: field_new_line,
+            replace: field_replace,
+        })
     }
 }
 
@@ -2779,6 +2921,7 @@ impl Metadata for Key {
 }
 
 impl AsValueRef for Key {
+    #[allow(clippy::too_many_lines, reason = "one part per item of the schema")]
     fn as_value_ref(&self) -> ValueRef<'_> {
         match self {
             Self::Char(value) => {
@@ -3113,7 +3256,7 @@ impl RecordKey for Side {
 
 impl FromStr for Side {
     type Err = MemberTextError;
-    fn from_str(text: &str) -> Result<Self, Self::Err> {
+    fn from_str(text: &str) -> Result<Self, MemberTextError> {
         Ok(
             match text {
                 "Left" => Self::Left,

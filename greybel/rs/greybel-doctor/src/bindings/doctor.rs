@@ -65,8 +65,8 @@ impl Encode<Binary> for DoctorReport {
 
 impl Decode<Binary> for DoctorReport {
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let checks: Vec<Check> = Decode::<Binary>::decode(reader)?;
-        Ok(Self { checks })
+        let field_checks: Vec<Check> = Decode::<Binary>::decode(reader)?;
+        Ok(Self { checks: field_checks })
     }
 }
 
@@ -88,8 +88,10 @@ impl<'a> BorrowDecode<'a, Binary> for DoctorReportRef<'a> {
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
-        let checks: Vec<CheckRef<'a>> = BorrowDecode::<Binary>::decode_ref(reader)?;
-        Ok(Self { checks })
+        let field_checks: Vec<CheckRef<'a>> = BorrowDecode::<
+            Binary,
+        >::decode_ref(reader)?;
+        Ok(Self { checks: field_checks })
     }
     fn decode_ref_with_validation(
         reader: &mut BinaryReader<'a>,
@@ -99,11 +101,11 @@ impl<'a> BorrowDecode<'a, Binary> for DoctorReportRef<'a> {
     }
 }
 
-impl<'a> DoctorReportRef<'a> {
+impl DoctorReportRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> DoctorReport {
         DoctorReport {
-            checks: self.checks.into_iter().map(|item| item.into_owned()).collect(),
+            checks: self.checks.into_iter().map(CheckRef::into_owned).collect(),
         }
     }
 }
@@ -120,15 +122,12 @@ impl DoctorReportJsonFieldTable {
         key: &str,
         reader: &mut JsonReader<'_>,
     ) -> Result<bool, typecast_json::Error> {
-        match key {
-            "checks" => {
-                reader.read_field(&mut self.checks, &Validation::Any)?;
-            }
-            _ => {
-                return Ok(false);
-            }
+        if key == "checks" {
+            reader.read_field(&mut self.checks, &Validation::Any)?;
+            Ok(true)
+        } else {
+            Ok(false)
         }
-        Ok(true)
     }
 }
 
@@ -320,31 +319,35 @@ impl Encode<Binary> for Check {
 }
 
 impl Decode<Binary> for Check {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(3)?];
-        let id: CheckId = Decode::<Binary>::decode(reader)?;
-        let area: Area = Decode::<Binary>::decode(reader)?;
-        let state: CheckState = Decode::<Binary>::decode(reader)?;
-        let title: String = Decode::<Binary>::decode(reader)?;
-        let detail: String = Decode::<Binary>::decode(reader)?;
-        let fix: Option<Fix> = if flags[0] & 1 != 0 {
+        let field_id: CheckId = Decode::<Binary>::decode(reader)?;
+        let field_area: Area = Decode::<Binary>::decode(reader)?;
+        let field_state: CheckState = Decode::<Binary>::decode(reader)?;
+        let field_title: String = Decode::<Binary>::decode(reader)?;
+        let field_detail: String = Decode::<Binary>::decode(reader)?;
+        let field_fix: Option<Fix> = if flags[0] & 1 != 0 {
             Some(Decode::<Binary>::decode(reader)?)
         } else {
             None
         };
-        let manual: Option<String> = if flags[0] & 2 != 0 {
+        let field_manual: Option<String> = if flags[0] & 2 != 0 {
             Some(Decode::<Binary>::decode(reader)?)
         } else {
             None
         };
         Ok(Self {
-            id,
-            area,
-            state,
-            title,
-            detail,
-            fix,
-            manual,
+            id: field_id,
+            area: field_area,
+            state: field_state,
+            title: field_title,
+            detail: field_detail,
+            fix: field_fix,
+            manual: field_manual,
         })
     }
 }
@@ -375,33 +378,37 @@ pub struct CheckRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for CheckRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(3)?];
-        let id: CheckId = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let area: Area = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let state: CheckState = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let title: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let detail: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let fix: Option<FixRef<'a>> = if flags[0] & 1 != 0 {
+        let field_id: CheckId = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_area: Area = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_state: CheckState = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_title: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_detail: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_fix: Option<FixRef<'a>> = if flags[0] & 1 != 0 {
             Some(BorrowDecode::<Binary>::decode_ref(reader)?)
         } else {
             None
         };
-        let manual: Option<&'a str> = if flags[0] & 2 != 0 {
+        let field_manual: Option<&'a str> = if flags[0] & 2 != 0 {
             Some(BorrowDecode::<Binary>::decode_ref(reader)?)
         } else {
             None
         };
         Ok(Self {
-            id,
-            area,
-            state,
-            title,
-            detail,
-            fix,
-            manual,
+            id: field_id,
+            area: field_area,
+            state: field_state,
+            title: field_title,
+            detail: field_detail,
+            fix: field_fix,
+            manual: field_manual,
         })
     }
     fn decode_ref_with_validation(
@@ -412,7 +419,7 @@ impl<'a> BorrowDecode<'a, Binary> for CheckRef<'a> {
     }
 }
 
-impl<'a> CheckRef<'a> {
+impl CheckRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> Check {
         Check {
@@ -421,7 +428,7 @@ impl<'a> CheckRef<'a> {
             state: self.state,
             title: String::from(self.title),
             detail: String::from(self.detail),
-            fix: self.fix.map(|value| value.into_owned()),
+            fix: self.fix.map(FixRef::into_owned),
             manual: self.manual.map(String::from),
         }
     }
@@ -435,7 +442,9 @@ pub struct CheckJsonFieldTable {
     state: Option<CheckState>,
     title: Option<String>,
     detail: Option<String>,
+    #[allow(clippy::option_option, reason = "an optional field that may be null")]
     fix: Option<Option<Fix>>,
+    #[allow(clippy::option_option, reason = "an optional field that may be null")]
     manual: Option<Option<String>>,
 }
 
@@ -467,9 +476,7 @@ impl CheckJsonFieldTable {
             "manual" => {
                 reader.read_field(&mut self.manual, &Validation::Any)?;
             }
-            _ => {
-                return Ok(false);
-            }
+            _ => return Ok(false),
         }
         Ok(true)
     }
@@ -718,7 +725,7 @@ impl RecordKey for CheckId {
 
 impl FromStr for CheckId {
     type Err = MemberTextError;
-    fn from_str(text: &str) -> Result<Self, Self::Err> {
+    fn from_str(text: &str) -> Result<Self, MemberTextError> {
         Ok(
             match text {
                 "program-block" => Self::ProgramBlock,
@@ -741,6 +748,7 @@ impl FromStr for CheckId {
 }
 
 impl AsValueRef for CheckId {
+    #[allow(clippy::too_many_lines, reason = "one part per item of the schema")]
     fn as_value_ref(&self) -> ValueRef<'_> {
         match *self {
             Self::ProgramBlock => {
@@ -1037,7 +1045,7 @@ impl RecordKey for Area {
 
 impl FromStr for Area {
     type Err = MemberTextError;
-    fn from_str(text: &str) -> Result<Self, Self::Err> {
+    fn from_str(text: &str) -> Result<Self, MemberTextError> {
         Ok(
             match text {
                 "programs" => Self::Programs,
@@ -1263,7 +1271,7 @@ impl RecordKey for CheckState {
 
 impl FromStr for CheckState {
     type Err = MemberTextError;
-    fn from_str(text: &str) -> Result<Self, Self::Err> {
+    fn from_str(text: &str) -> Result<Self, MemberTextError> {
         Ok(
             match text {
                 "ok" => Self::Ok,
@@ -1441,9 +1449,14 @@ impl Metadata for Fix {
 }
 
 impl AsValueRef for Fix {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
+    #[allow(clippy::too_many_lines, reason = "one part per item of the schema")]
     fn as_value_ref(&self) -> ValueRef<'_> {
         match self {
-            Self::UpdateGreybel { version } => {
+            Self::UpdateGreybel { version: field_version } => {
                 ValueRef::Variant {
                     name: "UpdateGreybel",
                     tags: &[],
@@ -1453,10 +1466,10 @@ impl AsValueRef for Fix {
                             tags: &[],
                         },
                     ],
-                    values: vec![AsValueRef::as_value_ref(version)],
+                    values: vec![AsValueRef::as_value_ref(field_version)],
                 }
             }
-            Self::InstallToolchain { version } => {
+            Self::InstallToolchain { version: field_version } => {
                 ValueRef::Variant {
                     name: "InstallToolchain",
                     tags: &[],
@@ -1466,10 +1479,10 @@ impl AsValueRef for Fix {
                             tags: &[],
                         },
                     ],
-                    values: vec![AsValueRef::as_value_ref(version)],
+                    values: vec![AsValueRef::as_value_ref(field_version)],
                 }
             }
-            Self::UpdateDaemon { version } => {
+            Self::UpdateDaemon { version: field_version } => {
                 ValueRef::Variant {
                     name: "UpdateDaemon",
                     tags: &[],
@@ -1479,10 +1492,10 @@ impl AsValueRef for Fix {
                             tags: &[],
                         },
                     ],
-                    values: vec![AsValueRef::as_value_ref(version)],
+                    values: vec![AsValueRef::as_value_ref(field_version)],
                 }
             }
-            Self::StopDaemon { pid } => {
+            Self::StopDaemon { pid: field_pid } => {
                 ValueRef::Variant {
                     name: "StopDaemon",
                     tags: &[],
@@ -1492,10 +1505,10 @@ impl AsValueRef for Fix {
                             tags: &[],
                         },
                     ],
-                    values: vec![AsValueRef::as_value_ref(pid)],
+                    values: vec![AsValueRef::as_value_ref(field_pid)],
                 }
             }
-            Self::InstallBepInEx { major } => {
+            Self::InstallBepInEx { major: field_major } => {
                 ValueRef::Variant {
                     name: "InstallBepInEx",
                     tags: &[
@@ -1510,10 +1523,10 @@ impl AsValueRef for Fix {
                             tags: &[],
                         },
                     ],
-                    values: vec![AsValueRef::as_value_ref(major)],
+                    values: vec![AsValueRef::as_value_ref(field_major)],
                 }
             }
-            Self::InstallHook { version } => {
+            Self::InstallHook { version: field_version } => {
                 ValueRef::Variant {
                     name: "InstallHook",
                     tags: &[],
@@ -1523,7 +1536,7 @@ impl AsValueRef for Fix {
                             tags: &[],
                         },
                     ],
-                    values: vec![AsValueRef::as_value_ref(version)],
+                    values: vec![AsValueRef::as_value_ref(field_version)],
                 }
             }
             Self::RemoveDuplicateSteamApi => {
@@ -1534,7 +1547,7 @@ impl AsValueRef for Fix {
                     values: Vec::new(),
                 }
             }
-            Self::SetFeatures { features } => {
+            Self::SetFeatures { features: field_features } => {
                 ValueRef::Variant {
                     name: "SetFeatures",
                     tags: &[],
@@ -1544,7 +1557,7 @@ impl AsValueRef for Fix {
                             tags: &[],
                         },
                     ],
-                    values: vec![AsValueRef::as_value_ref(features)],
+                    values: vec![AsValueRef::as_value_ref(field_features)],
                 }
             }
         }
@@ -1552,38 +1565,42 @@ impl AsValueRef for Fix {
 }
 
 impl Encode<Binary> for Fix {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn encode(&self, writer: &mut BinaryWriter) -> Result<(), typecast_binary::Error> {
         match self {
-            Self::UpdateGreybel { version } => {
+            Self::UpdateGreybel { version: field_version } => {
                 writer.write_u32(0);
-                Encode::<Binary>::encode(version, writer)?;
+                Encode::<Binary>::encode(field_version, writer)?;
             }
-            Self::InstallToolchain { version } => {
+            Self::InstallToolchain { version: field_version } => {
                 writer.write_u32(1);
-                Encode::<Binary>::encode(version, writer)?;
+                Encode::<Binary>::encode(field_version, writer)?;
             }
-            Self::UpdateDaemon { version } => {
+            Self::UpdateDaemon { version: field_version } => {
                 writer.write_u32(2);
-                Encode::<Binary>::encode(version, writer)?;
+                Encode::<Binary>::encode(field_version, writer)?;
             }
-            Self::StopDaemon { pid } => {
+            Self::StopDaemon { pid: field_pid } => {
                 writer.write_u32(3);
-                Encode::<Binary>::encode(pid, writer)?;
+                Encode::<Binary>::encode(field_pid, writer)?;
             }
-            Self::InstallBepInEx { major } => {
+            Self::InstallBepInEx { major: field_major } => {
                 writer.write_u32(4);
-                Encode::<Binary>::encode(major, writer)?;
+                Encode::<Binary>::encode(field_major, writer)?;
             }
-            Self::InstallHook { version } => {
+            Self::InstallHook { version: field_version } => {
                 writer.write_u32(5);
-                Encode::<Binary>::encode(version, writer)?;
+                Encode::<Binary>::encode(field_version, writer)?;
             }
             Self::RemoveDuplicateSteamApi => {
                 writer.write_u32(6);
             }
-            Self::SetFeatures { features } => {
+            Self::SetFeatures { features: field_features } => {
                 writer.write_u32(7);
-                Encode::<Binary>::encode(features, writer)?;
+                Encode::<Binary>::encode(field_features, writer)?;
             }
         }
         Ok(())
@@ -1591,39 +1608,55 @@ impl Encode<Binary> for Fix {
 }
 
 impl Decode<Binary> for Fix {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
         Ok(
             match reader.read_u32()? {
                 0 => {
-                    let version: String = Decode::<Binary>::decode(reader)?;
-                    Self::UpdateGreybel { version }
+                    let field_version: String = Decode::<Binary>::decode(reader)?;
+                    Self::UpdateGreybel {
+                        version: field_version,
+                    }
                 }
                 1 => {
-                    let version: String = Decode::<Binary>::decode(reader)?;
-                    Self::InstallToolchain { version }
+                    let field_version: String = Decode::<Binary>::decode(reader)?;
+                    Self::InstallToolchain {
+                        version: field_version,
+                    }
                 }
                 2 => {
-                    let version: String = Decode::<Binary>::decode(reader)?;
-                    Self::UpdateDaemon { version }
+                    let field_version: String = Decode::<Binary>::decode(reader)?;
+                    Self::UpdateDaemon {
+                        version: field_version,
+                    }
                 }
                 3 => {
-                    let pid: u32 = Decode::<Binary>::decode(reader)?;
-                    Self::StopDaemon { pid }
+                    let field_pid: u32 = Decode::<Binary>::decode(reader)?;
+                    Self::StopDaemon { pid: field_pid }
                 }
                 4 => {
-                    let major: u8 = Decode::<Binary>::decode(reader)?;
-                    Self::InstallBepInEx { major }
+                    let field_major: u8 = Decode::<Binary>::decode(reader)?;
+                    Self::InstallBepInEx {
+                        major: field_major,
+                    }
                 }
                 5 => {
-                    let version: String = Decode::<Binary>::decode(reader)?;
-                    Self::InstallHook { version }
+                    let field_version: String = Decode::<Binary>::decode(reader)?;
+                    Self::InstallHook {
+                        version: field_version,
+                    }
                 }
                 6 => Self::RemoveDuplicateSteamApi,
                 7 => {
-                    let features: Vec<super::greyhack_setup::Feature> = Decode::<
+                    let field_features: Vec<super::greyhack_setup::Feature> = Decode::<
                         Binary,
                     >::decode(reader)?;
-                    Self::SetFeatures { features }
+                    Self::SetFeatures {
+                        features: field_features,
+                    }
                 }
                 index => {
                     return Err(
@@ -1669,41 +1702,65 @@ pub enum FixRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for FixRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
         Ok(
             match reader.read_u32()? {
                 0 => {
-                    let version: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    Self::UpdateGreybel { version }
+                    let field_version: &'a str = BorrowDecode::<
+                        Binary,
+                    >::decode_ref(reader)?;
+                    Self::UpdateGreybel {
+                        version: field_version,
+                    }
                 }
                 1 => {
-                    let version: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    Self::InstallToolchain { version }
+                    let field_version: &'a str = BorrowDecode::<
+                        Binary,
+                    >::decode_ref(reader)?;
+                    Self::InstallToolchain {
+                        version: field_version,
+                    }
                 }
                 2 => {
-                    let version: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    Self::UpdateDaemon { version }
+                    let field_version: &'a str = BorrowDecode::<
+                        Binary,
+                    >::decode_ref(reader)?;
+                    Self::UpdateDaemon {
+                        version: field_version,
+                    }
                 }
                 3 => {
-                    let pid: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    Self::StopDaemon { pid }
+                    let field_pid: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    Self::StopDaemon { pid: field_pid }
                 }
                 4 => {
-                    let major: u8 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    Self::InstallBepInEx { major }
+                    let field_major: u8 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    Self::InstallBepInEx {
+                        major: field_major,
+                    }
                 }
                 5 => {
-                    let version: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    Self::InstallHook { version }
+                    let field_version: &'a str = BorrowDecode::<
+                        Binary,
+                    >::decode_ref(reader)?;
+                    Self::InstallHook {
+                        version: field_version,
+                    }
                 }
                 6 => Self::RemoveDuplicateSteamApi,
                 7 => {
-                    let features: Vec<super::greyhack_setup::Feature> = BorrowDecode::<
+                    let field_features: Vec<super::greyhack_setup::Feature> = BorrowDecode::<
                         Binary,
                     >::decode_ref(reader)?;
-                    Self::SetFeatures { features }
+                    Self::SetFeatures {
+                        features: field_features,
+                    }
                 }
                 index => {
                     return Err(
@@ -1724,82 +1781,98 @@ impl<'a> BorrowDecode<'a, Binary> for FixRef<'a> {
     }
 }
 
-impl<'a> FixRef<'a> {
+impl FixRef<'_> {
     #[must_use]
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     pub fn into_owned(self) -> Fix {
         match self {
-            Self::UpdateGreybel { version } => {
+            Self::UpdateGreybel { version: field_version } => {
                 Fix::UpdateGreybel {
-                    version: String::from(version),
+                    version: String::from(field_version),
                 }
             }
-            Self::InstallToolchain { version } => {
+            Self::InstallToolchain { version: field_version } => {
                 Fix::InstallToolchain {
-                    version: String::from(version),
+                    version: String::from(field_version),
                 }
             }
-            Self::UpdateDaemon { version } => {
+            Self::UpdateDaemon { version: field_version } => {
                 Fix::UpdateDaemon {
-                    version: String::from(version),
+                    version: String::from(field_version),
                 }
             }
-            Self::StopDaemon { pid } => Fix::StopDaemon { pid },
-            Self::InstallBepInEx { major } => Fix::InstallBepInEx { major },
-            Self::InstallHook { version } => {
+            Self::StopDaemon { pid: field_pid } => Fix::StopDaemon { pid: field_pid },
+            Self::InstallBepInEx { major: field_major } => {
+                Fix::InstallBepInEx {
+                    major: field_major,
+                }
+            }
+            Self::InstallHook { version: field_version } => {
                 Fix::InstallHook {
-                    version: String::from(version),
+                    version: String::from(field_version),
                 }
             }
             Self::RemoveDuplicateSteamApi => Fix::RemoveDuplicateSteamApi,
-            Self::SetFeatures { features } => Fix::SetFeatures { features },
+            Self::SetFeatures { features: field_features } => {
+                Fix::SetFeatures {
+                    features: field_features,
+                }
+            }
         }
     }
 }
 
 impl Encode<Json> for Fix {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn encode(&self, writer: &mut JsonWriter) -> Result<(), typecast_json::Error> {
         writer.begin_object();
         match self {
-            Self::UpdateGreybel { version } => {
+            Self::UpdateGreybel { version: field_version } => {
                 writer.write_key("update-greybel");
                 writer.begin_object();
                 writer.write_key("version");
-                Encode::<Json>::encode(version, writer)?;
+                Encode::<Json>::encode(field_version, writer)?;
                 writer.end_object();
             }
-            Self::InstallToolchain { version } => {
+            Self::InstallToolchain { version: field_version } => {
                 writer.write_key("install-toolchain");
                 writer.begin_object();
                 writer.write_key("version");
-                Encode::<Json>::encode(version, writer)?;
+                Encode::<Json>::encode(field_version, writer)?;
                 writer.end_object();
             }
-            Self::UpdateDaemon { version } => {
+            Self::UpdateDaemon { version: field_version } => {
                 writer.write_key("update-daemon");
                 writer.begin_object();
                 writer.write_key("version");
-                Encode::<Json>::encode(version, writer)?;
+                Encode::<Json>::encode(field_version, writer)?;
                 writer.end_object();
             }
-            Self::StopDaemon { pid } => {
+            Self::StopDaemon { pid: field_pid } => {
                 writer.write_key("stop-daemon");
                 writer.begin_object();
                 writer.write_key("pid");
-                Encode::<Json>::encode(pid, writer)?;
+                Encode::<Json>::encode(field_pid, writer)?;
                 writer.end_object();
             }
-            Self::InstallBepInEx { major } => {
+            Self::InstallBepInEx { major: field_major } => {
                 writer.write_key("install-bepinex");
                 writer.begin_object();
                 writer.write_key("major");
-                Encode::<Json>::encode(major, writer)?;
+                Encode::<Json>::encode(field_major, writer)?;
                 writer.end_object();
             }
-            Self::InstallHook { version } => {
+            Self::InstallHook { version: field_version } => {
                 writer.write_key("install-hook");
                 writer.begin_object();
                 writer.write_key("version");
-                Encode::<Json>::encode(version, writer)?;
+                Encode::<Json>::encode(field_version, writer)?;
                 writer.end_object();
             }
             Self::RemoveDuplicateSteamApi => {
@@ -1807,11 +1880,11 @@ impl Encode<Json> for Fix {
                 writer.begin_object();
                 writer.end_object();
             }
-            Self::SetFeatures { features } => {
+            Self::SetFeatures { features: field_features } => {
                 writer.write_key("set-features");
                 writer.begin_object();
                 writer.write_key("features");
-                Encode::<Json>::encode(features, writer)?;
+                Encode::<Json>::encode(field_features, writer)?;
                 writer.end_object();
             }
         }
@@ -1832,15 +1905,12 @@ impl FixUpdateGreybelJsonFieldTable {
         key: &str,
         reader: &mut JsonReader<'_>,
     ) -> Result<bool, typecast_json::Error> {
-        match key {
-            "version" => {
-                reader.read_field(&mut self.version, &Validation::Any)?;
-            }
-            _ => {
-                return Ok(false);
-            }
+        if key == "version" {
+            reader.read_field(&mut self.version, &Validation::Any)?;
+            Ok(true)
+        } else {
+            Ok(false)
         }
-        Ok(true)
     }
 }
 
@@ -1856,15 +1926,12 @@ impl FixInstallToolchainJsonFieldTable {
         key: &str,
         reader: &mut JsonReader<'_>,
     ) -> Result<bool, typecast_json::Error> {
-        match key {
-            "version" => {
-                reader.read_field(&mut self.version, &Validation::Any)?;
-            }
-            _ => {
-                return Ok(false);
-            }
+        if key == "version" {
+            reader.read_field(&mut self.version, &Validation::Any)?;
+            Ok(true)
+        } else {
+            Ok(false)
         }
-        Ok(true)
     }
 }
 
@@ -1880,15 +1947,12 @@ impl FixUpdateDaemonJsonFieldTable {
         key: &str,
         reader: &mut JsonReader<'_>,
     ) -> Result<bool, typecast_json::Error> {
-        match key {
-            "version" => {
-                reader.read_field(&mut self.version, &Validation::Any)?;
-            }
-            _ => {
-                return Ok(false);
-            }
+        if key == "version" {
+            reader.read_field(&mut self.version, &Validation::Any)?;
+            Ok(true)
+        } else {
+            Ok(false)
         }
-        Ok(true)
     }
 }
 
@@ -1904,15 +1968,12 @@ impl FixStopDaemonJsonFieldTable {
         key: &str,
         reader: &mut JsonReader<'_>,
     ) -> Result<bool, typecast_json::Error> {
-        match key {
-            "pid" => {
-                reader.read_field(&mut self.pid, &Validation::Any)?;
-            }
-            _ => {
-                return Ok(false);
-            }
+        if key == "pid" {
+            reader.read_field(&mut self.pid, &Validation::Any)?;
+            Ok(true)
+        } else {
+            Ok(false)
         }
-        Ok(true)
     }
 }
 
@@ -1928,15 +1989,12 @@ impl FixInstallBepInExJsonFieldTable {
         key: &str,
         reader: &mut JsonReader<'_>,
     ) -> Result<bool, typecast_json::Error> {
-        match key {
-            "major" => {
-                reader.read_field(&mut self.major, &Validation::Any)?;
-            }
-            _ => {
-                return Ok(false);
-            }
+        if key == "major" {
+            reader.read_field(&mut self.major, &Validation::Any)?;
+            Ok(true)
+        } else {
+            Ok(false)
         }
-        Ok(true)
     }
 }
 
@@ -1952,15 +2010,12 @@ impl FixInstallHookJsonFieldTable {
         key: &str,
         reader: &mut JsonReader<'_>,
     ) -> Result<bool, typecast_json::Error> {
-        match key {
-            "version" => {
-                reader.read_field(&mut self.version, &Validation::Any)?;
-            }
-            _ => {
-                return Ok(false);
-            }
+        if key == "version" {
+            reader.read_field(&mut self.version, &Validation::Any)?;
+            Ok(true)
+        } else {
+            Ok(false)
         }
-        Ok(true)
     }
 }
 
@@ -1976,19 +2031,17 @@ impl FixSetFeaturesJsonFieldTable {
         key: &str,
         reader: &mut JsonReader<'_>,
     ) -> Result<bool, typecast_json::Error> {
-        match key {
-            "features" => {
-                reader.read_field(&mut self.features, &Validation::Any)?;
-            }
-            _ => {
-                return Ok(false);
-            }
+        if key == "features" {
+            reader.read_field(&mut self.features, &Validation::Any)?;
+            Ok(true)
+        } else {
+            Ok(false)
         }
-        Ok(true)
     }
 }
 
 impl Decode<Json> for Fix {
+    #[allow(clippy::too_many_lines, reason = "one part per item of the schema")]
     fn decode(reader: &mut JsonReader<'_>) -> Result<Self, typecast_json::Error> {
         let object = reader.begin_value()?;
         let mut value = None;

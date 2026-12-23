@@ -71,8 +71,8 @@ impl Encode<Binary> for HostInfo {
 
 impl Decode<Binary> for HostInfo {
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let seed: String = Decode::<Binary>::decode(reader)?;
-        Ok(Self { seed })
+        let field_seed: String = Decode::<Binary>::decode(reader)?;
+        Ok(Self { seed: field_seed })
     }
 }
 
@@ -94,8 +94,8 @@ impl<'a> BorrowDecode<'a, Binary> for HostInfoRef<'a> {
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
-        let seed: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        Ok(Self { seed })
+        let field_seed: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        Ok(Self { seed: field_seed })
     }
     fn decode_ref_with_validation(
         reader: &mut BinaryReader<'a>,
@@ -105,7 +105,7 @@ impl<'a> BorrowDecode<'a, Binary> for HostInfoRef<'a> {
     }
 }
 
-impl<'a> HostInfoRef<'a> {
+impl HostInfoRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> HostInfo {
         HostInfo {
@@ -142,7 +142,7 @@ impl AsValueRef for ResetFailure {
                     values: Vec::new(),
                 }
             }
-            Self::Generation { message } => {
+            Self::Generation { message: field_message } => {
                 ValueRef::Variant {
                     name: "Generation",
                     tags: &[],
@@ -152,7 +152,7 @@ impl AsValueRef for ResetFailure {
                             tags: &[],
                         },
                     ],
-                    values: vec![AsValueRef::as_value_ref(message)],
+                    values: vec![AsValueRef::as_value_ref(field_message)],
                 }
             }
         }
@@ -165,9 +165,9 @@ impl Encode<Binary> for ResetFailure {
             Self::Persistent => {
                 writer.write_u32(0);
             }
-            Self::Generation { message } => {
+            Self::Generation { message: field_message } => {
                 writer.write_u32(1);
-                Encode::<Binary>::encode(message, writer)?;
+                Encode::<Binary>::encode(field_message, writer)?;
             }
         }
         Ok(())
@@ -180,8 +180,10 @@ impl Decode<Binary> for ResetFailure {
             match reader.read_u32()? {
                 0 => Self::Persistent,
                 1 => {
-                    let message: String = Decode::<Binary>::decode(reader)?;
-                    Self::Generation { message }
+                    let field_message: String = Decode::<Binary>::decode(reader)?;
+                    Self::Generation {
+                        message: field_message,
+                    }
                 }
                 index => {
                     return Err(
@@ -220,8 +222,12 @@ impl<'a> BorrowDecode<'a, Binary> for ResetFailureRef<'a> {
             match reader.read_u32()? {
                 0 => Self::Persistent,
                 1 => {
-                    let message: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    Self::Generation { message }
+                    let field_message: &'a str = BorrowDecode::<
+                        Binary,
+                    >::decode_ref(reader)?;
+                    Self::Generation {
+                        message: field_message,
+                    }
                 }
                 index => {
                     return Err(
@@ -242,14 +248,14 @@ impl<'a> BorrowDecode<'a, Binary> for ResetFailureRef<'a> {
     }
 }
 
-impl<'a> ResetFailureRef<'a> {
+impl ResetFailureRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> ResetFailure {
         match self {
             Self::Persistent => ResetFailure::Persistent,
-            Self::Generation { message } => {
+            Self::Generation { message: field_message } => {
                 ResetFailure::Generation {
-                    message: String::from(message),
+                    message: String::from(field_message),
                 }
             }
         }
@@ -271,11 +277,11 @@ impl Metadata for WorldHost {
 
 impl Protocol for WorldHost {
     const CHANNEL: &'static str = "greyhack-world-host";
-    const CHANNEL_ID: u32 = 3844964727;
+    const CHANNEL_ID: u32 = 3_844_964_727;
     const VERSION: Version = Version { major: 1, minor: 0 };
     const VERSIONS: &'static [VersionInfo] = &[
         VersionInfo {
-            fingerprint: 1142825380,
+            fingerprint: 1_142_825_380,
             status: VersionStatus::Current,
         },
     ];
@@ -398,7 +404,7 @@ pub trait HostRouter: 'static {
             let router = Rc::clone(&router);
             channel
                 .handle_connect(move |open_payload, connection| {
-                    router.handle_connect(open_payload, connection)
+                    router.handle_connect(open_payload, connection);
                 });
         }
         {
@@ -413,14 +419,14 @@ pub trait HostRouter: 'static {
 
 pub fn attach_dispatch<D: Driver, T: Dispatch, C: Codec>(
     channel: &Channel<Host, D, C>,
-    dispatch: Rc<T>,
+    dispatch: &Rc<T>,
 )
 where
     Reset: Message<Sender = Admin, Exchange = ValueResponse<HostInfo, ResetFailure>>
         + InboundMessage<C>,
 {
     {
-        let dispatch = Rc::clone(&dispatch);
+        let dispatch = Rc::clone(dispatch);
         channel
             .handle(move |message: Reset, responder, next| {
                 Rc::clone(&dispatch).dispatch_message(message, responder, next);
@@ -428,6 +434,10 @@ where
     }
 }
 
+#[allow(
+    clippy::trivially_copy_pass_by_ref,
+    reason = "every message is sent by reference, whatever its size"
+)]
 pub trait HostChannel {}
 
 impl<D: Driver, C: Codec> HostChannel for Channel<Host, D, C> {}

@@ -1368,9 +1368,9 @@ checksum = "d8b14ccef22fc6f5a8f4d7d768562a182c04ce9a3b3157b91390b52ddfdf1a76"
 
 [[package]]
 name = "duplex-core"
-version = "0.5.0"
+version = "0.6.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "75e0d54bbe45caec59a70f0bc6a3d0974c1b62b37088e5c1a528ae8b7b2d538a"
+checksum = "471905c1c77b3673f0d71010f31995d98eef6e255f59a9e4c7bb85b11f812d66"
 dependencies = [
  "duplex-scheduler",
  "futures-channel",
@@ -1386,9 +1386,9 @@ dependencies = [
 
 [[package]]
 name = "duplex-driver-memory"
-version = "0.5.0"
+version = "0.6.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8b858b109d5cb1ccf27c7ba87cd71b6627ffd5e7de0bf61f97a39888bece5c38"
+checksum = "f6a5d0a4331ebcffe1495c766f8f2db91234bf5cd099997fb0b9763ce657b1c3"
 dependencies = [
  "duplex-core",
  "duplex-scheduler",
@@ -1398,9 +1398,9 @@ dependencies = [
 
 [[package]]
 name = "duplex-driver-process"
-version = "0.5.0"
+version = "0.6.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8a29380318ea55e5982edab81fa82abb27cec472e444422f9fb62073337996e1"
+checksum = "ff4072500dedcf8902d623bf9b33b2e7b4f465a86747ec742d28344abcfed1a4"
 dependencies = [
  "duplex-core",
  "duplex-driver-stream",
@@ -1413,9 +1413,9 @@ dependencies = [
 
 [[package]]
 name = "duplex-driver-stream"
-version = "0.5.0"
+version = "0.6.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a880a3c7aa32362f229b9885638404cca80f3a366c3fe2c3850b9d4c8010f38f"
+checksum = "a3a83978f465d8e78cd86435806c7ba12a43f979209ae57d817668f031078500"
 dependencies = [
  "duplex-core",
  "duplex-scheduler",
@@ -1429,9 +1429,9 @@ dependencies = [
 
 [[package]]
 name = "duplex-driver-web"
-version = "0.5.0"
+version = "0.6.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a2f7a5ebd3a753ea42565b9bdd90b9173e2c4e7932026eace820c793ea4be3c0"
+checksum = "4191e17a1d29bd44f3920508147bd84cfb567ff8872b8f97eeed6ecab666a00e"
 dependencies = [
  "duplex-core",
  "duplex-scheduler",
@@ -1445,9 +1445,9 @@ dependencies = [
 
 [[package]]
 name = "duplex-protocol"
-version = "0.5.0"
+version = "0.6.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "866a22943e7878a62770e027fca109875632e97b27ad5b8a89a76aa08b0121b5"
+checksum = "8e6ae7d1504b8a28276bf5f4f3533910d6e2681779b45b4c2412c71db598cc7f"
 dependencies = [
  "serde_json",
  "thiserror 2.0.21",
@@ -1457,9 +1457,9 @@ dependencies = [
 
 [[package]]
 name = "duplex-scheduler"
-version = "0.5.0"
+version = "0.6.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "20f6209aa45da17be431fee77e3caa6b4f4cb0bf26a9a857fb83006e49427c69"
+checksum = "993c657114cc2a60ac652f9b09204bc45f50bfda362ed16dcb7595d356b596e2"
 dependencies = [
  "tokio",
  "wasm-bindgen",
@@ -1468,9 +1468,9 @@ dependencies = [
 
 [[package]]
 name = "duplex-test-support"
-version = "0.5.0"
+version = "0.6.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "86f93d9f1ea1c52de5fa2d040a1e108fbcf0e321a3aaa797a1a08b2d6bdcce88"
+checksum = "495db2a2be51a24a1e0e41a86c4f3f5571ce4fed0b5f88af64b98071fcc94652"
 dependencies = [
  "duplex-core",
  "duplex-protocol",
@@ -1486,9 +1486,9 @@ dependencies = [
 
 [[package]]
 name = "duplex-tokio"
-version = "0.5.0"
+version = "0.6.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8af34389d86308f1272ca5392414271f82b3a91c5371fe3b90184f58845f7bb8"
+checksum = "5ad1b63aa0df35e10253fae689fd24a5f06f7fa0661a3cf09622190532ee54fd"
 dependencies = [
  "fastrand",
  "thiserror 2.0.21",
@@ -7195,10 +7195,11 @@ dependencies = [
 
 [[package]]
 name = "typecast-binary"
-version = "0.5.0"
+version = "0.6.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "37002ab451329363da5083adc97e85d7840e664b9ddb6ed6b6f95ae9baa64c8f"
+checksum = "c6432509ea5bb65729d601db4ceaff147ac520f1e7ab49101403c63e1072c9dc"
 dependencies = [
+ "simdutf8",
  "thiserror 2.0.21",
  "typecast-core",
  "typedef-core",
@@ -7206,18 +7207,18 @@ dependencies = [
 
 [[package]]
 name = "typecast-binary-layout"
-version = "0.5.0"
+version = "0.6.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7cecc6005e854ebbd7b7eb82442ad09b0d0eb44dab4164d5ac052cc6e73146a0"
+checksum = "5122d089b04ed8389739e27d8570cc191630214e53eeeffac4606c226be3fd00"
 dependencies = [
  "typedef-schema",
 ]
 
 [[package]]
 name = "typecast-core"
-version = "0.5.0"
+version = "0.6.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "01a65877481324988e8b0622bf4a0358f595e6db30a89a5057adaa86f12d1311"
+checksum = "eb167a7da44b633215bd110b033ff1a1fb4ef158a673251964e7423d698cdfbb"
 dependencies = [
  "thiserror 2.0.21",
  "typedef-core",
@@ -7225,12 +7226,13 @@ dependencies = [
 
 [[package]]
 name = "typecast-json"
-version = "0.5.0"
+version = "0.6.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ad0b0c1ec48aa1da6b0650418bb1167103da460a88c1b7297a8b45981b513e7e"
+checksum = "133009174a6cf5ab7fbb45615df81337ca43683c97a64c748a19cc42078d2d4b"
 dependencies = [
  "base64 0.22.1",
  "itoa",
+ "memchr",
  "ryu",
  "thiserror 2.0.21",
  "typecast-core",
@@ -7239,18 +7241,18 @@ dependencies = [
 
 [[package]]
 name = "typecast-stream"
-version = "0.5.0"
+version = "0.6.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "15d96b4dd8d9240183fe289a788fafecb5101ffc3ca5b3ac57c2a065a729fa06"
+checksum = "243f6e6b1637bb255c1ef03c948f157cb0c238557d09dfd4c29e9a61b33abdc4"
 dependencies = [
  "typecast-core",
 ]
 
 [[package]]
 name = "typecast-termbase"
-version = "0.5.0"
+version = "0.6.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "79d00afb39bbc434e76d503f3e991be02c4925e6848387f190f71f7f2fc9c169"
+checksum = "7e2ffeba46fe3d9f267638376add81501abcdb6c88a8f6e5353d113b624d82bb"
 dependencies = [
  "itoa",
  "thiserror 2.0.21",
@@ -7267,18 +7269,18 @@ checksum = "9ce898823d8cd0f028662d2f349694b1af0a5cc9be83f1d213a00d3147445e1e"
 
 [[package]]
 name = "typedef-core"
-version = "0.5.0"
+version = "0.6.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "cf8ee0d2bcdfed228ae05309bb45e475dccc78c08a18667aea6703c45704db40"
+checksum = "ce63b6d3fd72a2023ac7c53c6d6bc51189d636bbebef7dc1a6f98437a03d2545"
 dependencies = [
  "thiserror 2.0.21",
 ]
 
 [[package]]
 name = "typedef-schema"
-version = "0.5.0"
+version = "0.6.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "69c97ad1368215fff72ba6f23716c17b5ab2c66695fe3d3f8fc423fa77f63469"
+checksum = "5c8d293f1c81fd30dd38394d8c45a5f53b9299ddb6b0cc854fe719c5f76666b1"
 dependencies = [
  "path-slash",
  "thiserror 2.0.21",
@@ -7288,9 +7290,9 @@ dependencies = [
 
 [[package]]
 name = "typedef-schema-definition"
-version = "0.5.0"
+version = "0.6.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "25fc2ce7e1c0fb97e635e7cc2f969b0376cc4dae2ba908f3bdea7cd342a387e9"
+checksum = "609146454d6bdd165baaf5fce32975c4ccf3de9eb8431184827cff5d7d926cd3"
 dependencies = [
  "logos",
  "regex-automata",
@@ -7299,9 +7301,9 @@ dependencies = [
 
 [[package]]
 name = "typedef-schema-history"
-version = "0.5.0"
+version = "0.6.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1b20830a0981d9c6f2af9d29c6d787aba00904cbad91cb11cdf46769d9a488fb"
+checksum = "6e32ca05ed30373a658c618c5e02b247183fc47cd52baaf630e83e5725c78a0d"
 dependencies = [
  "serde_json",
  "thiserror 2.0.21",

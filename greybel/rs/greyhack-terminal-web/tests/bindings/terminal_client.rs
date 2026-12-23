@@ -79,10 +79,17 @@ impl Encode<Binary> for TerminalSize {
 }
 
 impl Decode<Binary> for TerminalSize {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let width: u32 = Decode::<Binary>::decode(reader)?;
-        let height: u32 = Decode::<Binary>::decode(reader)?;
-        Ok(Self { width, height })
+        let field_width: u32 = Decode::<Binary>::decode(reader)?;
+        let field_height: u32 = Decode::<Binary>::decode(reader)?;
+        Ok(Self {
+            width: field_width,
+            height: field_height,
+        })
     }
 }
 
@@ -171,11 +178,19 @@ impl Encode<Binary> for Viewport {
 }
 
 impl Decode<Binary> for Viewport {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let width: f32 = Decode::<Binary>::decode(reader)?;
-        let height: f32 = Decode::<Binary>::decode(reader)?;
-        let pixel_ratio: f32 = Decode::<Binary>::decode(reader)?;
-        Ok(Self { width, height, pixel_ratio })
+        let field_width: f32 = Decode::<Binary>::decode(reader)?;
+        let field_height: f32 = Decode::<Binary>::decode(reader)?;
+        let field_pixel_ratio: f32 = Decode::<Binary>::decode(reader)?;
+        Ok(Self {
+            width: field_width,
+            height: field_height,
+            pixel_ratio: field_pixel_ratio,
+        })
     }
 }
 
@@ -256,10 +271,17 @@ impl Encode<Binary> for TextureSet {
 }
 
 impl Decode<Binary> for TextureSet {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let atlases: Vec<Atlas> = Decode::<Binary>::decode(reader)?;
-        let sprite_sheet: Image = Decode::<Binary>::decode(reader)?;
-        Ok(Self { atlases, sprite_sheet })
+        let field_atlases: Vec<Atlas> = Decode::<Binary>::decode(reader)?;
+        let field_sprite_sheet: Image = Decode::<Binary>::decode(reader)?;
+        Ok(Self {
+            atlases: field_atlases,
+            sprite_sheet: field_sprite_sheet,
+        })
     }
 }
 
@@ -279,12 +301,23 @@ pub struct TextureSetRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for TextureSetRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
-        let atlases: Vec<AtlasRef<'a>> = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let sprite_sheet: ImageRef<'a> = BorrowDecode::<Binary>::decode_ref(reader)?;
-        Ok(Self { atlases, sprite_sheet })
+        let field_atlases: Vec<AtlasRef<'a>> = BorrowDecode::<
+            Binary,
+        >::decode_ref(reader)?;
+        let field_sprite_sheet: ImageRef<'a> = BorrowDecode::<
+            Binary,
+        >::decode_ref(reader)?;
+        Ok(Self {
+            atlases: field_atlases,
+            sprite_sheet: field_sprite_sheet,
+        })
     }
     fn decode_ref_with_validation(
         reader: &mut BinaryReader<'a>,
@@ -294,11 +327,11 @@ impl<'a> BorrowDecode<'a, Binary> for TextureSetRef<'a> {
     }
 }
 
-impl<'a> TextureSetRef<'a> {
+impl TextureSetRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> TextureSet {
         TextureSet {
-            atlases: self.atlases.into_iter().map(|item| item.into_owned()).collect(),
+            atlases: self.atlases.into_iter().map(AtlasRef::into_owned).collect(),
             sprite_sheet: self.sprite_sheet.into_owned(),
         }
     }
@@ -320,9 +353,13 @@ impl Metadata for TextureFailure {
 }
 
 impl AsValueRef for TextureFailure {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn as_value_ref(&self) -> ValueRef<'_> {
         match self {
-            Self::MissingAtlas { font, index } => {
+            Self::MissingAtlas { font: field_font, index: field_index } => {
                 ValueRef::Variant {
                     name: "MissingAtlas",
                     tags: &[],
@@ -337,7 +374,8 @@ impl AsValueRef for TextureFailure {
                         },
                     ],
                     values: vec![
-                        AsValueRef::as_value_ref(font), AsValueRef::as_value_ref(index)
+                        AsValueRef::as_value_ref(field_font),
+                        AsValueRef::as_value_ref(field_index)
                     ],
                 }
             }
@@ -346,12 +384,16 @@ impl AsValueRef for TextureFailure {
 }
 
 impl Encode<Binary> for TextureFailure {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn encode(&self, writer: &mut BinaryWriter) -> Result<(), typecast_binary::Error> {
         match self {
-            Self::MissingAtlas { font, index } => {
+            Self::MissingAtlas { font: field_font, index: field_index } => {
                 writer.write_u32(0);
-                Encode::<Binary>::encode(font, writer)?;
-                Encode::<Binary>::encode(index, writer)?;
+                Encode::<Binary>::encode(field_font, writer)?;
+                Encode::<Binary>::encode(field_index, writer)?;
             }
         }
         Ok(())
@@ -359,13 +401,20 @@ impl Encode<Binary> for TextureFailure {
 }
 
 impl Decode<Binary> for TextureFailure {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
         Ok(
             match reader.read_u32()? {
                 0 => {
-                    let font: String = Decode::<Binary>::decode(reader)?;
-                    let index: u8 = Decode::<Binary>::decode(reader)?;
-                    Self::MissingAtlas { font, index }
+                    let field_font: String = Decode::<Binary>::decode(reader)?;
+                    let field_index: u8 = Decode::<Binary>::decode(reader)?;
+                    Self::MissingAtlas {
+                        font: field_font,
+                        index: field_index,
+                    }
                 }
                 index => {
                     return Err(
@@ -395,15 +444,24 @@ pub enum TextureFailureRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for TextureFailureRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
         Ok(
             match reader.read_u32()? {
                 0 => {
-                    let font: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let index: u8 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    Self::MissingAtlas { font, index }
+                    let field_font: &'a str = BorrowDecode::<
+                        Binary,
+                    >::decode_ref(reader)?;
+                    let field_index: u8 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    Self::MissingAtlas {
+                        font: field_font,
+                        index: field_index,
+                    }
                 }
                 index => {
                     return Err(
@@ -424,14 +482,18 @@ impl<'a> BorrowDecode<'a, Binary> for TextureFailureRef<'a> {
     }
 }
 
-impl<'a> TextureFailureRef<'a> {
+impl TextureFailureRef<'_> {
     #[must_use]
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     pub fn into_owned(self) -> TextureFailure {
         match self {
-            Self::MissingAtlas { font, index } => {
+            Self::MissingAtlas { font: field_font, index: field_index } => {
                 TextureFailure::MissingAtlas {
-                    font: String::from(font),
-                    index,
+                    font: String::from(field_font),
+                    index: field_index,
                 }
             }
         }
@@ -514,18 +576,22 @@ impl Encode<Binary> for Atlas {
 }
 
 impl Decode<Binary> for Atlas {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let font: u32 = Decode::<Binary>::decode(reader)?;
-        let index: u8 = Decode::<Binary>::decode(reader)?;
-        let width: u32 = Decode::<Binary>::decode(reader)?;
-        let height: u32 = Decode::<Binary>::decode(reader)?;
-        let alpha: Bytes = Decode::<Binary>::decode(reader)?;
+        let field_font: u32 = Decode::<Binary>::decode(reader)?;
+        let field_index: u8 = Decode::<Binary>::decode(reader)?;
+        let field_width: u32 = Decode::<Binary>::decode(reader)?;
+        let field_height: u32 = Decode::<Binary>::decode(reader)?;
+        let field_alpha: Bytes = Decode::<Binary>::decode(reader)?;
         Ok(Self {
-            font,
-            index,
-            width,
-            height,
-            alpha,
+            font: field_font,
+            index: field_index,
+            width: field_width,
+            height: field_height,
+            alpha: field_alpha,
         })
     }
 }
@@ -549,20 +615,24 @@ pub struct AtlasRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for AtlasRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
-        let font: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let index: u8 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let width: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let height: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let alpha: &'a [u8] = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_font: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_index: u8 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_width: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_height: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_alpha: &'a [u8] = BorrowDecode::<Binary>::decode_ref(reader)?;
         Ok(Self {
-            font,
-            index,
-            width,
-            height,
-            alpha,
+            font: field_font,
+            index: field_index,
+            width: field_width,
+            height: field_height,
+            alpha: field_alpha,
         })
     }
     fn decode_ref_with_validation(
@@ -573,7 +643,7 @@ impl<'a> BorrowDecode<'a, Binary> for AtlasRef<'a> {
     }
 }
 
-impl<'a> AtlasRef<'a> {
+impl AtlasRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> Atlas {
         Atlas {
@@ -672,28 +742,34 @@ impl Encode<Binary> for Image {
 }
 
 impl Decode<Binary> for Image {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let width: u32 = Decode::<Binary>::decode(reader)?;
-        let height: u32 = Decode::<Binary>::decode(reader)?;
-        let rgba: Bytes = Decode::<Binary>::decode(reader)?;
-        let (placements, region) = if reader.minor() >= 1 {
+        let field_width: u32 = Decode::<Binary>::decode(reader)?;
+        let field_height: u32 = Decode::<Binary>::decode(reader)?;
+        let field_rgba: Bytes = Decode::<Binary>::decode(reader)?;
+        let (field_placements, field_region) = if reader.minor() >= 1 {
             let flags = [reader.read_flags(1)?];
-            let placements: Vec<ScenePlacement> = Decode::<Binary>::decode(reader)?;
-            let region: Option<Region> = if flags[0] & 1 != 0 {
+            let field_placements: Vec<ScenePlacement> = Decode::<
+                Binary,
+            >::decode(reader)?;
+            let field_region: Option<Region> = if flags[0] & 1 != 0 {
                 Some(Decode::<Binary>::decode(reader)?)
             } else {
                 None
             };
-            (placements, region)
+            (field_placements, field_region)
         } else {
             (vec![], None)
         };
         Ok(Self {
-            width,
-            height,
-            rgba,
-            placements,
-            region,
+            width: field_width,
+            height: field_height,
+            rgba: field_rgba,
+            placements: field_placements,
+            region: field_region,
         })
     }
 }
@@ -718,32 +794,36 @@ pub struct ImageRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for ImageRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
-        let width: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let height: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let rgba: &'a [u8] = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let (placements, region) = if reader.minor() >= 1 {
+        let field_width: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_height: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_rgba: &'a [u8] = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let (field_placements, field_region) = if reader.minor() >= 1 {
             let flags = [reader.read_flags(1)?];
-            let placements: Vec<ScenePlacementRef<'a>> = BorrowDecode::<
+            let field_placements: Vec<ScenePlacementRef<'a>> = BorrowDecode::<
                 Binary,
             >::decode_ref(reader)?;
-            let region: Option<Region> = if flags[0] & 1 != 0 {
+            let field_region: Option<Region> = if flags[0] & 1 != 0 {
                 Some(BorrowDecode::<Binary>::decode_ref(reader)?)
             } else {
                 None
             };
-            (placements, region)
+            (field_placements, field_region)
         } else {
             (vec![], None)
         };
         Ok(Self {
-            width,
-            height,
-            rgba,
-            placements,
-            region,
+            width: field_width,
+            height: field_height,
+            rgba: field_rgba,
+            placements: field_placements,
+            region: field_region,
         })
     }
     fn decode_ref_with_validation(
@@ -754,7 +834,7 @@ impl<'a> BorrowDecode<'a, Binary> for ImageRef<'a> {
     }
 }
 
-impl<'a> ImageRef<'a> {
+impl ImageRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> Image {
         Image {
@@ -764,7 +844,7 @@ impl<'a> ImageRef<'a> {
             placements: self
                 .placements
                 .into_iter()
-                .map(|item| item.into_owned())
+                .map(ScenePlacementRef::into_owned)
                 .collect(),
             region: self.region,
         }
@@ -869,24 +949,28 @@ impl Encode<Binary> for ScenePlacement {
 }
 
 impl Decode<Binary> for ScenePlacement {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let id: u32 = Decode::<Binary>::decode(reader)?;
-        let version: u64 = Decode::<Binary>::decode(reader)?;
-        let x: i32 = Decode::<Binary>::decode(reader)?;
-        let y: i32 = Decode::<Binary>::decode(reader)?;
-        let width: u32 = Decode::<Binary>::decode(reader)?;
-        let height: u32 = Decode::<Binary>::decode(reader)?;
-        let scale: f32 = Decode::<Binary>::decode(reader)?;
-        let rgba: Bytes = Decode::<Binary>::decode(reader)?;
+        let field_id: u32 = Decode::<Binary>::decode(reader)?;
+        let field_version: u64 = Decode::<Binary>::decode(reader)?;
+        let field_x: i32 = Decode::<Binary>::decode(reader)?;
+        let field_y: i32 = Decode::<Binary>::decode(reader)?;
+        let field_width: u32 = Decode::<Binary>::decode(reader)?;
+        let field_height: u32 = Decode::<Binary>::decode(reader)?;
+        let field_scale: f32 = Decode::<Binary>::decode(reader)?;
+        let field_rgba: Bytes = Decode::<Binary>::decode(reader)?;
         Ok(Self {
-            id,
-            version,
-            x,
-            y,
-            width,
-            height,
-            scale,
-            rgba,
+            id: field_id,
+            version: field_version,
+            x: field_x,
+            y: field_y,
+            width: field_width,
+            height: field_height,
+            scale: field_scale,
+            rgba: field_rgba,
         })
     }
 }
@@ -913,26 +997,30 @@ pub struct ScenePlacementRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for ScenePlacementRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
-        let id: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let version: u64 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let x: i32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let y: i32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let width: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let height: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let scale: f32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let rgba: &'a [u8] = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_id: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_version: u64 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_x: i32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_y: i32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_width: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_height: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_scale: f32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_rgba: &'a [u8] = BorrowDecode::<Binary>::decode_ref(reader)?;
         Ok(Self {
-            id,
-            version,
-            x,
-            y,
-            width,
-            height,
-            scale,
-            rgba,
+            id: field_id,
+            version: field_version,
+            x: field_x,
+            y: field_y,
+            width: field_width,
+            height: field_height,
+            scale: field_scale,
+            rgba: field_rgba,
         })
     }
     fn decode_ref_with_validation(
@@ -943,7 +1031,7 @@ impl<'a> BorrowDecode<'a, Binary> for ScenePlacementRef<'a> {
     }
 }
 
-impl<'a> ScenePlacementRef<'a> {
+impl ScenePlacementRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> ScenePlacement {
         ScenePlacement {
@@ -1043,20 +1131,24 @@ impl Encode<Binary> for Region {
 }
 
 impl Decode<Binary> for Region {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let x: f32 = Decode::<Binary>::decode(reader)?;
-        let y: f32 = Decode::<Binary>::decode(reader)?;
-        let width: f32 = Decode::<Binary>::decode(reader)?;
-        let height: f32 = Decode::<Binary>::decode(reader)?;
-        let text_y: f32 = Decode::<Binary>::decode(reader)?;
-        let text_height: f32 = Decode::<Binary>::decode(reader)?;
+        let field_x: f32 = Decode::<Binary>::decode(reader)?;
+        let field_y: f32 = Decode::<Binary>::decode(reader)?;
+        let field_width: f32 = Decode::<Binary>::decode(reader)?;
+        let field_height: f32 = Decode::<Binary>::decode(reader)?;
+        let field_text_y: f32 = Decode::<Binary>::decode(reader)?;
+        let field_text_height: f32 = Decode::<Binary>::decode(reader)?;
         Ok(Self {
-            x,
-            y,
-            width,
-            height,
-            text_y,
-            text_height,
+            x: field_x,
+            y: field_y,
+            width: field_width,
+            height: field_height,
+            text_y: field_text_y,
+            text_height: field_text_height,
         })
     }
 }
@@ -1167,30 +1259,36 @@ impl Encode<Binary> for Scene {
 }
 
 impl Decode<Binary> for Scene {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let frame: Frame = {
+        let field_frame: Frame = {
             const VALIDATION: Validation = Validation::Any;
             ValidatedDecode::<Binary>::decode_with_validation(reader, &VALIDATION)
                 .map_err(|error| error.prepend_field_position(0))?
         };
-        let meshes: Vec<Mesh> = Decode::<Binary>::decode(reader)?;
-        let (placements, region) = if reader.minor() >= 1 {
+        let field_meshes: Vec<Mesh> = Decode::<Binary>::decode(reader)?;
+        let (field_placements, field_region) = if reader.minor() >= 1 {
             let flags = [reader.read_flags(1)?];
-            let placements: Vec<ScenePlacement> = Decode::<Binary>::decode(reader)?;
-            let region: Option<Region> = if flags[0] & 1 != 0 {
+            let field_placements: Vec<ScenePlacement> = Decode::<
+                Binary,
+            >::decode(reader)?;
+            let field_region: Option<Region> = if flags[0] & 1 != 0 {
                 Some(Decode::<Binary>::decode(reader)?)
             } else {
                 None
             };
-            (placements, region)
+            (field_placements, field_region)
         } else {
             (vec![], None)
         };
         Ok(Self {
-            frame,
-            meshes,
-            placements,
-            region,
+            frame: field_frame,
+            meshes: field_meshes,
+            placements: field_placements,
+            region: field_region,
         })
     }
 }
@@ -1213,34 +1311,38 @@ pub struct SceneRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for SceneRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
-        let frame: Frame = {
+        let field_frame: Frame = {
             const VALIDATION: Validation = Validation::Any;
             BorrowDecode::<Binary>::decode_ref_with_validation(reader, &VALIDATION)
                 .map_err(|error| error.prepend_field_position(0))?
         };
-        let meshes: Vec<MeshRef<'a>> = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let (placements, region) = if reader.minor() >= 1 {
+        let field_meshes: Vec<MeshRef<'a>> = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let (field_placements, field_region) = if reader.minor() >= 1 {
             let flags = [reader.read_flags(1)?];
-            let placements: Vec<ScenePlacementRef<'a>> = BorrowDecode::<
+            let field_placements: Vec<ScenePlacementRef<'a>> = BorrowDecode::<
                 Binary,
             >::decode_ref(reader)?;
-            let region: Option<Region> = if flags[0] & 1 != 0 {
+            let field_region: Option<Region> = if flags[0] & 1 != 0 {
                 Some(BorrowDecode::<Binary>::decode_ref(reader)?)
             } else {
                 None
             };
-            (placements, region)
+            (field_placements, field_region)
         } else {
             (vec![], None)
         };
         Ok(Self {
-            frame,
-            meshes,
-            placements,
-            region,
+            frame: field_frame,
+            meshes: field_meshes,
+            placements: field_placements,
+            region: field_region,
         })
     }
     fn decode_ref_with_validation(
@@ -1251,16 +1353,16 @@ impl<'a> BorrowDecode<'a, Binary> for SceneRef<'a> {
     }
 }
 
-impl<'a> SceneRef<'a> {
+impl SceneRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> Scene {
         Scene {
             frame: self.frame,
-            meshes: self.meshes.into_iter().map(|item| item.into_owned()).collect(),
+            meshes: self.meshes.into_iter().map(MeshRef::into_owned).collect(),
             placements: self
                 .placements
                 .into_iter()
-                .map(|item| item.into_owned())
+                .map(ScenePlacementRef::into_owned)
                 .collect(),
             region: self.region,
         }
@@ -1371,10 +1473,14 @@ impl Encode<Binary> for Frame {
 }
 
 impl Decode<Binary> for Frame {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let width: u32 = Decode::<Binary>::decode(reader)?;
-        let height: u32 = Decode::<Binary>::decode(reader)?;
-        let projection: Vec<f32> = {
+        let field_width: u32 = Decode::<Binary>::decode(reader)?;
+        let field_height: u32 = Decode::<Binary>::decode(reader)?;
+        let field_projection: Vec<f32> = {
             const VALIDATION: Validation = Validation::Items {
                 min: 16,
                 max: 16,
@@ -1383,7 +1489,7 @@ impl Decode<Binary> for Frame {
             ValidatedDecode::<Binary>::decode_with_validation(reader, &VALIDATION)
                 .map_err(|error| error.prepend_field_position(2))?
         };
-        let samples: Vec<Vector2> = {
+        let field_samples: Vec<Vector2> = {
             const VALIDATION: Validation = Validation::Items {
                 min: 1,
                 max: 8,
@@ -1392,15 +1498,15 @@ impl Decode<Binary> for Frame {
             ValidatedDecode::<Binary>::decode_with_validation(reader, &VALIDATION)
                 .map_err(|error| error.prepend_field_position(3))?
         };
-        let anisotropy: u8 = Decode::<Binary>::decode(reader)?;
-        let background: Color = Decode::<Binary>::decode(reader)?;
+        let field_anisotropy: u8 = Decode::<Binary>::decode(reader)?;
+        let field_background: Color = Decode::<Binary>::decode(reader)?;
         Ok(Self {
-            width,
-            height,
-            projection,
-            samples,
-            anisotropy,
-            background,
+            width: field_width,
+            height: field_height,
+            projection: field_projection,
+            samples: field_samples,
+            anisotropy: field_anisotropy,
+            background: field_background,
         })
     }
 }
@@ -1484,10 +1590,17 @@ impl Encode<Binary> for Mesh {
 }
 
 impl Decode<Binary> for Mesh {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let material: Material = Decode::<Binary>::decode(reader)?;
-        let vertices: Bytes = Decode::<Binary>::decode(reader)?;
-        Ok(Self { material, vertices })
+        let field_material: Material = Decode::<Binary>::decode(reader)?;
+        let field_vertices: Bytes = Decode::<Binary>::decode(reader)?;
+        Ok(Self {
+            material: field_material,
+            vertices: field_vertices,
+        })
     }
 }
 
@@ -1507,12 +1620,19 @@ pub struct MeshRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for MeshRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
-        let material: Material = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let vertices: &'a [u8] = BorrowDecode::<Binary>::decode_ref(reader)?;
-        Ok(Self { material, vertices })
+        let field_material: Material = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_vertices: &'a [u8] = BorrowDecode::<Binary>::decode_ref(reader)?;
+        Ok(Self {
+            material: field_material,
+            vertices: field_vertices,
+        })
     }
     fn decode_ref_with_validation(
         reader: &mut BinaryReader<'a>,
@@ -1522,7 +1642,7 @@ impl<'a> BorrowDecode<'a, Binary> for MeshRef<'a> {
     }
 }
 
-impl<'a> MeshRef<'a> {
+impl MeshRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> Mesh {
         Mesh {
@@ -1550,9 +1670,17 @@ impl Metadata for Material {
 }
 
 impl AsValueRef for Material {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn as_value_ref(&self) -> ValueRef<'_> {
         match self {
-            Self::Font { font, atlas, uniforms } => {
+            Self::Font {
+                font: field_font,
+                atlas: field_atlas,
+                uniforms: field_uniforms,
+            } => {
                 ValueRef::Variant {
                     name: "Font",
                     tags: &[],
@@ -1571,8 +1699,9 @@ impl AsValueRef for Material {
                         },
                     ],
                     values: vec![
-                        AsValueRef::as_value_ref(font), AsValueRef::as_value_ref(atlas),
-                        AsValueRef::as_value_ref(uniforms)
+                        AsValueRef::as_value_ref(field_font),
+                        AsValueRef::as_value_ref(field_atlas),
+                        AsValueRef::as_value_ref(field_uniforms)
                     ],
                 }
             }
@@ -1589,18 +1718,26 @@ impl AsValueRef for Material {
 }
 
 impl Encode<Binary> for Material {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn encode(&self, writer: &mut BinaryWriter) -> Result<(), typecast_binary::Error> {
         match self {
-            Self::Font { font, atlas, uniforms } => {
+            Self::Font {
+                font: field_font,
+                atlas: field_atlas,
+                uniforms: field_uniforms,
+            } => {
                 writer.write_u32(0);
                 let mut flags = [0; 1];
-                if uniforms.is_some() {
+                if field_uniforms.is_some() {
                     flags[0] |= 1;
                 }
                 writer.write_raw(&flags);
-                Encode::<Binary>::encode(font, writer)?;
-                Encode::<Binary>::encode(atlas, writer)?;
-                if let Some(value) = uniforms {
+                Encode::<Binary>::encode(field_font, writer)?;
+                Encode::<Binary>::encode(field_atlas, writer)?;
+                if let Some(value) = field_uniforms {
                     Encode::<Binary>::encode(value, writer)?;
                 }
             }
@@ -1613,22 +1750,26 @@ impl Encode<Binary> for Material {
 }
 
 impl Decode<Binary> for Material {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
         Ok(
             match reader.read_u32()? {
                 0 => {
                     let flags = [reader.read_flags(1)?];
-                    let font: u32 = Decode::<Binary>::decode(reader)?;
-                    let atlas: u8 = Decode::<Binary>::decode(reader)?;
-                    let uniforms: Option<DistanceField> = if flags[0] & 1 != 0 {
+                    let field_font: u32 = Decode::<Binary>::decode(reader)?;
+                    let field_atlas: u8 = Decode::<Binary>::decode(reader)?;
+                    let field_uniforms: Option<DistanceField> = if flags[0] & 1 != 0 {
                         Some(Decode::<Binary>::decode(reader)?)
                     } else {
                         None
                     };
                     Self::Font {
-                        font,
-                        atlas,
-                        uniforms,
+                        font: field_font,
+                        atlas: field_atlas,
+                        uniforms: field_uniforms,
                     }
                 }
                 1 => Self::Sprites,
@@ -1792,32 +1933,36 @@ impl Encode<Binary> for DistanceField {
 }
 
 impl Decode<Binary> for DistanceField {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let face_color: Vector4 = Decode::<Binary>::decode(reader)?;
-        let outline_color: Vector4 = Decode::<Binary>::decode(reader)?;
-        let gradient_scale: f32 = Decode::<Binary>::decode(reader)?;
-        let sharpness: f32 = Decode::<Binary>::decode(reader)?;
-        let weight_normal: f32 = Decode::<Binary>::decode(reader)?;
-        let weight_bold: f32 = Decode::<Binary>::decode(reader)?;
-        let face_dilate: f32 = Decode::<Binary>::decode(reader)?;
-        let scale_ratio_a: f32 = Decode::<Binary>::decode(reader)?;
-        let outline_width: f32 = Decode::<Binary>::decode(reader)?;
-        let outline_softness: f32 = Decode::<Binary>::decode(reader)?;
-        let scale: Vector2 = Decode::<Binary>::decode(reader)?;
-        let vertex_offset: Vector2 = Decode::<Binary>::decode(reader)?;
+        let field_face_color: Vector4 = Decode::<Binary>::decode(reader)?;
+        let field_outline_color: Vector4 = Decode::<Binary>::decode(reader)?;
+        let field_gradient_scale: f32 = Decode::<Binary>::decode(reader)?;
+        let field_sharpness: f32 = Decode::<Binary>::decode(reader)?;
+        let field_weight_normal: f32 = Decode::<Binary>::decode(reader)?;
+        let field_weight_bold: f32 = Decode::<Binary>::decode(reader)?;
+        let field_face_dilate: f32 = Decode::<Binary>::decode(reader)?;
+        let field_scale_ratio_a: f32 = Decode::<Binary>::decode(reader)?;
+        let field_outline_width: f32 = Decode::<Binary>::decode(reader)?;
+        let field_outline_softness: f32 = Decode::<Binary>::decode(reader)?;
+        let field_scale: Vector2 = Decode::<Binary>::decode(reader)?;
+        let field_vertex_offset: Vector2 = Decode::<Binary>::decode(reader)?;
         Ok(Self {
-            face_color,
-            outline_color,
-            gradient_scale,
-            sharpness,
-            weight_normal,
-            weight_bold,
-            face_dilate,
-            scale_ratio_a,
-            outline_width,
-            outline_softness,
-            scale,
-            vertex_offset,
+            face_color: field_face_color,
+            outline_color: field_outline_color,
+            gradient_scale: field_gradient_scale,
+            sharpness: field_sharpness,
+            weight_normal: field_weight_normal,
+            weight_bold: field_weight_bold,
+            face_dilate: field_face_dilate,
+            scale_ratio_a: field_scale_ratio_a,
+            outline_width: field_outline_width,
+            outline_softness: field_outline_softness,
+            scale: field_scale,
+            vertex_offset: field_vertex_offset,
         })
     }
 }
@@ -1899,10 +2044,14 @@ impl Encode<Binary> for Vector2 {
 }
 
 impl Decode<Binary> for Vector2 {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let x: f32 = Decode::<Binary>::decode(reader)?;
-        let y: f32 = Decode::<Binary>::decode(reader)?;
-        Ok(Self { x, y })
+        let field_x: f32 = Decode::<Binary>::decode(reader)?;
+        let field_y: f32 = Decode::<Binary>::decode(reader)?;
+        Ok(Self { x: field_x, y: field_y })
     }
 }
 
@@ -1997,12 +2146,21 @@ impl Encode<Binary> for Vector4 {
 }
 
 impl Decode<Binary> for Vector4 {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let x: f32 = Decode::<Binary>::decode(reader)?;
-        let y: f32 = Decode::<Binary>::decode(reader)?;
-        let z: f32 = Decode::<Binary>::decode(reader)?;
-        let w: f32 = Decode::<Binary>::decode(reader)?;
-        Ok(Self { x, y, z, w })
+        let field_x: f32 = Decode::<Binary>::decode(reader)?;
+        let field_y: f32 = Decode::<Binary>::decode(reader)?;
+        let field_z: f32 = Decode::<Binary>::decode(reader)?;
+        let field_w: f32 = Decode::<Binary>::decode(reader)?;
+        Ok(Self {
+            x: field_x,
+            y: field_y,
+            z: field_z,
+            w: field_w,
+        })
     }
 }
 
@@ -2097,12 +2255,21 @@ impl Encode<Binary> for Color {
 }
 
 impl Decode<Binary> for Color {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let r: u8 = Decode::<Binary>::decode(reader)?;
-        let g: u8 = Decode::<Binary>::decode(reader)?;
-        let b: u8 = Decode::<Binary>::decode(reader)?;
-        let a: u8 = Decode::<Binary>::decode(reader)?;
-        Ok(Self { r, g, b, a })
+        let field_r: u8 = Decode::<Binary>::decode(reader)?;
+        let field_g: u8 = Decode::<Binary>::decode(reader)?;
+        let field_b: u8 = Decode::<Binary>::decode(reader)?;
+        let field_a: u8 = Decode::<Binary>::decode(reader)?;
+        Ok(Self {
+            r: field_r,
+            g: field_g,
+            b: field_b,
+            a: field_a,
+        })
     }
 }
 
@@ -2192,17 +2359,21 @@ impl Encode<Binary> for LineLimits {
 }
 
 impl Decode<Binary> for LineLimits {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(1)?];
-        let text_per_line: u32 = Decode::<Binary>::decode(reader)?;
-        let tags_per_line: Option<u32> = if flags[0] & 1 != 0 {
+        let field_text_per_line: u32 = Decode::<Binary>::decode(reader)?;
+        let field_tags_per_line: Option<u32> = if flags[0] & 1 != 0 {
             Some(Decode::<Binary>::decode(reader)?)
         } else {
             None
         };
         Ok(Self {
-            text_per_line,
-            tags_per_line,
+            text_per_line: field_text_per_line,
+            tags_per_line: field_tags_per_line,
         })
     }
 }
@@ -2245,15 +2416,15 @@ impl Metadata for Terminal {
 
 impl Protocol for Terminal {
     const CHANNEL: &'static str = "greyhack-terminal";
-    const CHANNEL_ID: u32 = 2006361566;
+    const CHANNEL_ID: u32 = 2_006_361_566;
     const VERSION: Version = Version { major: 1, minor: 1 };
     const VERSIONS: &'static [VersionInfo] = &[
         VersionInfo {
-            fingerprint: 1777722814,
+            fingerprint: 1_777_722_814,
             status: VersionStatus::Current,
         },
         VersionInfo {
-            fingerprint: 186621456,
+            fingerprint: 186_621_456,
             status: VersionStatus::Current,
         },
     ];
@@ -2418,8 +2589,8 @@ impl Encode<Binary> for Draw {
 
 impl Decode<Binary> for Draw {
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let viewport: Viewport = Decode::<Binary>::decode(reader)?;
-        Ok(Self { viewport })
+        let field_viewport: Viewport = Decode::<Binary>::decode(reader)?;
+        Ok(Self { viewport: field_viewport })
     }
 }
 
@@ -2501,8 +2672,8 @@ impl Encode<Binary> for Scroll {
 
 impl Decode<Binary> for Scroll {
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let delta: f32 = Decode::<Binary>::decode(reader)?;
-        Ok(Self { delta })
+        let field_delta: f32 = Decode::<Binary>::decode(reader)?;
+        Ok(Self { delta: field_delta })
     }
 }
 
@@ -2597,12 +2768,12 @@ impl Encode<Binary> for SetLineLimits {
 impl Decode<Binary> for SetLineLimits {
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(1)?];
-        let limits: Option<LineLimits> = if flags[0] & 1 != 0 {
+        let field_limits: Option<LineLimits> = if flags[0] & 1 != 0 {
             Some(Decode::<Binary>::decode(reader)?)
         } else {
             None
         };
-        Ok(Self { limits })
+        Ok(Self { limits: field_limits })
     }
 }
 
@@ -2694,8 +2865,10 @@ impl Encode<Binary> for SetRegionCollapse {
 impl Decode<Binary> for SetRegionCollapse {
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(1)?];
-        let is_collapsed: bool = flags[0] & 1 != 0;
-        Ok(Self { is_collapsed })
+        let field_is_collapsed: bool = flags[0] & 1 != 0;
+        Ok(Self {
+            is_collapsed: field_is_collapsed,
+        })
     }
 }
 
@@ -2794,12 +2967,12 @@ impl Encode<Binary> for SetTerminalSize {
 impl Decode<Binary> for SetTerminalSize {
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(1)?];
-        let size: Option<TerminalSize> = if flags[0] & 1 != 0 {
+        let field_size: Option<TerminalSize> = if flags[0] & 1 != 0 {
             Some(Decode::<Binary>::decode(reader)?)
         } else {
             None
         };
-        Ok(Self { size })
+        Ok(Self { size: field_size })
     }
 }
 
@@ -2886,8 +3059,8 @@ impl Encode<Binary> for Paint {
 
 impl Decode<Binary> for Paint {
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let viewport: Viewport = Decode::<Binary>::decode(reader)?;
-        Ok(Self { viewport })
+        let field_viewport: Viewport = Decode::<Binary>::decode(reader)?;
+        Ok(Self { viewport: field_viewport })
     }
 }
 
@@ -2989,13 +3162,13 @@ pub struct ScreenText<'a> {
     pub text: Cow<'a, str>,
 }
 
-impl<'a> Validatable for ScreenText<'a> {
+impl Validatable for ScreenText<'_> {
     fn validate(&self, _: &Validation) -> Result<(), ValidationError> {
         Ok(())
     }
 }
 
-impl<'a> Metadata for ScreenText<'a> {
+impl Metadata for ScreenText<'_> {
     const TAGS: &'static [Tag] = &[];
     const FIELDS: &'static [FieldMetadata] = &[
         FieldMetadata {
@@ -3005,7 +3178,7 @@ impl<'a> Metadata for ScreenText<'a> {
     ];
 }
 
-impl<'a> FieldAccess for ScreenText<'a> {
+impl FieldAccess for ScreenText<'_> {
     fn fields(&self) -> &'static [FieldMetadata] {
         Self::FIELDS
     }
@@ -3017,13 +3190,13 @@ impl<'a> FieldAccess for ScreenText<'a> {
     }
 }
 
-impl<'a> AsValueRef for ScreenText<'a> {
+impl AsValueRef for ScreenText<'_> {
     fn as_value_ref(&self) -> ValueRef<'_> {
         ValueRef::Struct(self)
     }
 }
 
-impl<'a> Encode<Binary> for ScreenText<'a> {
+impl Encode<Binary> for ScreenText<'_> {
     fn encode(&self, writer: &mut BinaryWriter) -> Result<(), typecast_binary::Error> {
         Encode::<Binary>::encode(&self.text, writer)?;
         Ok(())
@@ -3032,12 +3205,12 @@ impl<'a> Encode<Binary> for ScreenText<'a> {
 
 impl<'a> Decode<Binary> for ScreenText<'a> {
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let text: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
-        Ok(Self { text })
+        let field_text: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
+        Ok(Self { text: field_text })
     }
 }
 
-impl<'a> ValidatedDecode<Binary> for ScreenText<'a> {
+impl ValidatedDecode<Binary> for ScreenText<'_> {
     fn decode_with_validation(
         reader: &mut BinaryReader<'_>,
         _: &Validation,
@@ -3055,8 +3228,8 @@ impl<'a> BorrowDecode<'a, Binary> for ScreenTextRef<'a> {
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
-        let text: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        Ok(Self { text })
+        let field_text: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        Ok(Self { text: field_text })
     }
     fn decode_ref_with_validation(
         reader: &mut BinaryReader<'a>,
@@ -3066,7 +3239,7 @@ impl<'a> BorrowDecode<'a, Binary> for ScreenTextRef<'a> {
     }
 }
 
-impl<'a> ScreenTextRef<'a> {
+impl ScreenTextRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> ScreenText<'static> {
         ScreenText {
@@ -3125,7 +3298,7 @@ pub trait PageRouter: 'static {
 
 pub fn attach_dispatch<D: Driver, T: Dispatch, C: Codec>(
     channel: &Channel<Page, D, C>,
-    dispatch: Rc<T>,
+    dispatch: &Rc<T>,
 )
 where
     Redraw: Message<Sender = View, Exchange = NoResponse> + InboundNotification<C>,
@@ -3134,7 +3307,7 @@ where
     >: Message<Sender = View, Exchange = NoResponse> + InboundNotification<C>,
 {
     {
-        let dispatch = Rc::clone(&dispatch);
+        let dispatch = Rc::clone(dispatch);
         channel
             .subscribe::<
                 Redraw,
@@ -3143,7 +3316,7 @@ where
             });
     }
     {
-        let dispatch = Rc::clone(&dispatch);
+        let dispatch = Rc::clone(dispatch);
         channel
             .subscribe::<
                 ScreenText<'static>,
@@ -3153,7 +3326,15 @@ where
     }
 }
 
+#[allow(
+    clippy::trivially_copy_pass_by_ref,
+    reason = "every message is sent by reference, whatever its size"
+)]
 pub trait PageChannel {
+    /// # Errors
+    ///
+    /// Fails when the channel doesn't take the message: it is closed or at a limit, or the message
+    /// doesn't encode.
     fn send_textures(
         &self,
         message: &Textures,
@@ -3161,14 +3342,26 @@ pub trait PageChannel {
         <<Textures as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     >;
+    /// # Errors
+    ///
+    /// Fails when the channel doesn't take the message: it is closed or at a limit, or the message
+    /// doesn't encode.
     fn send_draw(
         &self,
         message: &Draw,
     ) -> Result<<<Draw as Message>::Exchange as Exchange>::Handle, duplex_core::Error>;
+    /// # Errors
+    ///
+    /// Fails when the channel doesn't take the message: it is closed or at a limit, or the message
+    /// doesn't encode.
     fn send_scroll(
         &self,
         message: &Scroll,
     ) -> Result<<<Scroll as Message>::Exchange as Exchange>::Handle, duplex_core::Error>;
+    /// # Errors
+    ///
+    /// Fails when the channel doesn't take the message: it is closed or at a limit, or the message
+    /// doesn't encode.
     fn send_set_line_limits(
         &self,
         message: &SetLineLimits,
@@ -3176,6 +3369,10 @@ pub trait PageChannel {
         <<SetLineLimits as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     >;
+    /// # Errors
+    ///
+    /// Fails when the channel doesn't take the message: it is closed or at a limit, or the message
+    /// doesn't encode.
     fn send_set_region_collapse(
         &self,
         message: &SetRegionCollapse,
@@ -3183,6 +3380,10 @@ pub trait PageChannel {
         <<SetRegionCollapse as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     >;
+    /// # Errors
+    ///
+    /// Fails when the channel doesn't take the message: it is closed or at a limit, or the message
+    /// doesn't encode.
     fn send_set_terminal_size(
         &self,
         message: &SetTerminalSize,
@@ -3190,6 +3391,10 @@ pub trait PageChannel {
         <<SetTerminalSize as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     >;
+    /// # Errors
+    ///
+    /// Fails when the channel doesn't take the message: it is closed or at a limit, or the message
+    /// doesn't encode.
     fn send_paint(
         &self,
         message: &Paint,

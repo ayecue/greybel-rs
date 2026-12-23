@@ -41,7 +41,7 @@ impl Metadata for StoreFailure {
 impl AsValueRef for StoreFailure {
     fn as_value_ref(&self) -> ValueRef<'_> {
         match self {
-            Self::Storage { message } => {
+            Self::Storage { message: field_message } => {
                 ValueRef::Variant {
                     name: "Storage",
                     tags: &[],
@@ -51,7 +51,7 @@ impl AsValueRef for StoreFailure {
                             tags: &[],
                         },
                     ],
-                    values: vec![AsValueRef::as_value_ref(message)],
+                    values: vec![AsValueRef::as_value_ref(field_message)],
                 }
             }
         }
@@ -61,9 +61,9 @@ impl AsValueRef for StoreFailure {
 impl Encode<Binary> for StoreFailure {
     fn encode(&self, writer: &mut BinaryWriter) -> Result<(), typecast_binary::Error> {
         match self {
-            Self::Storage { message } => {
+            Self::Storage { message: field_message } => {
                 writer.write_u32(0);
-                Encode::<Binary>::encode(message, writer)?;
+                Encode::<Binary>::encode(field_message, writer)?;
             }
         }
         Ok(())
@@ -75,8 +75,10 @@ impl Decode<Binary> for StoreFailure {
         Ok(
             match reader.read_u32()? {
                 0 => {
-                    let message: String = Decode::<Binary>::decode(reader)?;
-                    Self::Storage { message }
+                    let field_message: String = Decode::<Binary>::decode(reader)?;
+                    Self::Storage {
+                        message: field_message,
+                    }
                 }
                 index => {
                     return Err(
@@ -113,8 +115,12 @@ impl<'a> BorrowDecode<'a, Binary> for StoreFailureRef<'a> {
         Ok(
             match reader.read_u32()? {
                 0 => {
-                    let message: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    Self::Storage { message }
+                    let field_message: &'a str = BorrowDecode::<
+                        Binary,
+                    >::decode_ref(reader)?;
+                    Self::Storage {
+                        message: field_message,
+                    }
                 }
                 index => {
                     return Err(
@@ -135,13 +141,13 @@ impl<'a> BorrowDecode<'a, Binary> for StoreFailureRef<'a> {
     }
 }
 
-impl<'a> StoreFailureRef<'a> {
+impl StoreFailureRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> StoreFailure {
         match self {
-            Self::Storage { message } => {
+            Self::Storage { message: field_message } => {
                 StoreFailure::Storage {
-                    message: String::from(message),
+                    message: String::from(field_message),
                 }
             }
         }
@@ -166,9 +172,13 @@ impl Metadata for DeletionFailure {
 }
 
 impl AsValueRef for DeletionFailure {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn as_value_ref(&self) -> ValueRef<'_> {
         match self {
-            Self::Absent { seed } => {
+            Self::Absent { seed: field_seed } => {
                 ValueRef::Variant {
                     name: "Absent",
                     tags: &[],
@@ -178,10 +188,10 @@ impl AsValueRef for DeletionFailure {
                             tags: &[],
                         },
                     ],
-                    values: vec![AsValueRef::as_value_ref(seed)],
+                    values: vec![AsValueRef::as_value_ref(field_seed)],
                 }
             }
-            Self::Busy { seed } => {
+            Self::Busy { seed: field_seed } => {
                 ValueRef::Variant {
                     name: "Busy",
                     tags: &[],
@@ -191,10 +201,10 @@ impl AsValueRef for DeletionFailure {
                             tags: &[],
                         },
                     ],
-                    values: vec![AsValueRef::as_value_ref(seed)],
+                    values: vec![AsValueRef::as_value_ref(field_seed)],
                 }
             }
-            Self::Storage { message } => {
+            Self::Storage { message: field_message } => {
                 ValueRef::Variant {
                     name: "Storage",
                     tags: &[],
@@ -204,7 +214,7 @@ impl AsValueRef for DeletionFailure {
                             tags: &[],
                         },
                     ],
-                    values: vec![AsValueRef::as_value_ref(message)],
+                    values: vec![AsValueRef::as_value_ref(field_message)],
                 }
             }
         }
@@ -212,19 +222,23 @@ impl AsValueRef for DeletionFailure {
 }
 
 impl Encode<Binary> for DeletionFailure {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn encode(&self, writer: &mut BinaryWriter) -> Result<(), typecast_binary::Error> {
         match self {
-            Self::Absent { seed } => {
+            Self::Absent { seed: field_seed } => {
                 writer.write_u32(0);
-                Encode::<Binary>::encode(seed, writer)?;
+                Encode::<Binary>::encode(field_seed, writer)?;
             }
-            Self::Busy { seed } => {
+            Self::Busy { seed: field_seed } => {
                 writer.write_u32(1);
-                Encode::<Binary>::encode(seed, writer)?;
+                Encode::<Binary>::encode(field_seed, writer)?;
             }
-            Self::Storage { message } => {
+            Self::Storage { message: field_message } => {
                 writer.write_u32(2);
-                Encode::<Binary>::encode(message, writer)?;
+                Encode::<Binary>::encode(field_message, writer)?;
             }
         }
         Ok(())
@@ -232,20 +246,26 @@ impl Encode<Binary> for DeletionFailure {
 }
 
 impl Decode<Binary> for DeletionFailure {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
         Ok(
             match reader.read_u32()? {
                 0 => {
-                    let seed: String = Decode::<Binary>::decode(reader)?;
-                    Self::Absent { seed }
+                    let field_seed: String = Decode::<Binary>::decode(reader)?;
+                    Self::Absent { seed: field_seed }
                 }
                 1 => {
-                    let seed: String = Decode::<Binary>::decode(reader)?;
-                    Self::Busy { seed }
+                    let field_seed: String = Decode::<Binary>::decode(reader)?;
+                    Self::Busy { seed: field_seed }
                 }
                 2 => {
-                    let message: String = Decode::<Binary>::decode(reader)?;
-                    Self::Storage { message }
+                    let field_message: String = Decode::<Binary>::decode(reader)?;
+                    Self::Storage {
+                        message: field_message,
+                    }
                 }
                 index => {
                     return Err(
@@ -277,22 +297,34 @@ pub enum DeletionFailureRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for DeletionFailureRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
         Ok(
             match reader.read_u32()? {
                 0 => {
-                    let seed: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    Self::Absent { seed }
+                    let field_seed: &'a str = BorrowDecode::<
+                        Binary,
+                    >::decode_ref(reader)?;
+                    Self::Absent { seed: field_seed }
                 }
                 1 => {
-                    let seed: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    Self::Busy { seed }
+                    let field_seed: &'a str = BorrowDecode::<
+                        Binary,
+                    >::decode_ref(reader)?;
+                    Self::Busy { seed: field_seed }
                 }
                 2 => {
-                    let message: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    Self::Storage { message }
+                    let field_message: &'a str = BorrowDecode::<
+                        Binary,
+                    >::decode_ref(reader)?;
+                    Self::Storage {
+                        message: field_message,
+                    }
                 }
                 index => {
                     return Err(
@@ -313,23 +345,27 @@ impl<'a> BorrowDecode<'a, Binary> for DeletionFailureRef<'a> {
     }
 }
 
-impl<'a> DeletionFailureRef<'a> {
+impl DeletionFailureRef<'_> {
     #[must_use]
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     pub fn into_owned(self) -> DeletionFailure {
         match self {
-            Self::Absent { seed } => {
+            Self::Absent { seed: field_seed } => {
                 DeletionFailure::Absent {
-                    seed: String::from(seed),
+                    seed: String::from(field_seed),
                 }
             }
-            Self::Busy { seed } => {
+            Self::Busy { seed: field_seed } => {
                 DeletionFailure::Busy {
-                    seed: String::from(seed),
+                    seed: String::from(field_seed),
                 }
             }
-            Self::Storage { message } => {
+            Self::Storage { message: field_message } => {
                 DeletionFailure::Storage {
-                    message: String::from(message),
+                    message: String::from(field_message),
                 }
             }
         }
@@ -351,11 +387,11 @@ impl Metadata for WorldStore {
 
 impl Protocol for WorldStore {
     const CHANNEL: &'static str = "greyhack-world-store";
-    const CHANNEL_ID: u32 = 452511798;
+    const CHANNEL_ID: u32 = 452_511_798;
     const VERSION: Version = Version { major: 1, minor: 0 };
     const VERSIONS: &'static [VersionInfo] = &[
         VersionInfo {
-            fingerprint: 3388691862,
+            fingerprint: 3_388_691_862,
             status: VersionStatus::Current,
         },
     ];
@@ -463,7 +499,7 @@ pub struct DeleteWorld<'a> {
     pub seed: Cow<'a, str>,
 }
 
-impl<'a> Validatable for DeleteWorld<'a> {
+impl Validatable for DeleteWorld<'_> {
     fn validate(&self, _: &Validation) -> Result<(), ValidationError> {
         {
             const VALIDATION: Validation = Validation::Length {
@@ -478,7 +514,7 @@ impl<'a> Validatable for DeleteWorld<'a> {
     }
 }
 
-impl<'a> Metadata for DeleteWorld<'a> {
+impl Metadata for DeleteWorld<'_> {
     const TAGS: &'static [Tag] = &[];
     const FIELDS: &'static [FieldMetadata] = &[
         FieldMetadata {
@@ -488,7 +524,7 @@ impl<'a> Metadata for DeleteWorld<'a> {
     ];
 }
 
-impl<'a> FieldAccess for DeleteWorld<'a> {
+impl FieldAccess for DeleteWorld<'_> {
     fn fields(&self) -> &'static [FieldMetadata] {
         Self::FIELDS
     }
@@ -500,13 +536,13 @@ impl<'a> FieldAccess for DeleteWorld<'a> {
     }
 }
 
-impl<'a> AsValueRef for DeleteWorld<'a> {
+impl AsValueRef for DeleteWorld<'_> {
     fn as_value_ref(&self) -> ValueRef<'_> {
         ValueRef::Struct(self)
     }
 }
 
-impl<'a> Encode<Binary> for DeleteWorld<'a> {
+impl Encode<Binary> for DeleteWorld<'_> {
     fn encode(&self, writer: &mut BinaryWriter) -> Result<(), typecast_binary::Error> {
         Encode::<Binary>::encode(&self.seed, writer)?;
         Ok(())
@@ -515,7 +551,7 @@ impl<'a> Encode<Binary> for DeleteWorld<'a> {
 
 impl<'a> Decode<Binary> for DeleteWorld<'a> {
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let seed: Cow<'a, str> = {
+        let field_seed: Cow<'a, str> = {
             const VALIDATION: Validation = Validation::Length {
                 min: 1,
                 max: 256,
@@ -524,11 +560,11 @@ impl<'a> Decode<Binary> for DeleteWorld<'a> {
             ValidatedDecode::<Binary>::decode_with_validation(reader, &VALIDATION)
                 .map_err(|error| error.prepend_field_position(0))?
         };
-        Ok(Self { seed })
+        Ok(Self { seed: field_seed })
     }
 }
 
-impl<'a> ValidatedDecode<Binary> for DeleteWorld<'a> {
+impl ValidatedDecode<Binary> for DeleteWorld<'_> {
     fn decode_with_validation(
         reader: &mut BinaryReader<'_>,
         _: &Validation,
@@ -544,7 +580,15 @@ impl Message for DeleteWorld<'_> {
     type Exchange = ValueResponse<super::world_list::WorldListEntry, DeletionFailure>;
 }
 
+#[allow(
+    clippy::trivially_copy_pass_by_ref,
+    reason = "every message is sent by reference, whatever its size"
+)]
 pub trait AdminChannel {
+    /// # Errors
+    ///
+    /// Fails when the channel doesn't take the message: it is closed or at a limit, or the message
+    /// doesn't encode.
     fn send_list_worlds(
         &self,
         message: &ListWorlds,
@@ -552,6 +596,10 @@ pub trait AdminChannel {
         <<ListWorlds as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     >;
+    /// # Errors
+    ///
+    /// Fails when the channel doesn't take the message: it is closed or at a limit, or the message
+    /// doesn't encode.
     fn send_delete_world(
         &self,
         message: &DeleteWorld<'_>,

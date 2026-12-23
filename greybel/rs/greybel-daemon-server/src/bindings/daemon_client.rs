@@ -86,7 +86,7 @@ impl Encode<Binary> for DaemonCredentials {
 
 impl Decode<Binary> for DaemonCredentials {
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let token: String = {
+        let field_token: String = {
             const VALIDATION: Validation = Validation::Length {
                 min: 0,
                 max: 128,
@@ -95,7 +95,7 @@ impl Decode<Binary> for DaemonCredentials {
             ValidatedDecode::<Binary>::decode_with_validation(reader, &VALIDATION)
                 .map_err(|error| error.prepend_field_position(0))?
         };
-        Ok(Self { token })
+        Ok(Self { token: field_token })
     }
 }
 
@@ -117,7 +117,7 @@ impl<'a> BorrowDecode<'a, Binary> for DaemonCredentialsRef<'a> {
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
-        let token: &'a str = {
+        let field_token: &'a str = {
             const VALIDATION: Validation = Validation::Length {
                 min: 0,
                 max: 128,
@@ -126,7 +126,7 @@ impl<'a> BorrowDecode<'a, Binary> for DaemonCredentialsRef<'a> {
             BorrowDecode::<Binary>::decode_ref_with_validation(reader, &VALIDATION)
                 .map_err(|error| error.prepend_field_position(0))?
         };
-        Ok(Self { token })
+        Ok(Self { token: field_token })
     }
     fn decode_ref_with_validation(
         reader: &mut BinaryReader<'a>,
@@ -136,7 +136,7 @@ impl<'a> BorrowDecode<'a, Binary> for DaemonCredentialsRef<'a> {
     }
 }
 
-impl<'a> DaemonCredentialsRef<'a> {
+impl DaemonCredentialsRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> DaemonCredentials {
         DaemonCredentials {
@@ -189,7 +189,7 @@ impl RecordKey for AccessRefusal {
 
 impl FromStr for AccessRefusal {
     type Err = MemberTextError;
-    fn from_str(text: &str) -> Result<Self, Self::Err> {
+    fn from_str(text: &str) -> Result<Self, MemberTextError> {
         Ok(
             match text {
                 "InvalidToken" => Self::InvalidToken,
@@ -316,15 +316,22 @@ impl Encode<Binary> for ServiceInfo {
 }
 
 impl Decode<Binary> for ServiceInfo {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(1)?];
-        let task: u64 = Decode::<Binary>::decode(reader)?;
-        let endpoint: Option<String> = if flags[0] & 1 != 0 {
+        let field_task: u64 = Decode::<Binary>::decode(reader)?;
+        let field_endpoint: Option<String> = if flags[0] & 1 != 0 {
             Some(Decode::<Binary>::decode(reader)?)
         } else {
             None
         };
-        Ok(Self { task, endpoint })
+        Ok(Self {
+            task: field_task,
+            endpoint: field_endpoint,
+        })
     }
 }
 
@@ -345,17 +352,24 @@ pub struct ServiceInfoRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for ServiceInfoRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(1)?];
-        let task: u64 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let endpoint: Option<&'a str> = if flags[0] & 1 != 0 {
+        let field_task: u64 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_endpoint: Option<&'a str> = if flags[0] & 1 != 0 {
             Some(BorrowDecode::<Binary>::decode_ref(reader)?)
         } else {
             None
         };
-        Ok(Self { task, endpoint })
+        Ok(Self {
+            task: field_task,
+            endpoint: field_endpoint,
+        })
     }
     fn decode_ref_with_validation(
         reader: &mut BinaryReader<'a>,
@@ -365,7 +379,7 @@ impl<'a> BorrowDecode<'a, Binary> for ServiceInfoRef<'a> {
     }
 }
 
-impl<'a> ServiceInfoRef<'a> {
+impl ServiceInfoRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> ServiceInfo {
         ServiceInfo {
@@ -452,21 +466,25 @@ impl Encode<Binary> for DaemonInfo {
 }
 
 impl Decode<Binary> for DaemonInfo {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(1)?];
-        let version: String = Decode::<Binary>::decode(reader)?;
-        let pid: u32 = Decode::<Binary>::decode(reader)?;
-        let program_path: String = Decode::<Binary>::decode(reader)?;
-        let toolchain_folder: Option<String> = if flags[0] & 1 != 0 {
+        let field_version: String = Decode::<Binary>::decode(reader)?;
+        let field_pid: u32 = Decode::<Binary>::decode(reader)?;
+        let field_program_path: String = Decode::<Binary>::decode(reader)?;
+        let field_toolchain_folder: Option<String> = if flags[0] & 1 != 0 {
             Some(Decode::<Binary>::decode(reader)?)
         } else {
             None
         };
         Ok(Self {
-            version,
-            pid,
-            program_path,
-            toolchain_folder,
+            version: field_version,
+            pid: field_pid,
+            program_path: field_program_path,
+            toolchain_folder: field_toolchain_folder,
         })
     }
 }
@@ -491,23 +509,27 @@ pub struct DaemonInfoRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for DaemonInfoRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(1)?];
-        let version: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let pid: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let program_path: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let toolchain_folder: Option<&'a str> = if flags[0] & 1 != 0 {
+        let field_version: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_pid: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_program_path: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_toolchain_folder: Option<&'a str> = if flags[0] & 1 != 0 {
             Some(BorrowDecode::<Binary>::decode_ref(reader)?)
         } else {
             None
         };
         Ok(Self {
-            version,
-            pid,
-            program_path,
-            toolchain_folder,
+            version: field_version,
+            pid: field_pid,
+            program_path: field_program_path,
+            toolchain_folder: field_toolchain_folder,
         })
     }
     fn decode_ref_with_validation(
@@ -518,7 +540,7 @@ impl<'a> BorrowDecode<'a, Binary> for DaemonInfoRef<'a> {
     }
 }
 
-impl<'a> DaemonInfoRef<'a> {
+impl DaemonInfoRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> DaemonInfo {
         DaemonInfo {
@@ -673,10 +695,14 @@ impl Encode<Binary> for TaskDescription {
 }
 
 impl Decode<Binary> for TaskDescription {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(7)?];
-        let program: Program = Decode::<Binary>::decode(reader)?;
-        let toolchain: Option<ToolchainRequest> = if flags[0] & 1 != 0 {
+        let field_program: Program = Decode::<Binary>::decode(reader)?;
+        let field_toolchain: Option<ToolchainRequest> = if flags[0] & 1 != 0 {
             Some({
                 const VALIDATION: Validation = Validation::Any;
                 ValidatedDecode::<Binary>::decode_with_validation(reader, &VALIDATION)
@@ -685,7 +711,7 @@ impl Decode<Binary> for TaskDescription {
         } else {
             None
         };
-        let arguments: Vec<String> = {
+        let field_arguments: Vec<String> = {
             const VALIDATION: Validation = Validation::Items {
                 min: 0,
                 max: 64,
@@ -698,7 +724,7 @@ impl Decode<Binary> for TaskDescription {
             ValidatedDecode::<Binary>::decode_with_validation(reader, &VALIDATION)
                 .map_err(|error| error.prepend_field_position(2))?
         };
-        let folder: Option<String> = if flags[0] & 2 != 0 {
+        let field_folder: Option<String> = if flags[0] & 2 != 0 {
             Some({
                 const VALIDATION: Validation = Validation::Length {
                     min: 0,
@@ -711,8 +737,8 @@ impl Decode<Binary> for TaskDescription {
         } else {
             None
         };
-        let kind: TaskKind = Decode::<Binary>::decode(reader)?;
-        let title: String = {
+        let field_kind: TaskKind = Decode::<Binary>::decode(reader)?;
+        let field_title: String = {
             const VALIDATION: Validation = Validation::Length {
                 min: 0,
                 max: 256,
@@ -721,15 +747,15 @@ impl Decode<Binary> for TaskDescription {
             ValidatedDecode::<Binary>::decode_with_validation(reader, &VALIDATION)
                 .map_err(|error| error.prepend_field_position(5))?
         };
-        let detached: bool = flags[0] & 4 != 0;
+        let field_detached: bool = flags[0] & 4 != 0;
         Ok(Self {
-            program,
-            toolchain,
-            arguments,
-            folder,
-            kind,
-            title,
-            detached,
+            program: field_program,
+            toolchain: field_toolchain,
+            arguments: field_arguments,
+            folder: field_folder,
+            kind: field_kind,
+            title: field_title,
+            detached: field_detached,
         })
     }
 }
@@ -758,12 +784,16 @@ pub struct TaskDescriptionRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for TaskDescriptionRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(7)?];
-        let program: Program = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let toolchain: Option<ToolchainRequestRef<'a>> = if flags[0] & 1 != 0 {
+        let field_program: Program = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_toolchain: Option<ToolchainRequestRef<'a>> = if flags[0] & 1 != 0 {
             Some({
                 const VALIDATION: Validation = Validation::Any;
                 BorrowDecode::<Binary>::decode_ref_with_validation(reader, &VALIDATION)
@@ -772,7 +802,7 @@ impl<'a> BorrowDecode<'a, Binary> for TaskDescriptionRef<'a> {
         } else {
             None
         };
-        let arguments: Vec<&'a str> = {
+        let field_arguments: Vec<&'a str> = {
             const VALIDATION: Validation = Validation::Items {
                 min: 0,
                 max: 64,
@@ -785,7 +815,7 @@ impl<'a> BorrowDecode<'a, Binary> for TaskDescriptionRef<'a> {
             BorrowDecode::<Binary>::decode_ref_with_validation(reader, &VALIDATION)
                 .map_err(|error| error.prepend_field_position(2))?
         };
-        let folder: Option<&'a str> = if flags[0] & 2 != 0 {
+        let field_folder: Option<&'a str> = if flags[0] & 2 != 0 {
             Some({
                 const VALIDATION: Validation = Validation::Length {
                     min: 0,
@@ -798,8 +828,8 @@ impl<'a> BorrowDecode<'a, Binary> for TaskDescriptionRef<'a> {
         } else {
             None
         };
-        let kind: TaskKind = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let title: &'a str = {
+        let field_kind: TaskKind = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_title: &'a str = {
             const VALIDATION: Validation = Validation::Length {
                 min: 0,
                 max: 256,
@@ -808,15 +838,15 @@ impl<'a> BorrowDecode<'a, Binary> for TaskDescriptionRef<'a> {
             BorrowDecode::<Binary>::decode_ref_with_validation(reader, &VALIDATION)
                 .map_err(|error| error.prepend_field_position(5))?
         };
-        let detached: bool = flags[0] & 4 != 0;
+        let field_detached: bool = flags[0] & 4 != 0;
         Ok(Self {
-            program,
-            toolchain,
-            arguments,
-            folder,
-            kind,
-            title,
-            detached,
+            program: field_program,
+            toolchain: field_toolchain,
+            arguments: field_arguments,
+            folder: field_folder,
+            kind: field_kind,
+            title: field_title,
+            detached: field_detached,
         })
     }
     fn decode_ref_with_validation(
@@ -827,12 +857,12 @@ impl<'a> BorrowDecode<'a, Binary> for TaskDescriptionRef<'a> {
     }
 }
 
-impl<'a> TaskDescriptionRef<'a> {
+impl TaskDescriptionRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> TaskDescription {
         TaskDescription {
             program: self.program,
-            toolchain: self.toolchain.map(|value| value.into_owned()),
+            toolchain: self.toolchain.map(ToolchainRequestRef::into_owned),
             arguments: self.arguments.into_iter().map(String::from).collect(),
             folder: self.folder.map(String::from),
             kind: self.kind,
@@ -899,7 +929,7 @@ impl RecordKey for Program {
 
 impl FromStr for Program {
     type Err = MemberTextError;
-    fn from_str(text: &str) -> Result<Self, Self::Err> {
+    fn from_str(text: &str) -> Result<Self, MemberTextError> {
         Ok(
             match text {
                 "Runtime" => Self::Runtime,
@@ -1083,7 +1113,7 @@ impl RecordKey for TaskKind {
 
 impl FromStr for TaskKind {
     type Err = MemberTextError;
-    fn from_str(text: &str) -> Result<Self, Self::Err> {
+    fn from_str(text: &str) -> Result<Self, MemberTextError> {
         Ok(
             match text {
                 "Run" => Self::Run,
@@ -1268,9 +1298,13 @@ impl Encode<Binary> for ToolchainRequest {
 }
 
 impl Decode<Binary> for ToolchainRequest {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(1)?];
-        let version: String = {
+        let field_version: String = {
             const VALIDATION: Validation = Validation::Length {
                 min: 1,
                 max: 64,
@@ -1279,7 +1313,7 @@ impl Decode<Binary> for ToolchainRequest {
             ValidatedDecode::<Binary>::decode_with_validation(reader, &VALIDATION)
                 .map_err(|error| error.prepend_field_position(0))?
         };
-        let requirement: Option<String> = if flags[0] & 1 != 0 {
+        let field_requirement: Option<String> = if flags[0] & 1 != 0 {
             Some({
                 const VALIDATION: Validation = Validation::Length {
                     min: 0,
@@ -1292,7 +1326,10 @@ impl Decode<Binary> for ToolchainRequest {
         } else {
             None
         };
-        Ok(Self { version, requirement })
+        Ok(Self {
+            version: field_version,
+            requirement: field_requirement,
+        })
     }
 }
 
@@ -1313,11 +1350,15 @@ pub struct ToolchainRequestRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for ToolchainRequestRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(1)?];
-        let version: &'a str = {
+        let field_version: &'a str = {
             const VALIDATION: Validation = Validation::Length {
                 min: 1,
                 max: 64,
@@ -1326,7 +1367,7 @@ impl<'a> BorrowDecode<'a, Binary> for ToolchainRequestRef<'a> {
             BorrowDecode::<Binary>::decode_ref_with_validation(reader, &VALIDATION)
                 .map_err(|error| error.prepend_field_position(0))?
         };
-        let requirement: Option<&'a str> = if flags[0] & 1 != 0 {
+        let field_requirement: Option<&'a str> = if flags[0] & 1 != 0 {
             Some({
                 const VALIDATION: Validation = Validation::Length {
                     min: 0,
@@ -1339,7 +1380,10 @@ impl<'a> BorrowDecode<'a, Binary> for ToolchainRequestRef<'a> {
         } else {
             None
         };
-        Ok(Self { version, requirement })
+        Ok(Self {
+            version: field_version,
+            requirement: field_requirement,
+        })
     }
     fn decode_ref_with_validation(
         reader: &mut BinaryReader<'a>,
@@ -1349,7 +1393,7 @@ impl<'a> BorrowDecode<'a, Binary> for ToolchainRequestRef<'a> {
     }
 }
 
-impl<'a> ToolchainRequestRef<'a> {
+impl ToolchainRequestRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> ToolchainRequest {
         ToolchainRequest {
@@ -1421,11 +1465,19 @@ impl Encode<Binary> for ToolchainInfo {
 }
 
 impl Decode<Binary> for ToolchainInfo {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let version: String = Decode::<Binary>::decode(reader)?;
-        let folder: String = Decode::<Binary>::decode(reader)?;
-        let last_use: u64 = Decode::<Binary>::decode(reader)?;
-        Ok(Self { version, folder, last_use })
+        let field_version: String = Decode::<Binary>::decode(reader)?;
+        let field_folder: String = Decode::<Binary>::decode(reader)?;
+        let field_last_use: u64 = Decode::<Binary>::decode(reader)?;
+        Ok(Self {
+            version: field_version,
+            folder: field_folder,
+            last_use: field_last_use,
+        })
     }
 }
 
@@ -1447,13 +1499,21 @@ pub struct ToolchainInfoRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for ToolchainInfoRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
-        let version: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let folder: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let last_use: u64 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        Ok(Self { version, folder, last_use })
+        let field_version: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_folder: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_last_use: u64 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        Ok(Self {
+            version: field_version,
+            folder: field_folder,
+            last_use: field_last_use,
+        })
     }
     fn decode_ref_with_validation(
         reader: &mut BinaryReader<'a>,
@@ -1463,7 +1523,7 @@ impl<'a> BorrowDecode<'a, Binary> for ToolchainInfoRef<'a> {
     }
 }
 
-impl<'a> ToolchainInfoRef<'a> {
+impl ToolchainInfoRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> ToolchainInfo {
         ToolchainInfo {
@@ -1570,31 +1630,35 @@ impl Encode<Binary> for ServiceUse {
 }
 
 impl Decode<Binary> for ServiceUse {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(1)?];
-        let key: ServiceKey = {
+        let field_key: ServiceKey = {
             const VALIDATION: Validation = Validation::Any;
             ValidatedDecode::<Binary>::decode_with_validation(reader, &VALIDATION)
                 .map_err(|error| error.prepend_field_position(0))?
         };
-        let task: TaskDescription = {
+        let field_task: TaskDescription = {
             const VALIDATION: Validation = Validation::Any;
             ValidatedDecode::<Binary>::decode_with_validation(reader, &VALIDATION)
                 .map_err(|error| error.prepend_field_position(1))?
         };
-        let channel: u32 = Decode::<Binary>::decode(reader)?;
-        let endpoint_argument: Option<String> = if flags[0] & 1 != 0 {
+        let field_channel: u32 = Decode::<Binary>::decode(reader)?;
+        let field_endpoint_argument: Option<String> = if flags[0] & 1 != 0 {
             Some(Decode::<Binary>::decode(reader)?)
         } else {
             None
         };
-        let scope: ServiceScope = Decode::<Binary>::decode(reader)?;
+        let field_scope: ServiceScope = Decode::<Binary>::decode(reader)?;
         Ok(Self {
-            key,
-            task,
-            channel,
-            endpoint_argument,
-            scope,
+            key: field_key,
+            task: field_task,
+            channel: field_channel,
+            endpoint_argument: field_endpoint_argument,
+            scope: field_scope,
         })
     }
 }
@@ -1620,33 +1684,37 @@ pub struct ServiceUseRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for ServiceUseRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(1)?];
-        let key: ServiceKeyRef<'a> = {
+        let field_key: ServiceKeyRef<'a> = {
             const VALIDATION: Validation = Validation::Any;
             BorrowDecode::<Binary>::decode_ref_with_validation(reader, &VALIDATION)
                 .map_err(|error| error.prepend_field_position(0))?
         };
-        let task: TaskDescriptionRef<'a> = {
+        let field_task: TaskDescriptionRef<'a> = {
             const VALIDATION: Validation = Validation::Any;
             BorrowDecode::<Binary>::decode_ref_with_validation(reader, &VALIDATION)
                 .map_err(|error| error.prepend_field_position(1))?
         };
-        let channel: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let endpoint_argument: Option<&'a str> = if flags[0] & 1 != 0 {
+        let field_channel: u32 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_endpoint_argument: Option<&'a str> = if flags[0] & 1 != 0 {
             Some(BorrowDecode::<Binary>::decode_ref(reader)?)
         } else {
             None
         };
-        let scope: ServiceScope = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_scope: ServiceScope = BorrowDecode::<Binary>::decode_ref(reader)?;
         Ok(Self {
-            key,
-            task,
-            channel,
-            endpoint_argument,
-            scope,
+            key: field_key,
+            task: field_task,
+            channel: field_channel,
+            endpoint_argument: field_endpoint_argument,
+            scope: field_scope,
         })
     }
     fn decode_ref_with_validation(
@@ -1657,7 +1725,7 @@ impl<'a> BorrowDecode<'a, Binary> for ServiceUseRef<'a> {
     }
 }
 
-impl<'a> ServiceUseRef<'a> {
+impl ServiceUseRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> ServiceUse {
         ServiceUse {
@@ -1743,8 +1811,12 @@ impl Encode<Binary> for ServiceKey {
 }
 
 impl Decode<Binary> for ServiceKey {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let name: String = {
+        let field_name: String = {
             const VALIDATION: Validation = Validation::Length {
                 min: 1,
                 max: 64,
@@ -1753,7 +1825,7 @@ impl Decode<Binary> for ServiceKey {
             ValidatedDecode::<Binary>::decode_with_validation(reader, &VALIDATION)
                 .map_err(|error| error.prepend_field_position(0))?
         };
-        let parameters: Vec<ServiceParameter> = {
+        let field_parameters: Vec<ServiceParameter> = {
             const VALIDATION: Validation = Validation::Items {
                 min: 0,
                 max: 8,
@@ -1762,7 +1834,10 @@ impl Decode<Binary> for ServiceKey {
             ValidatedDecode::<Binary>::decode_with_validation(reader, &VALIDATION)
                 .map_err(|error| error.prepend_field_position(1))?
         };
-        Ok(Self { name, parameters })
+        Ok(Self {
+            name: field_name,
+            parameters: field_parameters,
+        })
     }
 }
 
@@ -1782,10 +1857,14 @@ pub struct ServiceKeyRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for ServiceKeyRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
-        let name: &'a str = {
+        let field_name: &'a str = {
             const VALIDATION: Validation = Validation::Length {
                 min: 1,
                 max: 64,
@@ -1794,7 +1873,7 @@ impl<'a> BorrowDecode<'a, Binary> for ServiceKeyRef<'a> {
             BorrowDecode::<Binary>::decode_ref_with_validation(reader, &VALIDATION)
                 .map_err(|error| error.prepend_field_position(0))?
         };
-        let parameters: Vec<ServiceParameterRef<'a>> = {
+        let field_parameters: Vec<ServiceParameterRef<'a>> = {
             const VALIDATION: Validation = Validation::Items {
                 min: 0,
                 max: 8,
@@ -1803,7 +1882,10 @@ impl<'a> BorrowDecode<'a, Binary> for ServiceKeyRef<'a> {
             BorrowDecode::<Binary>::decode_ref_with_validation(reader, &VALIDATION)
                 .map_err(|error| error.prepend_field_position(1))?
         };
-        Ok(Self { name, parameters })
+        Ok(Self {
+            name: field_name,
+            parameters: field_parameters,
+        })
     }
     fn decode_ref_with_validation(
         reader: &mut BinaryReader<'a>,
@@ -1813,7 +1895,7 @@ impl<'a> BorrowDecode<'a, Binary> for ServiceKeyRef<'a> {
     }
 }
 
-impl<'a> ServiceKeyRef<'a> {
+impl ServiceKeyRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> ServiceKey {
         ServiceKey {
@@ -1821,7 +1903,7 @@ impl<'a> ServiceKeyRef<'a> {
             parameters: self
                 .parameters
                 .into_iter()
-                .map(|item| item.into_owned())
+                .map(ServiceParameterRef::into_owned)
                 .collect(),
         }
     }
@@ -1837,24 +1919,28 @@ pub enum ServiceParameter {
 }
 
 impl Validatable for ServiceParameter {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn validate(&self, _: &Validation) -> Result<(), ValidationError> {
         match self {
-            Self::Text { value } => {
+            Self::Text { value: field_value } => {
                 const VALIDATION: Validation = Validation::Length {
                     min: 0,
                     max: 256,
                     pattern: None,
                 };
-                Validatable::validate(value, &VALIDATION)
+                Validatable::validate(field_value, &VALIDATION)
                     .map_err(|error| error.prepend_position(0))?;
             }
-            Self::Folder { path } => {
+            Self::Folder { path: field_path } => {
                 const VALIDATION: Validation = Validation::Length {
                     min: 1,
                     max: 4096,
                     pattern: None,
                 };
-                Validatable::validate(path, &VALIDATION)
+                Validatable::validate(field_path, &VALIDATION)
                     .map_err(|error| error.prepend_position(0))?;
             }
             Self::Port { .. } => {}
@@ -1868,9 +1954,13 @@ impl Metadata for ServiceParameter {
 }
 
 impl AsValueRef for ServiceParameter {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn as_value_ref(&self) -> ValueRef<'_> {
         match self {
-            Self::Text { value } => {
+            Self::Text { value: field_value } => {
                 ValueRef::Variant {
                     name: "Text",
                     tags: &[],
@@ -1880,10 +1970,10 @@ impl AsValueRef for ServiceParameter {
                             tags: &[],
                         },
                     ],
-                    values: vec![AsValueRef::as_value_ref(value)],
+                    values: vec![AsValueRef::as_value_ref(field_value)],
                 }
             }
-            Self::Folder { path } => {
+            Self::Folder { path: field_path } => {
                 ValueRef::Variant {
                     name: "Folder",
                     tags: &[],
@@ -1893,10 +1983,10 @@ impl AsValueRef for ServiceParameter {
                             tags: &[],
                         },
                     ],
-                    values: vec![AsValueRef::as_value_ref(path)],
+                    values: vec![AsValueRef::as_value_ref(field_path)],
                 }
             }
-            Self::Port { port } => {
+            Self::Port { port: field_port } => {
                 ValueRef::Variant {
                     name: "Port",
                     tags: &[],
@@ -1906,7 +1996,7 @@ impl AsValueRef for ServiceParameter {
                             tags: &[],
                         },
                     ],
-                    values: vec![AsValueRef::as_value_ref(port)],
+                    values: vec![AsValueRef::as_value_ref(field_port)],
                 }
             }
         }
@@ -1914,19 +2004,23 @@ impl AsValueRef for ServiceParameter {
 }
 
 impl Encode<Binary> for ServiceParameter {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn encode(&self, writer: &mut BinaryWriter) -> Result<(), typecast_binary::Error> {
         match self {
-            Self::Text { value } => {
+            Self::Text { value: field_value } => {
                 writer.write_u32(0);
-                Encode::<Binary>::encode(value, writer)?;
+                Encode::<Binary>::encode(field_value, writer)?;
             }
-            Self::Folder { path } => {
+            Self::Folder { path: field_path } => {
                 writer.write_u32(1);
-                Encode::<Binary>::encode(path, writer)?;
+                Encode::<Binary>::encode(field_path, writer)?;
             }
-            Self::Port { port } => {
+            Self::Port { port: field_port } => {
                 writer.write_u32(2);
-                Encode::<Binary>::encode(port, writer)?;
+                Encode::<Binary>::encode(field_port, writer)?;
             }
         }
         Ok(())
@@ -1934,11 +2028,15 @@ impl Encode<Binary> for ServiceParameter {
 }
 
 impl Decode<Binary> for ServiceParameter {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
         Ok(
             match reader.read_u32()? {
                 0 => {
-                    let value: String = {
+                    let field_value: String = {
                         const VALIDATION: Validation = Validation::Length {
                             min: 0,
                             max: 256,
@@ -1949,10 +2047,10 @@ impl Decode<Binary> for ServiceParameter {
                         >::decode_with_validation(reader, &VALIDATION)
                             .map_err(|error| error.prepend_field_position(0))?
                     };
-                    Self::Text { value }
+                    Self::Text { value: field_value }
                 }
                 1 => {
-                    let path: String = {
+                    let field_path: String = {
                         const VALIDATION: Validation = Validation::Length {
                             min: 1,
                             max: 4096,
@@ -1963,11 +2061,11 @@ impl Decode<Binary> for ServiceParameter {
                         >::decode_with_validation(reader, &VALIDATION)
                             .map_err(|error| error.prepend_field_position(0))?
                     };
-                    Self::Folder { path }
+                    Self::Folder { path: field_path }
                 }
                 2 => {
-                    let port: u16 = Decode::<Binary>::decode(reader)?;
-                    Self::Port { port }
+                    let field_port: u16 = Decode::<Binary>::decode(reader)?;
+                    Self::Port { port: field_port }
                 }
                 index => {
                     return Err(
@@ -2001,13 +2099,17 @@ pub enum ServiceParameterRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for ServiceParameterRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
         Ok(
             match reader.read_u32()? {
                 0 => {
-                    let value: &'a str = {
+                    let field_value: &'a str = {
                         const VALIDATION: Validation = Validation::Length {
                             min: 0,
                             max: 256,
@@ -2018,10 +2120,10 @@ impl<'a> BorrowDecode<'a, Binary> for ServiceParameterRef<'a> {
                         >::decode_ref_with_validation(reader, &VALIDATION)
                             .map_err(|error| error.prepend_field_position(0))?
                     };
-                    Self::Text { value }
+                    Self::Text { value: field_value }
                 }
                 1 => {
-                    let path: &'a str = {
+                    let field_path: &'a str = {
                         const VALIDATION: Validation = Validation::Length {
                             min: 1,
                             max: 4096,
@@ -2032,11 +2134,11 @@ impl<'a> BorrowDecode<'a, Binary> for ServiceParameterRef<'a> {
                         >::decode_ref_with_validation(reader, &VALIDATION)
                             .map_err(|error| error.prepend_field_position(0))?
                     };
-                    Self::Folder { path }
+                    Self::Folder { path: field_path }
                 }
                 2 => {
-                    let port: u16 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    Self::Port { port }
+                    let field_port: u16 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    Self::Port { port: field_port }
                 }
                 index => {
                     return Err(
@@ -2057,21 +2159,29 @@ impl<'a> BorrowDecode<'a, Binary> for ServiceParameterRef<'a> {
     }
 }
 
-impl<'a> ServiceParameterRef<'a> {
+impl ServiceParameterRef<'_> {
     #[must_use]
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     pub fn into_owned(self) -> ServiceParameter {
         match self {
-            Self::Text { value } => {
+            Self::Text { value: field_value } => {
                 ServiceParameter::Text {
-                    value: String::from(value),
+                    value: String::from(field_value),
                 }
             }
-            Self::Folder { path } => {
+            Self::Folder { path: field_path } => {
                 ServiceParameter::Folder {
-                    path: String::from(path),
+                    path: String::from(field_path),
                 }
             }
-            Self::Port { port } => ServiceParameter::Port { port },
+            Self::Port { port: field_port } => {
+                ServiceParameter::Port {
+                    port: field_port,
+                }
+            }
         }
     }
 }
@@ -2124,7 +2234,7 @@ impl RecordKey for ServiceScope {
 
 impl FromStr for ServiceScope {
     type Err = MemberTextError;
-    fn from_str(text: &str) -> Result<Self, Self::Err> {
+    fn from_str(text: &str) -> Result<Self, MemberTextError> {
         Ok(
             match text {
                 "Shared" => Self::Shared,
@@ -2253,10 +2363,17 @@ impl Encode<Binary> for RelayChannel {
 }
 
 impl Decode<Binary> for RelayChannel {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let channel: u32 = Decode::<Binary>::decode(reader)?;
-        let program_role: ChannelRole = Decode::<Binary>::decode(reader)?;
-        Ok(Self { channel, program_role })
+        let field_channel: u32 = Decode::<Binary>::decode(reader)?;
+        let field_program_role: ChannelRole = Decode::<Binary>::decode(reader)?;
+        Ok(Self {
+            channel: field_channel,
+            program_role: field_program_role,
+        })
     }
 }
 
@@ -2330,7 +2447,7 @@ impl RecordKey for ChannelRole {
 
 impl FromStr for ChannelRole {
     type Err = MemberTextError;
-    fn from_str(text: &str) -> Result<Self, Self::Err> {
+    fn from_str(text: &str) -> Result<Self, MemberTextError> {
         Ok(
             match text {
                 "Client" => Self::Client,
@@ -2593,36 +2710,40 @@ impl Encode<Binary> for TaskInfo {
 }
 
 impl Decode<Binary> for TaskInfo {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(255)?, reader.read_flags(1)?];
-        let id: u64 = Decode::<Binary>::decode(reader)?;
-        let description: TaskDescription = {
+        let field_id: u64 = Decode::<Binary>::decode(reader)?;
+        let field_description: TaskDescription = {
             const VALIDATION: Validation = Validation::Any;
             ValidatedDecode::<Binary>::decode_with_validation(reader, &VALIDATION)
                 .map_err(|error| error.prepend_field_position(1))?
         };
-        let start_time: u64 = Decode::<Binary>::decode(reader)?;
-        let end_time: Option<u64> = if flags[0] & 1 != 0 {
+        let field_start_time: u64 = Decode::<Binary>::decode(reader)?;
+        let field_end_time: Option<u64> = if flags[0] & 1 != 0 {
             Some(Decode::<Binary>::decode(reader)?)
         } else {
             None
         };
-        let end: Option<TaskEnd> = if flags[0] & 2 != 0 {
+        let field_end: Option<TaskEnd> = if flags[0] & 2 != 0 {
             Some(Decode::<Binary>::decode(reader)?)
         } else {
             None
         };
-        let pid: Option<u32> = if flags[0] & 4 != 0 {
+        let field_pid: Option<u32> = if flags[0] & 4 != 0 {
             Some(Decode::<Binary>::decode(reader)?)
         } else {
             None
         };
-        let toolchain_version: Option<String> = if flags[0] & 8 != 0 {
+        let field_toolchain_version: Option<String> = if flags[0] & 8 != 0 {
             Some(Decode::<Binary>::decode(reader)?)
         } else {
             None
         };
-        let service: Option<ServiceKey> = if flags[0] & 16 != 0 {
+        let field_service: Option<ServiceKey> = if flags[0] & 16 != 0 {
             Some({
                 const VALIDATION: Validation = Validation::Any;
                 ValidatedDecode::<Binary>::decode_with_validation(reader, &VALIDATION)
@@ -2631,37 +2752,37 @@ impl Decode<Binary> for TaskInfo {
         } else {
             None
         };
-        let has_controller: bool = flags[0] & 32 != 0;
-        let progress: Option<TaskProgress> = if flags[0] & 64 != 0 {
+        let field_has_controller: bool = flags[0] & 32 != 0;
+        let field_progress: Option<TaskProgress> = if flags[0] & 64 != 0 {
             Some(Decode::<Binary>::decode(reader)?)
         } else {
             None
         };
-        let state: Option<String> = if flags[0] & 128 != 0 {
+        let field_state: Option<String> = if flags[0] & 128 != 0 {
             Some(Decode::<Binary>::decode(reader)?)
         } else {
             None
         };
-        let output: Option<String> = if flags[1] & 1 != 0 {
+        let field_output: Option<String> = if flags[1] & 1 != 0 {
             Some(Decode::<Binary>::decode(reader)?)
         } else {
             None
         };
-        let log: Vec<String> = Decode::<Binary>::decode(reader)?;
+        let field_log: Vec<String> = Decode::<Binary>::decode(reader)?;
         Ok(Self {
-            id,
-            description,
-            start_time,
-            end_time,
-            end,
-            pid,
-            toolchain_version,
-            service,
-            has_controller,
-            progress,
-            state,
-            output,
-            log,
+            id: field_id,
+            description: field_description,
+            start_time: field_start_time,
+            end_time: field_end_time,
+            end: field_end,
+            pid: field_pid,
+            toolchain_version: field_toolchain_version,
+            service: field_service,
+            has_controller: field_has_controller,
+            progress: field_progress,
+            state: field_state,
+            output: field_output,
+            log: field_log,
         })
     }
 }
@@ -2696,38 +2817,42 @@ pub struct TaskInfoRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for TaskInfoRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(255)?, reader.read_flags(1)?];
-        let id: u64 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let description: TaskDescriptionRef<'a> = {
+        let field_id: u64 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_description: TaskDescriptionRef<'a> = {
             const VALIDATION: Validation = Validation::Any;
             BorrowDecode::<Binary>::decode_ref_with_validation(reader, &VALIDATION)
                 .map_err(|error| error.prepend_field_position(1))?
         };
-        let start_time: u64 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let end_time: Option<u64> = if flags[0] & 1 != 0 {
+        let field_start_time: u64 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_end_time: Option<u64> = if flags[0] & 1 != 0 {
             Some(BorrowDecode::<Binary>::decode_ref(reader)?)
         } else {
             None
         };
-        let end: Option<TaskEndRef<'a>> = if flags[0] & 2 != 0 {
+        let field_end: Option<TaskEndRef<'a>> = if flags[0] & 2 != 0 {
             Some(BorrowDecode::<Binary>::decode_ref(reader)?)
         } else {
             None
         };
-        let pid: Option<u32> = if flags[0] & 4 != 0 {
+        let field_pid: Option<u32> = if flags[0] & 4 != 0 {
             Some(BorrowDecode::<Binary>::decode_ref(reader)?)
         } else {
             None
         };
-        let toolchain_version: Option<&'a str> = if flags[0] & 8 != 0 {
+        let field_toolchain_version: Option<&'a str> = if flags[0] & 8 != 0 {
             Some(BorrowDecode::<Binary>::decode_ref(reader)?)
         } else {
             None
         };
-        let service: Option<ServiceKeyRef<'a>> = if flags[0] & 16 != 0 {
+        let field_service: Option<ServiceKeyRef<'a>> = if flags[0] & 16 != 0 {
             Some({
                 const VALIDATION: Validation = Validation::Any;
                 BorrowDecode::<Binary>::decode_ref_with_validation(reader, &VALIDATION)
@@ -2736,37 +2861,37 @@ impl<'a> BorrowDecode<'a, Binary> for TaskInfoRef<'a> {
         } else {
             None
         };
-        let has_controller: bool = flags[0] & 32 != 0;
-        let progress: Option<TaskProgressRef<'a>> = if flags[0] & 64 != 0 {
+        let field_has_controller: bool = flags[0] & 32 != 0;
+        let field_progress: Option<TaskProgressRef<'a>> = if flags[0] & 64 != 0 {
             Some(BorrowDecode::<Binary>::decode_ref(reader)?)
         } else {
             None
         };
-        let state: Option<&'a str> = if flags[0] & 128 != 0 {
+        let field_state: Option<&'a str> = if flags[0] & 128 != 0 {
             Some(BorrowDecode::<Binary>::decode_ref(reader)?)
         } else {
             None
         };
-        let output: Option<&'a str> = if flags[1] & 1 != 0 {
+        let field_output: Option<&'a str> = if flags[1] & 1 != 0 {
             Some(BorrowDecode::<Binary>::decode_ref(reader)?)
         } else {
             None
         };
-        let log: Vec<&'a str> = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_log: Vec<&'a str> = BorrowDecode::<Binary>::decode_ref(reader)?;
         Ok(Self {
-            id,
-            description,
-            start_time,
-            end_time,
-            end,
-            pid,
-            toolchain_version,
-            service,
-            has_controller,
-            progress,
-            state,
-            output,
-            log,
+            id: field_id,
+            description: field_description,
+            start_time: field_start_time,
+            end_time: field_end_time,
+            end: field_end,
+            pid: field_pid,
+            toolchain_version: field_toolchain_version,
+            service: field_service,
+            has_controller: field_has_controller,
+            progress: field_progress,
+            state: field_state,
+            output: field_output,
+            log: field_log,
         })
     }
     fn decode_ref_with_validation(
@@ -2777,7 +2902,7 @@ impl<'a> BorrowDecode<'a, Binary> for TaskInfoRef<'a> {
     }
 }
 
-impl<'a> TaskInfoRef<'a> {
+impl TaskInfoRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> TaskInfo {
         TaskInfo {
@@ -2785,12 +2910,12 @@ impl<'a> TaskInfoRef<'a> {
             description: self.description.into_owned(),
             start_time: self.start_time,
             end_time: self.end_time,
-            end: self.end.map(|value| value.into_owned()),
+            end: self.end.map(TaskEndRef::into_owned),
             pid: self.pid,
             toolchain_version: self.toolchain_version.map(String::from),
-            service: self.service.map(|value| value.into_owned()),
+            service: self.service.map(ServiceKeyRef::into_owned),
             has_controller: self.has_controller,
-            progress: self.progress.map(|value| value.into_owned()),
+            progress: self.progress.map(TaskProgressRef::into_owned),
             state: self.state.map(String::from),
             output: self.output.map(String::from),
             log: self.log.into_iter().map(String::from).collect(),
@@ -2984,35 +3109,39 @@ impl Encode<Binary> for TaskOverview {
 }
 
 impl Decode<Binary> for TaskOverview {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(255)?, reader.read_flags(1)?];
-        let id: u64 = Decode::<Binary>::decode(reader)?;
-        let program: Program = Decode::<Binary>::decode(reader)?;
-        let kind: TaskKind = Decode::<Binary>::decode(reader)?;
-        let title: String = Decode::<Binary>::decode(reader)?;
-        let detached: bool = flags[0] & 1 != 0;
-        let start_time: u64 = Decode::<Binary>::decode(reader)?;
-        let end_time: Option<u64> = if flags[0] & 2 != 0 {
+        let field_id: u64 = Decode::<Binary>::decode(reader)?;
+        let field_program: Program = Decode::<Binary>::decode(reader)?;
+        let field_kind: TaskKind = Decode::<Binary>::decode(reader)?;
+        let field_title: String = Decode::<Binary>::decode(reader)?;
+        let field_detached: bool = flags[0] & 1 != 0;
+        let field_start_time: u64 = Decode::<Binary>::decode(reader)?;
+        let field_end_time: Option<u64> = if flags[0] & 2 != 0 {
             Some(Decode::<Binary>::decode(reader)?)
         } else {
             None
         };
-        let end: Option<TaskEnd> = if flags[0] & 4 != 0 {
+        let field_end: Option<TaskEnd> = if flags[0] & 4 != 0 {
             Some(Decode::<Binary>::decode(reader)?)
         } else {
             None
         };
-        let pid: Option<u32> = if flags[0] & 8 != 0 {
+        let field_pid: Option<u32> = if flags[0] & 8 != 0 {
             Some(Decode::<Binary>::decode(reader)?)
         } else {
             None
         };
-        let toolchain_version: Option<String> = if flags[0] & 16 != 0 {
+        let field_toolchain_version: Option<String> = if flags[0] & 16 != 0 {
             Some(Decode::<Binary>::decode(reader)?)
         } else {
             None
         };
-        let service: Option<ServiceKey> = if flags[0] & 32 != 0 {
+        let field_service: Option<ServiceKey> = if flags[0] & 32 != 0 {
             Some({
                 const VALIDATION: Validation = Validation::Any;
                 ValidatedDecode::<Binary>::decode_with_validation(reader, &VALIDATION)
@@ -3021,32 +3150,32 @@ impl Decode<Binary> for TaskOverview {
         } else {
             None
         };
-        let has_controller: bool = flags[0] & 64 != 0;
-        let progress: Option<TaskProgress> = if flags[0] & 128 != 0 {
+        let field_has_controller: bool = flags[0] & 64 != 0;
+        let field_progress: Option<TaskProgress> = if flags[0] & 128 != 0 {
             Some(Decode::<Binary>::decode(reader)?)
         } else {
             None
         };
-        let state: Option<String> = if flags[1] & 1 != 0 {
+        let field_state: Option<String> = if flags[1] & 1 != 0 {
             Some(Decode::<Binary>::decode(reader)?)
         } else {
             None
         };
         Ok(Self {
-            id,
-            program,
-            kind,
-            title,
-            detached,
-            start_time,
-            end_time,
-            end,
-            pid,
-            toolchain_version,
-            service,
-            has_controller,
-            progress,
-            state,
+            id: field_id,
+            program: field_program,
+            kind: field_kind,
+            title: field_title,
+            detached: field_detached,
+            start_time: field_start_time,
+            end_time: field_end_time,
+            end: field_end,
+            pid: field_pid,
+            toolchain_version: field_toolchain_version,
+            service: field_service,
+            has_controller: field_has_controller,
+            progress: field_progress,
+            state: field_state,
         })
     }
 }
@@ -3079,37 +3208,41 @@ pub struct TaskOverviewRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for TaskOverviewRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(255)?, reader.read_flags(1)?];
-        let id: u64 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let program: Program = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let kind: TaskKind = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let title: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let detached: bool = flags[0] & 1 != 0;
-        let start_time: u64 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let end_time: Option<u64> = if flags[0] & 2 != 0 {
+        let field_id: u64 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_program: Program = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_kind: TaskKind = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_title: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_detached: bool = flags[0] & 1 != 0;
+        let field_start_time: u64 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_end_time: Option<u64> = if flags[0] & 2 != 0 {
             Some(BorrowDecode::<Binary>::decode_ref(reader)?)
         } else {
             None
         };
-        let end: Option<TaskEndRef<'a>> = if flags[0] & 4 != 0 {
+        let field_end: Option<TaskEndRef<'a>> = if flags[0] & 4 != 0 {
             Some(BorrowDecode::<Binary>::decode_ref(reader)?)
         } else {
             None
         };
-        let pid: Option<u32> = if flags[0] & 8 != 0 {
+        let field_pid: Option<u32> = if flags[0] & 8 != 0 {
             Some(BorrowDecode::<Binary>::decode_ref(reader)?)
         } else {
             None
         };
-        let toolchain_version: Option<&'a str> = if flags[0] & 16 != 0 {
+        let field_toolchain_version: Option<&'a str> = if flags[0] & 16 != 0 {
             Some(BorrowDecode::<Binary>::decode_ref(reader)?)
         } else {
             None
         };
-        let service: Option<ServiceKeyRef<'a>> = if flags[0] & 32 != 0 {
+        let field_service: Option<ServiceKeyRef<'a>> = if flags[0] & 32 != 0 {
             Some({
                 const VALIDATION: Validation = Validation::Any;
                 BorrowDecode::<Binary>::decode_ref_with_validation(reader, &VALIDATION)
@@ -3118,32 +3251,32 @@ impl<'a> BorrowDecode<'a, Binary> for TaskOverviewRef<'a> {
         } else {
             None
         };
-        let has_controller: bool = flags[0] & 64 != 0;
-        let progress: Option<TaskProgressRef<'a>> = if flags[0] & 128 != 0 {
+        let field_has_controller: bool = flags[0] & 64 != 0;
+        let field_progress: Option<TaskProgressRef<'a>> = if flags[0] & 128 != 0 {
             Some(BorrowDecode::<Binary>::decode_ref(reader)?)
         } else {
             None
         };
-        let state: Option<&'a str> = if flags[1] & 1 != 0 {
+        let field_state: Option<&'a str> = if flags[1] & 1 != 0 {
             Some(BorrowDecode::<Binary>::decode_ref(reader)?)
         } else {
             None
         };
         Ok(Self {
-            id,
-            program,
-            kind,
-            title,
-            detached,
-            start_time,
-            end_time,
-            end,
-            pid,
-            toolchain_version,
-            service,
-            has_controller,
-            progress,
-            state,
+            id: field_id,
+            program: field_program,
+            kind: field_kind,
+            title: field_title,
+            detached: field_detached,
+            start_time: field_start_time,
+            end_time: field_end_time,
+            end: field_end,
+            pid: field_pid,
+            toolchain_version: field_toolchain_version,
+            service: field_service,
+            has_controller: field_has_controller,
+            progress: field_progress,
+            state: field_state,
         })
     }
     fn decode_ref_with_validation(
@@ -3154,7 +3287,7 @@ impl<'a> BorrowDecode<'a, Binary> for TaskOverviewRef<'a> {
     }
 }
 
-impl<'a> TaskOverviewRef<'a> {
+impl TaskOverviewRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> TaskOverview {
         TaskOverview {
@@ -3165,12 +3298,12 @@ impl<'a> TaskOverviewRef<'a> {
             detached: self.detached,
             start_time: self.start_time,
             end_time: self.end_time,
-            end: self.end.map(|value| value.into_owned()),
+            end: self.end.map(TaskEndRef::into_owned),
             pid: self.pid,
             toolchain_version: self.toolchain_version.map(String::from),
-            service: self.service.map(|value| value.into_owned()),
+            service: self.service.map(ServiceKeyRef::into_owned),
             has_controller: self.has_controller,
-            progress: self.progress.map(|value| value.into_owned()),
+            progress: self.progress.map(TaskProgressRef::into_owned),
             state: self.state.map(String::from),
         }
     }
@@ -3249,20 +3382,28 @@ impl Encode<Binary> for TaskProgress {
 }
 
 impl Decode<Binary> for TaskProgress {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(3)?];
-        let text: String = Decode::<Binary>::decode(reader)?;
-        let current: Option<u64> = if flags[0] & 1 != 0 {
+        let field_text: String = Decode::<Binary>::decode(reader)?;
+        let field_current: Option<u64> = if flags[0] & 1 != 0 {
             Some(Decode::<Binary>::decode(reader)?)
         } else {
             None
         };
-        let total: Option<u64> = if flags[0] & 2 != 0 {
+        let field_total: Option<u64> = if flags[0] & 2 != 0 {
             Some(Decode::<Binary>::decode(reader)?)
         } else {
             None
         };
-        Ok(Self { text, current, total })
+        Ok(Self {
+            text: field_text,
+            current: field_current,
+            total: field_total,
+        })
     }
 }
 
@@ -3283,22 +3424,30 @@ pub struct TaskProgressRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for TaskProgressRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(3)?];
-        let text: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let current: Option<u64> = if flags[0] & 1 != 0 {
+        let field_text: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_current: Option<u64> = if flags[0] & 1 != 0 {
             Some(BorrowDecode::<Binary>::decode_ref(reader)?)
         } else {
             None
         };
-        let total: Option<u64> = if flags[0] & 2 != 0 {
+        let field_total: Option<u64> = if flags[0] & 2 != 0 {
             Some(BorrowDecode::<Binary>::decode_ref(reader)?)
         } else {
             None
         };
-        Ok(Self { text, current, total })
+        Ok(Self {
+            text: field_text,
+            current: field_current,
+            total: field_total,
+        })
     }
     fn decode_ref_with_validation(
         reader: &mut BinaryReader<'a>,
@@ -3308,7 +3457,7 @@ impl<'a> BorrowDecode<'a, Binary> for TaskProgressRef<'a> {
     }
 }
 
-impl<'a> TaskProgressRef<'a> {
+impl TaskProgressRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> TaskProgress {
         TaskProgress {
@@ -3338,9 +3487,13 @@ impl Metadata for TaskEnd {
 }
 
 impl AsValueRef for TaskEnd {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn as_value_ref(&self) -> ValueRef<'_> {
         match self {
-            Self::Exit { code } => {
+            Self::Exit { code: field_code } => {
                 ValueRef::Variant {
                     name: "Exit",
                     tags: &[],
@@ -3350,10 +3503,10 @@ impl AsValueRef for TaskEnd {
                             tags: &[],
                         },
                     ],
-                    values: vec![AsValueRef::as_value_ref(code)],
+                    values: vec![AsValueRef::as_value_ref(field_code)],
                 }
             }
-            Self::Termination { reason } => {
+            Self::Termination { reason: field_reason } => {
                 ValueRef::Variant {
                     name: "Termination",
                     tags: &[],
@@ -3363,10 +3516,10 @@ impl AsValueRef for TaskEnd {
                             tags: &[],
                         },
                     ],
-                    values: vec![AsValueRef::as_value_ref(reason)],
+                    values: vec![AsValueRef::as_value_ref(field_reason)],
                 }
             }
-            Self::Failure { message } => {
+            Self::Failure { message: field_message } => {
                 ValueRef::Variant {
                     name: "Failure",
                     tags: &[],
@@ -3376,7 +3529,7 @@ impl AsValueRef for TaskEnd {
                             tags: &[],
                         },
                     ],
-                    values: vec![AsValueRef::as_value_ref(message)],
+                    values: vec![AsValueRef::as_value_ref(field_message)],
                 }
             }
         }
@@ -3384,26 +3537,30 @@ impl AsValueRef for TaskEnd {
 }
 
 impl Encode<Binary> for TaskEnd {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn encode(&self, writer: &mut BinaryWriter) -> Result<(), typecast_binary::Error> {
         match self {
-            Self::Exit { code } => {
+            Self::Exit { code: field_code } => {
                 writer.write_u32(0);
                 let mut flags = [0; 1];
-                if code.is_some() {
+                if field_code.is_some() {
                     flags[0] |= 1;
                 }
                 writer.write_raw(&flags);
-                if let Some(value) = code {
+                if let Some(value) = field_code {
                     Encode::<Binary>::encode(value, writer)?;
                 }
             }
-            Self::Termination { reason } => {
+            Self::Termination { reason: field_reason } => {
                 writer.write_u32(1);
-                Encode::<Binary>::encode(reason, writer)?;
+                Encode::<Binary>::encode(field_reason, writer)?;
             }
-            Self::Failure { message } => {
+            Self::Failure { message: field_message } => {
                 writer.write_u32(2);
-                Encode::<Binary>::encode(message, writer)?;
+                Encode::<Binary>::encode(field_message, writer)?;
             }
         }
         Ok(())
@@ -3411,25 +3568,33 @@ impl Encode<Binary> for TaskEnd {
 }
 
 impl Decode<Binary> for TaskEnd {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
         Ok(
             match reader.read_u32()? {
                 0 => {
                     let flags = [reader.read_flags(1)?];
-                    let code: Option<i32> = if flags[0] & 1 != 0 {
+                    let field_code: Option<i32> = if flags[0] & 1 != 0 {
                         Some(Decode::<Binary>::decode(reader)?)
                     } else {
                         None
                     };
-                    Self::Exit { code }
+                    Self::Exit { code: field_code }
                 }
                 1 => {
-                    let reason: String = Decode::<Binary>::decode(reader)?;
-                    Self::Termination { reason }
+                    let field_reason: String = Decode::<Binary>::decode(reader)?;
+                    Self::Termination {
+                        reason: field_reason,
+                    }
                 }
                 2 => {
-                    let message: String = Decode::<Binary>::decode(reader)?;
-                    Self::Failure { message }
+                    let field_message: String = Decode::<Binary>::decode(reader)?;
+                    Self::Failure {
+                        message: field_message,
+                    }
                 }
                 index => {
                     return Err(
@@ -3462,6 +3627,10 @@ pub enum TaskEndRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for TaskEndRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
@@ -3469,20 +3638,28 @@ impl<'a> BorrowDecode<'a, Binary> for TaskEndRef<'a> {
             match reader.read_u32()? {
                 0 => {
                     let flags = [reader.read_flags(1)?];
-                    let code: Option<i32> = if flags[0] & 1 != 0 {
+                    let field_code: Option<i32> = if flags[0] & 1 != 0 {
                         Some(BorrowDecode::<Binary>::decode_ref(reader)?)
                     } else {
                         None
                     };
-                    Self::Exit { code }
+                    Self::Exit { code: field_code }
                 }
                 1 => {
-                    let reason: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    Self::Termination { reason }
+                    let field_reason: &'a str = BorrowDecode::<
+                        Binary,
+                    >::decode_ref(reader)?;
+                    Self::Termination {
+                        reason: field_reason,
+                    }
                 }
                 2 => {
-                    let message: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    Self::Failure { message }
+                    let field_message: &'a str = BorrowDecode::<
+                        Binary,
+                    >::decode_ref(reader)?;
+                    Self::Failure {
+                        message: field_message,
+                    }
                 }
                 index => {
                     return Err(
@@ -3503,19 +3680,23 @@ impl<'a> BorrowDecode<'a, Binary> for TaskEndRef<'a> {
     }
 }
 
-impl<'a> TaskEndRef<'a> {
+impl TaskEndRef<'_> {
     #[must_use]
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     pub fn into_owned(self) -> TaskEnd {
         match self {
-            Self::Exit { code } => TaskEnd::Exit { code },
-            Self::Termination { reason } => {
+            Self::Exit { code: field_code } => TaskEnd::Exit { code: field_code },
+            Self::Termination { reason: field_reason } => {
                 TaskEnd::Termination {
-                    reason: String::from(reason),
+                    reason: String::from(field_reason),
                 }
             }
-            Self::Failure { message } => {
+            Self::Failure { message: field_message } => {
                 TaskEnd::Failure {
-                    message: String::from(message),
+                    message: String::from(field_message),
                 }
             }
         }
@@ -3549,9 +3730,17 @@ impl Metadata for StartFailure {
 }
 
 impl AsValueRef for StartFailure {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
+    #[allow(clippy::too_many_lines, reason = "one part per item of the schema")]
     fn as_value_ref(&self) -> ValueRef<'_> {
         match self {
-            Self::MissingProgram { program, program_folder } => {
+            Self::MissingProgram {
+                program: field_program,
+                program_folder: field_program_folder,
+            } => {
                 ValueRef::Variant {
                     name: "MissingProgram",
                     tags: &[],
@@ -3566,12 +3755,12 @@ impl AsValueRef for StartFailure {
                         },
                     ],
                     values: vec![
-                        AsValueRef::as_value_ref(program),
-                        AsValueRef::as_value_ref(program_folder)
+                        AsValueRef::as_value_ref(field_program),
+                        AsValueRef::as_value_ref(field_program_folder)
                     ],
                 }
             }
-            Self::MissingFolder { folder } => {
+            Self::MissingFolder { folder: field_folder } => {
                 ValueRef::Variant {
                     name: "MissingFolder",
                     tags: &[],
@@ -3581,10 +3770,10 @@ impl AsValueRef for StartFailure {
                             tags: &[],
                         },
                     ],
-                    values: vec![AsValueRef::as_value_ref(folder)],
+                    values: vec![AsValueRef::as_value_ref(field_folder)],
                 }
             }
-            Self::RelayInUse { task } => {
+            Self::RelayInUse { task: field_task } => {
                 ValueRef::Variant {
                     name: "RelayInUse",
                     tags: &[],
@@ -3594,7 +3783,7 @@ impl AsValueRef for StartFailure {
                             tags: &[],
                         },
                     ],
-                    values: vec![AsValueRef::as_value_ref(task)],
+                    values: vec![AsValueRef::as_value_ref(field_task)],
                 }
             }
             Self::InvalidChannel => {
@@ -3605,7 +3794,7 @@ impl AsValueRef for StartFailure {
                     values: Vec::new(),
                 }
             }
-            Self::Spawn { message } => {
+            Self::Spawn { message: field_message } => {
                 ValueRef::Variant {
                     name: "Spawn",
                     tags: &[],
@@ -3615,10 +3804,10 @@ impl AsValueRef for StartFailure {
                             tags: &[],
                         },
                     ],
-                    values: vec![AsValueRef::as_value_ref(message)],
+                    values: vec![AsValueRef::as_value_ref(field_message)],
                 }
             }
-            Self::Toolchain { message } => {
+            Self::Toolchain { message: field_message } => {
                 ValueRef::Variant {
                     name: "Toolchain",
                     tags: &[],
@@ -3628,10 +3817,10 @@ impl AsValueRef for StartFailure {
                             tags: &[],
                         },
                     ],
-                    values: vec![AsValueRef::as_value_ref(message)],
+                    values: vec![AsValueRef::as_value_ref(field_message)],
                 }
             }
-            Self::RelativeFolder { path } => {
+            Self::RelativeFolder { path: field_path } => {
                 ValueRef::Variant {
                     name: "RelativeFolder",
                     tags: &[],
@@ -3641,10 +3830,10 @@ impl AsValueRef for StartFailure {
                             tags: &[],
                         },
                     ],
-                    values: vec![AsValueRef::as_value_ref(path)],
+                    values: vec![AsValueRef::as_value_ref(field_path)],
                 }
             }
-            Self::Service { message } => {
+            Self::Service { message: field_message } => {
                 ValueRef::Variant {
                     name: "Service",
                     tags: &[],
@@ -3654,7 +3843,7 @@ impl AsValueRef for StartFailure {
                             tags: &[],
                         },
                     ],
-                    values: vec![AsValueRef::as_value_ref(message)],
+                    values: vec![AsValueRef::as_value_ref(field_message)],
                 }
             }
         }
@@ -3662,39 +3851,46 @@ impl AsValueRef for StartFailure {
 }
 
 impl Encode<Binary> for StartFailure {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn encode(&self, writer: &mut BinaryWriter) -> Result<(), typecast_binary::Error> {
         match self {
-            Self::MissingProgram { program, program_folder } => {
+            Self::MissingProgram {
+                program: field_program,
+                program_folder: field_program_folder,
+            } => {
                 writer.write_u32(0);
-                Encode::<Binary>::encode(program, writer)?;
-                Encode::<Binary>::encode(program_folder, writer)?;
+                Encode::<Binary>::encode(field_program, writer)?;
+                Encode::<Binary>::encode(field_program_folder, writer)?;
             }
-            Self::MissingFolder { folder } => {
+            Self::MissingFolder { folder: field_folder } => {
                 writer.write_u32(1);
-                Encode::<Binary>::encode(folder, writer)?;
+                Encode::<Binary>::encode(field_folder, writer)?;
             }
-            Self::RelayInUse { task } => {
+            Self::RelayInUse { task: field_task } => {
                 writer.write_u32(2);
-                Encode::<Binary>::encode(task, writer)?;
+                Encode::<Binary>::encode(field_task, writer)?;
             }
             Self::InvalidChannel => {
                 writer.write_u32(3);
             }
-            Self::Spawn { message } => {
+            Self::Spawn { message: field_message } => {
                 writer.write_u32(4);
-                Encode::<Binary>::encode(message, writer)?;
+                Encode::<Binary>::encode(field_message, writer)?;
             }
-            Self::Toolchain { message } => {
+            Self::Toolchain { message: field_message } => {
                 writer.write_u32(5);
-                Encode::<Binary>::encode(message, writer)?;
+                Encode::<Binary>::encode(field_message, writer)?;
             }
-            Self::RelativeFolder { path } => {
+            Self::RelativeFolder { path: field_path } => {
                 writer.write_u32(6);
-                Encode::<Binary>::encode(path, writer)?;
+                Encode::<Binary>::encode(field_path, writer)?;
             }
-            Self::Service { message } => {
+            Self::Service { message: field_message } => {
                 writer.write_u32(7);
-                Encode::<Binary>::encode(message, writer)?;
+                Encode::<Binary>::encode(field_message, writer)?;
             }
         }
         Ok(())
@@ -3702,41 +3898,57 @@ impl Encode<Binary> for StartFailure {
 }
 
 impl Decode<Binary> for StartFailure {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
         Ok(
             match reader.read_u32()? {
                 0 => {
-                    let program: Program = Decode::<Binary>::decode(reader)?;
-                    let program_folder: String = Decode::<Binary>::decode(reader)?;
+                    let field_program: Program = Decode::<Binary>::decode(reader)?;
+                    let field_program_folder: String = Decode::<Binary>::decode(reader)?;
                     Self::MissingProgram {
-                        program,
-                        program_folder,
+                        program: field_program,
+                        program_folder: field_program_folder,
                     }
                 }
                 1 => {
-                    let folder: String = Decode::<Binary>::decode(reader)?;
-                    Self::MissingFolder { folder }
+                    let field_folder: String = Decode::<Binary>::decode(reader)?;
+                    Self::MissingFolder {
+                        folder: field_folder,
+                    }
                 }
                 2 => {
-                    let task: u64 = Decode::<Binary>::decode(reader)?;
-                    Self::RelayInUse { task }
+                    let field_task: u64 = Decode::<Binary>::decode(reader)?;
+                    Self::RelayInUse {
+                        task: field_task,
+                    }
                 }
                 3 => Self::InvalidChannel,
                 4 => {
-                    let message: String = Decode::<Binary>::decode(reader)?;
-                    Self::Spawn { message }
+                    let field_message: String = Decode::<Binary>::decode(reader)?;
+                    Self::Spawn {
+                        message: field_message,
+                    }
                 }
                 5 => {
-                    let message: String = Decode::<Binary>::decode(reader)?;
-                    Self::Toolchain { message }
+                    let field_message: String = Decode::<Binary>::decode(reader)?;
+                    Self::Toolchain {
+                        message: field_message,
+                    }
                 }
                 6 => {
-                    let path: String = Decode::<Binary>::decode(reader)?;
-                    Self::RelativeFolder { path }
+                    let field_path: String = Decode::<Binary>::decode(reader)?;
+                    Self::RelativeFolder {
+                        path: field_path,
+                    }
                 }
                 7 => {
-                    let message: String = Decode::<Binary>::decode(reader)?;
-                    Self::Service { message }
+                    let field_message: String = Decode::<Binary>::decode(reader)?;
+                    Self::Service {
+                        message: field_message,
+                    }
                 }
                 index => {
                     return Err(
@@ -3777,45 +3989,73 @@ pub enum StartFailureRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for StartFailureRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
         Ok(
             match reader.read_u32()? {
                 0 => {
-                    let program: Program = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    let program_folder: &'a str = BorrowDecode::<
+                    let field_program: Program = BorrowDecode::<
+                        Binary,
+                    >::decode_ref(reader)?;
+                    let field_program_folder: &'a str = BorrowDecode::<
                         Binary,
                     >::decode_ref(reader)?;
                     Self::MissingProgram {
-                        program,
-                        program_folder,
+                        program: field_program,
+                        program_folder: field_program_folder,
                     }
                 }
                 1 => {
-                    let folder: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    Self::MissingFolder { folder }
+                    let field_folder: &'a str = BorrowDecode::<
+                        Binary,
+                    >::decode_ref(reader)?;
+                    Self::MissingFolder {
+                        folder: field_folder,
+                    }
                 }
                 2 => {
-                    let task: u64 = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    Self::RelayInUse { task }
+                    let field_task: u64 = BorrowDecode::<Binary>::decode_ref(reader)?;
+                    Self::RelayInUse {
+                        task: field_task,
+                    }
                 }
                 3 => Self::InvalidChannel,
                 4 => {
-                    let message: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    Self::Spawn { message }
+                    let field_message: &'a str = BorrowDecode::<
+                        Binary,
+                    >::decode_ref(reader)?;
+                    Self::Spawn {
+                        message: field_message,
+                    }
                 }
                 5 => {
-                    let message: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    Self::Toolchain { message }
+                    let field_message: &'a str = BorrowDecode::<
+                        Binary,
+                    >::decode_ref(reader)?;
+                    Self::Toolchain {
+                        message: field_message,
+                    }
                 }
                 6 => {
-                    let path: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    Self::RelativeFolder { path }
+                    let field_path: &'a str = BorrowDecode::<
+                        Binary,
+                    >::decode_ref(reader)?;
+                    Self::RelativeFolder {
+                        path: field_path,
+                    }
                 }
                 7 => {
-                    let message: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    Self::Service { message }
+                    let field_message: &'a str = BorrowDecode::<
+                        Binary,
+                    >::decode_ref(reader)?;
+                    Self::Service {
+                        message: field_message,
+                    }
                 }
                 index => {
                     return Err(
@@ -3836,41 +4076,52 @@ impl<'a> BorrowDecode<'a, Binary> for StartFailureRef<'a> {
     }
 }
 
-impl<'a> StartFailureRef<'a> {
+impl StartFailureRef<'_> {
     #[must_use]
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     pub fn into_owned(self) -> StartFailure {
         match self {
-            Self::MissingProgram { program, program_folder } => {
+            Self::MissingProgram {
+                program: field_program,
+                program_folder: field_program_folder,
+            } => {
                 StartFailure::MissingProgram {
-                    program,
-                    program_folder: String::from(program_folder),
+                    program: field_program,
+                    program_folder: String::from(field_program_folder),
                 }
             }
-            Self::MissingFolder { folder } => {
+            Self::MissingFolder { folder: field_folder } => {
                 StartFailure::MissingFolder {
-                    folder: String::from(folder),
+                    folder: String::from(field_folder),
                 }
             }
-            Self::RelayInUse { task } => StartFailure::RelayInUse { task },
+            Self::RelayInUse { task: field_task } => {
+                StartFailure::RelayInUse {
+                    task: field_task,
+                }
+            }
             Self::InvalidChannel => StartFailure::InvalidChannel,
-            Self::Spawn { message } => {
+            Self::Spawn { message: field_message } => {
                 StartFailure::Spawn {
-                    message: String::from(message),
+                    message: String::from(field_message),
                 }
             }
-            Self::Toolchain { message } => {
+            Self::Toolchain { message: field_message } => {
                 StartFailure::Toolchain {
-                    message: String::from(message),
+                    message: String::from(field_message),
                 }
             }
-            Self::RelativeFolder { path } => {
+            Self::RelativeFolder { path: field_path } => {
                 StartFailure::RelativeFolder {
-                    path: String::from(path),
+                    path: String::from(field_path),
                 }
             }
-            Self::Service { message } => {
+            Self::Service { message: field_message } => {
                 StartFailure::Service {
-                    message: String::from(message),
+                    message: String::from(field_message),
                 }
             }
         }
@@ -3895,9 +4146,13 @@ impl Metadata for ToolchainFailure {
 }
 
 impl AsValueRef for ToolchainFailure {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn as_value_ref(&self) -> ValueRef<'_> {
         match self {
-            Self::Absent { version } => {
+            Self::Absent { version: field_version } => {
                 ValueRef::Variant {
                     name: "Absent",
                     tags: &[],
@@ -3907,10 +4162,10 @@ impl AsValueRef for ToolchainFailure {
                             tags: &[],
                         },
                     ],
-                    values: vec![AsValueRef::as_value_ref(version)],
+                    values: vec![AsValueRef::as_value_ref(field_version)],
                 }
             }
-            Self::InUse { version } => {
+            Self::InUse { version: field_version } => {
                 ValueRef::Variant {
                     name: "InUse",
                     tags: &[],
@@ -3920,10 +4175,10 @@ impl AsValueRef for ToolchainFailure {
                             tags: &[],
                         },
                     ],
-                    values: vec![AsValueRef::as_value_ref(version)],
+                    values: vec![AsValueRef::as_value_ref(field_version)],
                 }
             }
-            Self::Unavailable { message } => {
+            Self::Unavailable { message: field_message } => {
                 ValueRef::Variant {
                     name: "Unavailable",
                     tags: &[],
@@ -3933,7 +4188,7 @@ impl AsValueRef for ToolchainFailure {
                             tags: &[],
                         },
                     ],
-                    values: vec![AsValueRef::as_value_ref(message)],
+                    values: vec![AsValueRef::as_value_ref(field_message)],
                 }
             }
         }
@@ -3941,19 +4196,23 @@ impl AsValueRef for ToolchainFailure {
 }
 
 impl Encode<Binary> for ToolchainFailure {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn encode(&self, writer: &mut BinaryWriter) -> Result<(), typecast_binary::Error> {
         match self {
-            Self::Absent { version } => {
+            Self::Absent { version: field_version } => {
                 writer.write_u32(0);
-                Encode::<Binary>::encode(version, writer)?;
+                Encode::<Binary>::encode(field_version, writer)?;
             }
-            Self::InUse { version } => {
+            Self::InUse { version: field_version } => {
                 writer.write_u32(1);
-                Encode::<Binary>::encode(version, writer)?;
+                Encode::<Binary>::encode(field_version, writer)?;
             }
-            Self::Unavailable { message } => {
+            Self::Unavailable { message: field_message } => {
                 writer.write_u32(2);
-                Encode::<Binary>::encode(message, writer)?;
+                Encode::<Binary>::encode(field_message, writer)?;
             }
         }
         Ok(())
@@ -3961,20 +4220,30 @@ impl Encode<Binary> for ToolchainFailure {
 }
 
 impl Decode<Binary> for ToolchainFailure {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
         Ok(
             match reader.read_u32()? {
                 0 => {
-                    let version: String = Decode::<Binary>::decode(reader)?;
-                    Self::Absent { version }
+                    let field_version: String = Decode::<Binary>::decode(reader)?;
+                    Self::Absent {
+                        version: field_version,
+                    }
                 }
                 1 => {
-                    let version: String = Decode::<Binary>::decode(reader)?;
-                    Self::InUse { version }
+                    let field_version: String = Decode::<Binary>::decode(reader)?;
+                    Self::InUse {
+                        version: field_version,
+                    }
                 }
                 2 => {
-                    let message: String = Decode::<Binary>::decode(reader)?;
-                    Self::Unavailable { message }
+                    let field_message: String = Decode::<Binary>::decode(reader)?;
+                    Self::Unavailable {
+                        message: field_message,
+                    }
                 }
                 index => {
                     return Err(
@@ -4006,22 +4275,38 @@ pub enum ToolchainFailureRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for ToolchainFailureRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
         Ok(
             match reader.read_u32()? {
                 0 => {
-                    let version: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    Self::Absent { version }
+                    let field_version: &'a str = BorrowDecode::<
+                        Binary,
+                    >::decode_ref(reader)?;
+                    Self::Absent {
+                        version: field_version,
+                    }
                 }
                 1 => {
-                    let version: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    Self::InUse { version }
+                    let field_version: &'a str = BorrowDecode::<
+                        Binary,
+                    >::decode_ref(reader)?;
+                    Self::InUse {
+                        version: field_version,
+                    }
                 }
                 2 => {
-                    let message: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    Self::Unavailable { message }
+                    let field_message: &'a str = BorrowDecode::<
+                        Binary,
+                    >::decode_ref(reader)?;
+                    Self::Unavailable {
+                        message: field_message,
+                    }
                 }
                 index => {
                     return Err(
@@ -4042,23 +4327,27 @@ impl<'a> BorrowDecode<'a, Binary> for ToolchainFailureRef<'a> {
     }
 }
 
-impl<'a> ToolchainFailureRef<'a> {
+impl ToolchainFailureRef<'_> {
     #[must_use]
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     pub fn into_owned(self) -> ToolchainFailure {
         match self {
-            Self::Absent { version } => {
+            Self::Absent { version: field_version } => {
                 ToolchainFailure::Absent {
-                    version: String::from(version),
+                    version: String::from(field_version),
                 }
             }
-            Self::InUse { version } => {
+            Self::InUse { version: field_version } => {
                 ToolchainFailure::InUse {
-                    version: String::from(version),
+                    version: String::from(field_version),
                 }
             }
-            Self::Unavailable { message } => {
+            Self::Unavailable { message: field_message } => {
                 ToolchainFailure::Unavailable {
-                    message: String::from(message),
+                    message: String::from(field_message),
                 }
             }
         }
@@ -4083,7 +4372,7 @@ impl Metadata for ToolchainLookupFailure {
 impl AsValueRef for ToolchainLookupFailure {
     fn as_value_ref(&self) -> ValueRef<'_> {
         match self {
-            Self::Toolchain { message } => {
+            Self::Toolchain { message: field_message } => {
                 ValueRef::Variant {
                     name: "Toolchain",
                     tags: &[],
@@ -4093,7 +4382,7 @@ impl AsValueRef for ToolchainLookupFailure {
                             tags: &[],
                         },
                     ],
-                    values: vec![AsValueRef::as_value_ref(message)],
+                    values: vec![AsValueRef::as_value_ref(field_message)],
                 }
             }
         }
@@ -4103,9 +4392,9 @@ impl AsValueRef for ToolchainLookupFailure {
 impl Encode<Binary> for ToolchainLookupFailure {
     fn encode(&self, writer: &mut BinaryWriter) -> Result<(), typecast_binary::Error> {
         match self {
-            Self::Toolchain { message } => {
+            Self::Toolchain { message: field_message } => {
                 writer.write_u32(0);
-                Encode::<Binary>::encode(message, writer)?;
+                Encode::<Binary>::encode(field_message, writer)?;
             }
         }
         Ok(())
@@ -4117,8 +4406,10 @@ impl Decode<Binary> for ToolchainLookupFailure {
         Ok(
             match reader.read_u32()? {
                 0 => {
-                    let message: String = Decode::<Binary>::decode(reader)?;
-                    Self::Toolchain { message }
+                    let field_message: String = Decode::<Binary>::decode(reader)?;
+                    Self::Toolchain {
+                        message: field_message,
+                    }
                 }
                 index => {
                     return Err(
@@ -4154,8 +4445,12 @@ impl<'a> BorrowDecode<'a, Binary> for ToolchainLookupFailureRef<'a> {
         Ok(
             match reader.read_u32()? {
                 0 => {
-                    let message: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    Self::Toolchain { message }
+                    let field_message: &'a str = BorrowDecode::<
+                        Binary,
+                    >::decode_ref(reader)?;
+                    Self::Toolchain {
+                        message: field_message,
+                    }
                 }
                 index => {
                     return Err(
@@ -4176,13 +4471,13 @@ impl<'a> BorrowDecode<'a, Binary> for ToolchainLookupFailureRef<'a> {
     }
 }
 
-impl<'a> ToolchainLookupFailureRef<'a> {
+impl ToolchainLookupFailureRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> ToolchainLookupFailure {
         match self {
-            Self::Toolchain { message } => {
+            Self::Toolchain { message: field_message } => {
                 ToolchainLookupFailure::Toolchain {
-                    message: String::from(message),
+                    message: String::from(field_message),
                 }
             }
         }
@@ -4300,7 +4595,7 @@ impl AsValueRef for ServiceConnectionFailure {
                     values: Vec::new(),
                 }
             }
-            Self::Connection { message } => {
+            Self::Connection { message: field_message } => {
                 ValueRef::Variant {
                     name: "Connection",
                     tags: &[],
@@ -4310,7 +4605,7 @@ impl AsValueRef for ServiceConnectionFailure {
                             tags: &[],
                         },
                     ],
-                    values: vec![AsValueRef::as_value_ref(message)],
+                    values: vec![AsValueRef::as_value_ref(field_message)],
                 }
             }
             Self::InvalidChannel => {
@@ -4331,9 +4626,9 @@ impl Encode<Binary> for ServiceConnectionFailure {
             Self::UnknownService => {
                 writer.write_u32(0);
             }
-            Self::Connection { message } => {
+            Self::Connection { message: field_message } => {
                 writer.write_u32(1);
-                Encode::<Binary>::encode(message, writer)?;
+                Encode::<Binary>::encode(field_message, writer)?;
             }
             Self::InvalidChannel => {
                 writer.write_u32(2);
@@ -4349,8 +4644,10 @@ impl Decode<Binary> for ServiceConnectionFailure {
             match reader.read_u32()? {
                 0 => Self::UnknownService,
                 1 => {
-                    let message: String = Decode::<Binary>::decode(reader)?;
-                    Self::Connection { message }
+                    let field_message: String = Decode::<Binary>::decode(reader)?;
+                    Self::Connection {
+                        message: field_message,
+                    }
                 }
                 2 => Self::InvalidChannel,
                 index => {
@@ -4391,8 +4688,12 @@ impl<'a> BorrowDecode<'a, Binary> for ServiceConnectionFailureRef<'a> {
             match reader.read_u32()? {
                 0 => Self::UnknownService,
                 1 => {
-                    let message: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    Self::Connection { message }
+                    let field_message: &'a str = BorrowDecode::<
+                        Binary,
+                    >::decode_ref(reader)?;
+                    Self::Connection {
+                        message: field_message,
+                    }
                 }
                 2 => Self::InvalidChannel,
                 index => {
@@ -4414,14 +4715,14 @@ impl<'a> BorrowDecode<'a, Binary> for ServiceConnectionFailureRef<'a> {
     }
 }
 
-impl<'a> ServiceConnectionFailureRef<'a> {
+impl ServiceConnectionFailureRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> ServiceConnectionFailure {
         match self {
             Self::UnknownService => ServiceConnectionFailure::UnknownService,
-            Self::Connection { message } => {
+            Self::Connection { message: field_message } => {
                 ServiceConnectionFailure::Connection {
-                    message: String::from(message),
+                    message: String::from(field_message),
                 }
             }
             Self::InvalidChannel => ServiceConnectionFailure::InvalidChannel,
@@ -4557,7 +4858,7 @@ impl AsValueRef for AttachFailure {
                     values: Vec::new(),
                 }
             }
-            Self::RelayInUse { task } => {
+            Self::RelayInUse { task: field_task } => {
                 ValueRef::Variant {
                     name: "RelayInUse",
                     tags: &[],
@@ -4567,7 +4868,7 @@ impl AsValueRef for AttachFailure {
                             tags: &[],
                         },
                     ],
-                    values: vec![AsValueRef::as_value_ref(task)],
+                    values: vec![AsValueRef::as_value_ref(field_task)],
                 }
             }
         }
@@ -4586,9 +4887,9 @@ impl Encode<Binary> for AttachFailure {
             Self::NoRelay => {
                 writer.write_u32(2);
             }
-            Self::RelayInUse { task } => {
+            Self::RelayInUse { task: field_task } => {
                 writer.write_u32(3);
-                Encode::<Binary>::encode(task, writer)?;
+                Encode::<Binary>::encode(field_task, writer)?;
             }
         }
         Ok(())
@@ -4603,8 +4904,10 @@ impl Decode<Binary> for AttachFailure {
                 1 => Self::Inactive,
                 2 => Self::NoRelay,
                 3 => {
-                    let task: u64 = Decode::<Binary>::decode(reader)?;
-                    Self::RelayInUse { task }
+                    let field_task: u64 = Decode::<Binary>::decode(reader)?;
+                    Self::RelayInUse {
+                        task: field_task,
+                    }
                 }
                 index => {
                     return Err(
@@ -4838,8 +5141,12 @@ impl Encode<Binary> for Workspace {
 }
 
 impl Decode<Binary> for Workspace {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let folder: String = {
+        let field_folder: String = {
             const VALIDATION: Validation = Validation::Length {
                 min: 0,
                 max: 4096,
@@ -4848,7 +5155,7 @@ impl Decode<Binary> for Workspace {
             ValidatedDecode::<Binary>::decode_with_validation(reader, &VALIDATION)
                 .map_err(|error| error.prepend_field_position(0))?
         };
-        let name: String = {
+        let field_name: String = {
             const VALIDATION: Validation = Validation::Length {
                 min: 0,
                 max: 256,
@@ -4857,7 +5164,7 @@ impl Decode<Binary> for Workspace {
             ValidatedDecode::<Binary>::decode_with_validation(reader, &VALIDATION)
                 .map_err(|error| error.prepend_field_position(1))?
         };
-        let client: String = {
+        let field_client: String = {
             const VALIDATION: Validation = Validation::Length {
                 min: 0,
                 max: 64,
@@ -4866,7 +5173,11 @@ impl Decode<Binary> for Workspace {
             ValidatedDecode::<Binary>::decode_with_validation(reader, &VALIDATION)
                 .map_err(|error| error.prepend_field_position(2))?
         };
-        Ok(Self { folder, name, client })
+        Ok(Self {
+            folder: field_folder,
+            name: field_name,
+            client: field_client,
+        })
     }
 }
 
@@ -4887,10 +5198,14 @@ pub struct WorkspaceRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for WorkspaceRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
-        let folder: &'a str = {
+        let field_folder: &'a str = {
             const VALIDATION: Validation = Validation::Length {
                 min: 0,
                 max: 4096,
@@ -4899,7 +5214,7 @@ impl<'a> BorrowDecode<'a, Binary> for WorkspaceRef<'a> {
             BorrowDecode::<Binary>::decode_ref_with_validation(reader, &VALIDATION)
                 .map_err(|error| error.prepend_field_position(0))?
         };
-        let name: &'a str = {
+        let field_name: &'a str = {
             const VALIDATION: Validation = Validation::Length {
                 min: 0,
                 max: 256,
@@ -4908,7 +5223,7 @@ impl<'a> BorrowDecode<'a, Binary> for WorkspaceRef<'a> {
             BorrowDecode::<Binary>::decode_ref_with_validation(reader, &VALIDATION)
                 .map_err(|error| error.prepend_field_position(1))?
         };
-        let client: &'a str = {
+        let field_client: &'a str = {
             const VALIDATION: Validation = Validation::Length {
                 min: 0,
                 max: 64,
@@ -4917,7 +5232,11 @@ impl<'a> BorrowDecode<'a, Binary> for WorkspaceRef<'a> {
             BorrowDecode::<Binary>::decode_ref_with_validation(reader, &VALIDATION)
                 .map_err(|error| error.prepend_field_position(2))?
         };
-        Ok(Self { folder, name, client })
+        Ok(Self {
+            folder: field_folder,
+            name: field_name,
+            client: field_client,
+        })
     }
     fn decode_ref_with_validation(
         reader: &mut BinaryReader<'a>,
@@ -4927,7 +5246,7 @@ impl<'a> BorrowDecode<'a, Binary> for WorkspaceRef<'a> {
     }
 }
 
-impl<'a> WorkspaceRef<'a> {
+impl WorkspaceRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> Workspace {
         Workspace {
@@ -4953,11 +5272,11 @@ impl Metadata for Daemon {
 
 impl Protocol for Daemon {
     const CHANNEL: &'static str = "greybel-daemon";
-    const CHANNEL_ID: u32 = 1439899380;
+    const CHANNEL_ID: u32 = 1_439_899_380;
     const VERSION: Version = Version { major: 1, minor: 0 };
     const VERSIONS: &'static [VersionInfo] = &[
         VersionInfo {
-            fingerprint: 1326245611,
+            fingerprint: 1_326_245_611,
             status: VersionStatus::Current,
         },
     ];
@@ -5042,7 +5361,7 @@ pub struct StartTask<'a> {
     pub relays: Cow<'a, [RelayChannel]>,
 }
 
-impl<'a> Validatable for StartTask<'a> {
+impl Validatable for StartTask<'_> {
     fn validate(&self, _: &Validation) -> Result<(), ValidationError> {
         {
             const VALIDATION: Validation = Validation::Any;
@@ -5071,7 +5390,7 @@ impl<'a> Validatable for StartTask<'a> {
     }
 }
 
-impl<'a> Metadata for StartTask<'a> {
+impl Metadata for StartTask<'_> {
     const TAGS: &'static [Tag] = &[];
     const FIELDS: &'static [FieldMetadata] = &[
         FieldMetadata {
@@ -5089,7 +5408,7 @@ impl<'a> Metadata for StartTask<'a> {
     ];
 }
 
-impl<'a> FieldAccess for StartTask<'a> {
+impl FieldAccess for StartTask<'_> {
     fn fields(&self) -> &'static [FieldMetadata] {
         Self::FIELDS
     }
@@ -5103,13 +5422,13 @@ impl<'a> FieldAccess for StartTask<'a> {
     }
 }
 
-impl<'a> AsValueRef for StartTask<'a> {
+impl AsValueRef for StartTask<'_> {
     fn as_value_ref(&self) -> ValueRef<'_> {
         ValueRef::Struct(self)
     }
 }
 
-impl<'a> Encode<Binary> for StartTask<'a> {
+impl Encode<Binary> for StartTask<'_> {
     fn encode(&self, writer: &mut BinaryWriter) -> Result<(), typecast_binary::Error> {
         Encode::<Binary>::encode(&self.task, writer)?;
         Encode::<Binary>::encode(&self.services, writer)?;
@@ -5119,13 +5438,17 @@ impl<'a> Encode<Binary> for StartTask<'a> {
 }
 
 impl<'a> Decode<Binary> for StartTask<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let task: TaskDescription = {
+        let field_task: TaskDescription = {
             const VALIDATION: Validation = Validation::Any;
             ValidatedDecode::<Binary>::decode_with_validation(reader, &VALIDATION)
                 .map_err(|error| error.prepend_field_position(0))?
         };
-        let services: Cow<'a, [ServiceUse]> = {
+        let field_services: Cow<'a, [ServiceUse]> = {
             const VALIDATION: Validation = Validation::Items {
                 min: 0,
                 max: 4,
@@ -5134,7 +5457,7 @@ impl<'a> Decode<Binary> for StartTask<'a> {
             ValidatedDecode::<Binary>::decode_with_validation(reader, &VALIDATION)
                 .map_err(|error| error.prepend_field_position(1))?
         };
-        let relays: Cow<'a, [RelayChannel]> = {
+        let field_relays: Cow<'a, [RelayChannel]> = {
             const VALIDATION: Validation = Validation::Items {
                 min: 0,
                 max: 8,
@@ -5143,11 +5466,15 @@ impl<'a> Decode<Binary> for StartTask<'a> {
             ValidatedDecode::<Binary>::decode_with_validation(reader, &VALIDATION)
                 .map_err(|error| error.prepend_field_position(2))?
         };
-        Ok(Self { task, services, relays })
+        Ok(Self {
+            task: field_task,
+            services: field_services,
+            relays: field_relays,
+        })
     }
 }
 
-impl<'a> ValidatedDecode<Binary> for StartTask<'a> {
+impl ValidatedDecode<Binary> for StartTask<'_> {
     fn decode_with_validation(
         reader: &mut BinaryReader<'_>,
         _: &Validation,
@@ -5160,7 +5487,7 @@ impl Message for StartTask<'_> {
     const ID: u32 = 0;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
-        limit: 1048576,
+        limit: 1_048_576,
         message_item_size: None,
         response_item_size: None,
         message_items: Validation::Any,
@@ -5241,18 +5568,25 @@ impl Encode<Binary> for StartService {
 }
 
 impl Decode<Binary> for StartService {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let key: ServiceKey = {
+        let field_key: ServiceKey = {
             const VALIDATION: Validation = Validation::Any;
             ValidatedDecode::<Binary>::decode_with_validation(reader, &VALIDATION)
                 .map_err(|error| error.prepend_field_position(0))?
         };
-        let task: TaskDescription = {
+        let field_task: TaskDescription = {
             const VALIDATION: Validation = Validation::Any;
             ValidatedDecode::<Binary>::decode_with_validation(reader, &VALIDATION)
                 .map_err(|error| error.prepend_field_position(1))?
         };
-        Ok(Self { key, task })
+        Ok(Self {
+            key: field_key,
+            task: field_task,
+        })
     }
 }
 
@@ -5269,7 +5603,7 @@ impl Message for StartService {
     const ID: u32 = 1;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
-        limit: 1048576,
+        limit: 1_048_576,
         message_item_size: None,
         response_item_size: None,
         message_items: Validation::Any,
@@ -5340,12 +5674,12 @@ impl Encode<Binary> for StopService {
 
 impl Decode<Binary> for StopService {
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let key: ServiceKey = {
+        let field_key: ServiceKey = {
             const VALIDATION: Validation = Validation::Any;
             ValidatedDecode::<Binary>::decode_with_validation(reader, &VALIDATION)
                 .map_err(|error| error.prepend_field_position(0))?
         };
-        Ok(Self { key })
+        Ok(Self { key: field_key })
     }
 }
 
@@ -5362,7 +5696,7 @@ impl Message for StopService {
     const ID: u32 = 2;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
-        limit: 1048576,
+        limit: 1_048_576,
         message_item_size: None,
         response_item_size: None,
         message_items: Validation::Any,
@@ -5431,12 +5765,12 @@ impl Encode<Binary> for FindService {
 
 impl Decode<Binary> for FindService {
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let key: ServiceKey = {
+        let field_key: ServiceKey = {
             const VALIDATION: Validation = Validation::Any;
             ValidatedDecode::<Binary>::decode_with_validation(reader, &VALIDATION)
                 .map_err(|error| error.prepend_field_position(0))?
         };
-        Ok(Self { key })
+        Ok(Self { key: field_key })
     }
 }
 
@@ -5453,7 +5787,7 @@ impl Message for FindService {
     const ID: u32 = 3;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
-        limit: 1048576,
+        limit: 1_048_576,
         message_item_size: None,
         response_item_size: None,
         message_items: Validation::Any,
@@ -5476,7 +5810,7 @@ pub struct ConnectService<'a> {
     pub relays: Cow<'a, [RelayChannel]>,
 }
 
-impl<'a> Validatable for ConnectService<'a> {
+impl Validatable for ConnectService<'_> {
     fn validate(&self, _: &Validation) -> Result<(), ValidationError> {
         {
             const VALIDATION: Validation = Validation::Any;
@@ -5496,7 +5830,7 @@ impl<'a> Validatable for ConnectService<'a> {
     }
 }
 
-impl<'a> Metadata for ConnectService<'a> {
+impl Metadata for ConnectService<'_> {
     const TAGS: &'static [Tag] = &[];
     const FIELDS: &'static [FieldMetadata] = &[
         FieldMetadata {
@@ -5510,7 +5844,7 @@ impl<'a> Metadata for ConnectService<'a> {
     ];
 }
 
-impl<'a> FieldAccess for ConnectService<'a> {
+impl FieldAccess for ConnectService<'_> {
     fn fields(&self) -> &'static [FieldMetadata] {
         Self::FIELDS
     }
@@ -5523,13 +5857,13 @@ impl<'a> FieldAccess for ConnectService<'a> {
     }
 }
 
-impl<'a> AsValueRef for ConnectService<'a> {
+impl AsValueRef for ConnectService<'_> {
     fn as_value_ref(&self) -> ValueRef<'_> {
         ValueRef::Struct(self)
     }
 }
 
-impl<'a> Encode<Binary> for ConnectService<'a> {
+impl Encode<Binary> for ConnectService<'_> {
     fn encode(&self, writer: &mut BinaryWriter) -> Result<(), typecast_binary::Error> {
         Encode::<Binary>::encode(&self.key, writer)?;
         Encode::<Binary>::encode(&self.relays, writer)?;
@@ -5538,13 +5872,17 @@ impl<'a> Encode<Binary> for ConnectService<'a> {
 }
 
 impl<'a> Decode<Binary> for ConnectService<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let key: ServiceKey = {
+        let field_key: ServiceKey = {
             const VALIDATION: Validation = Validation::Any;
             ValidatedDecode::<Binary>::decode_with_validation(reader, &VALIDATION)
                 .map_err(|error| error.prepend_field_position(0))?
         };
-        let relays: Cow<'a, [RelayChannel]> = {
+        let field_relays: Cow<'a, [RelayChannel]> = {
             const VALIDATION: Validation = Validation::Items {
                 min: 1,
                 max: 4,
@@ -5553,11 +5891,14 @@ impl<'a> Decode<Binary> for ConnectService<'a> {
             ValidatedDecode::<Binary>::decode_with_validation(reader, &VALIDATION)
                 .map_err(|error| error.prepend_field_position(1))?
         };
-        Ok(Self { key, relays })
+        Ok(Self {
+            key: field_key,
+            relays: field_relays,
+        })
     }
 }
 
-impl<'a> ValidatedDecode<Binary> for ConnectService<'a> {
+impl ValidatedDecode<Binary> for ConnectService<'_> {
     fn decode_with_validation(
         reader: &mut BinaryReader<'_>,
         _: &Validation,
@@ -5570,7 +5911,7 @@ impl Message for ConnectService<'_> {
     const ID: u32 = 4;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
-        limit: 1048576,
+        limit: 1_048_576,
         message_item_size: None,
         response_item_size: None,
         message_items: Validation::Any,
@@ -5635,8 +5976,8 @@ impl Encode<Binary> for AttachTask {
 
 impl Decode<Binary> for AttachTask {
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let task: u64 = Decode::<Binary>::decode(reader)?;
-        Ok(Self { task })
+        let field_task: u64 = Decode::<Binary>::decode(reader)?;
+        Ok(Self { task: field_task })
     }
 }
 
@@ -5653,7 +5994,7 @@ impl Message for AttachTask {
     const ID: u32 = 5;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
-        limit: 1048576,
+        limit: 1_048_576,
         message_item_size: None,
         response_item_size: None,
         message_items: Validation::Any,
@@ -5718,8 +6059,8 @@ impl Encode<Binary> for DetachTask {
 
 impl Decode<Binary> for DetachTask {
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let task: u64 = Decode::<Binary>::decode(reader)?;
-        Ok(Self { task })
+        let field_task: u64 = Decode::<Binary>::decode(reader)?;
+        Ok(Self { task: field_task })
     }
 }
 
@@ -5736,7 +6077,7 @@ impl Message for DetachTask {
     const ID: u32 = 6;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
-        limit: 1048576,
+        limit: 1_048_576,
         message_item_size: None,
         response_item_size: None,
         message_items: Validation::Any,
@@ -5801,8 +6142,8 @@ impl Encode<Binary> for StopTask {
 
 impl Decode<Binary> for StopTask {
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let task: u64 = Decode::<Binary>::decode(reader)?;
-        Ok(Self { task })
+        let field_task: u64 = Decode::<Binary>::decode(reader)?;
+        Ok(Self { task: field_task })
     }
 }
 
@@ -5819,7 +6160,7 @@ impl Message for StopTask {
     const ID: u32 = 7;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
-        limit: 1048576,
+        limit: 1_048_576,
         message_item_size: None,
         response_item_size: None,
         message_items: Validation::Any,
@@ -5890,7 +6231,7 @@ impl Message for ListTasks {
     const ID: u32 = 8;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
-        limit: 1048576,
+        limit: 1_048_576,
         message_item_size: None,
         response_item_size: None,
         message_items: Validation::Any,
@@ -5901,7 +6242,7 @@ impl Message for ListTasks {
         response_item: Validation::Any,
         response_end: Validation::Items {
             min: 0,
-            max: 4294967295,
+            max: 4_294_967_295,
             item: &Validation::Any,
         },
         failure: Validation::Any,
@@ -5958,8 +6299,8 @@ impl Encode<Binary> for DescribeTask {
 
 impl Decode<Binary> for DescribeTask {
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let task: u64 = Decode::<Binary>::decode(reader)?;
-        Ok(Self { task })
+        let field_task: u64 = Decode::<Binary>::decode(reader)?;
+        Ok(Self { task: field_task })
     }
 }
 
@@ -5976,7 +6317,7 @@ impl Message for DescribeTask {
     const ID: u32 = 9;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
-        limit: 1048576,
+        limit: 1_048_576,
         message_item_size: None,
         response_item_size: None,
         message_items: Validation::Any,
@@ -6064,7 +6405,7 @@ impl Message for WatchTasks {
     const ID: u32 = 10;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
-        limit: 1048576,
+        limit: 1_048_576,
         message_item_size: None,
         response_item_size: None,
         message_items: Validation::Any,
@@ -6134,12 +6475,12 @@ impl Encode<Binary> for OpenWorkspace {
 
 impl Decode<Binary> for OpenWorkspace {
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let workspace: Workspace = {
+        let field_workspace: Workspace = {
             const VALIDATION: Validation = Validation::Any;
             ValidatedDecode::<Binary>::decode_with_validation(reader, &VALIDATION)
                 .map_err(|error| error.prepend_field_position(0))?
         };
-        Ok(Self { workspace })
+        Ok(Self { workspace: field_workspace })
     }
 }
 
@@ -6161,12 +6502,12 @@ impl<'a> BorrowDecode<'a, Binary> for OpenWorkspaceRef<'a> {
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
-        let workspace: WorkspaceRef<'a> = {
+        let field_workspace: WorkspaceRef<'a> = {
             const VALIDATION: Validation = Validation::Any;
             BorrowDecode::<Binary>::decode_ref_with_validation(reader, &VALIDATION)
                 .map_err(|error| error.prepend_field_position(0))?
         };
-        Ok(Self { workspace })
+        Ok(Self { workspace: field_workspace })
     }
     fn decode_ref_with_validation(
         reader: &mut BinaryReader<'a>,
@@ -6176,7 +6517,7 @@ impl<'a> BorrowDecode<'a, Binary> for OpenWorkspaceRef<'a> {
     }
 }
 
-impl<'a> OpenWorkspaceRef<'a> {
+impl OpenWorkspaceRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> OpenWorkspace {
         OpenWorkspace {
@@ -6193,7 +6534,7 @@ impl Message for OpenWorkspace {
     const ID: u32 = 11;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
-        limit: 1048576,
+        limit: 1_048_576,
         message_item_size: None,
         response_item_size: None,
         message_items: Validation::Any,
@@ -6263,7 +6604,7 @@ impl Message for ListWorkspaces {
     const ID: u32 = 12;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
-        limit: 1048576,
+        limit: 1_048_576,
         message_item_size: None,
         response_item_size: None,
         message_items: Validation::Any,
@@ -6274,7 +6615,7 @@ impl Message for ListWorkspaces {
         response_item: Validation::Any,
         response_end: Validation::Items {
             min: 0,
-            max: 4294967295,
+            max: 4_294_967_295,
             item: &Validation::Any,
         },
         failure: Validation::Any,
@@ -6338,7 +6679,7 @@ impl Message for ListToolchains {
     const ID: u32 = 13;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
-        limit: 1048576,
+        limit: 1_048_576,
         message_item_size: None,
         response_item_size: None,
         message_items: Validation::Any,
@@ -6408,12 +6749,12 @@ impl Encode<Binary> for ProvideToolchain {
 
 impl Decode<Binary> for ProvideToolchain {
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let toolchain: ToolchainRequest = {
+        let field_toolchain: ToolchainRequest = {
             const VALIDATION: Validation = Validation::Any;
             ValidatedDecode::<Binary>::decode_with_validation(reader, &VALIDATION)
                 .map_err(|error| error.prepend_field_position(0))?
         };
-        Ok(Self { toolchain })
+        Ok(Self { toolchain: field_toolchain })
     }
 }
 
@@ -6430,7 +6771,7 @@ impl Message for ProvideToolchain {
     const ID: u32 = 14;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
-        limit: 1048576,
+        limit: 1_048_576,
         message_item_size: None,
         response_item_size: None,
         message_items: Validation::Any,
@@ -6500,12 +6841,12 @@ impl Encode<Binary> for FindToolchain {
 
 impl Decode<Binary> for FindToolchain {
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let toolchain: ToolchainRequest = {
+        let field_toolchain: ToolchainRequest = {
             const VALIDATION: Validation = Validation::Any;
             ValidatedDecode::<Binary>::decode_with_validation(reader, &VALIDATION)
                 .map_err(|error| error.prepend_field_position(0))?
         };
-        Ok(Self { toolchain })
+        Ok(Self { toolchain: field_toolchain })
     }
 }
 
@@ -6522,7 +6863,7 @@ impl Message for FindToolchain {
     const ID: u32 = 15;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
-        limit: 1048576,
+        limit: 1_048_576,
         message_item_size: None,
         response_item_size: None,
         message_items: Validation::Any,
@@ -6544,7 +6885,7 @@ pub struct RemoveToolchain<'a> {
     pub version: Cow<'a, str>,
 }
 
-impl<'a> Validatable for RemoveToolchain<'a> {
+impl Validatable for RemoveToolchain<'_> {
     fn validate(&self, _: &Validation) -> Result<(), ValidationError> {
         {
             const VALIDATION: Validation = Validation::Length {
@@ -6559,7 +6900,7 @@ impl<'a> Validatable for RemoveToolchain<'a> {
     }
 }
 
-impl<'a> Metadata for RemoveToolchain<'a> {
+impl Metadata for RemoveToolchain<'_> {
     const TAGS: &'static [Tag] = &[];
     const FIELDS: &'static [FieldMetadata] = &[
         FieldMetadata {
@@ -6569,7 +6910,7 @@ impl<'a> Metadata for RemoveToolchain<'a> {
     ];
 }
 
-impl<'a> FieldAccess for RemoveToolchain<'a> {
+impl FieldAccess for RemoveToolchain<'_> {
     fn fields(&self) -> &'static [FieldMetadata] {
         Self::FIELDS
     }
@@ -6581,13 +6922,13 @@ impl<'a> FieldAccess for RemoveToolchain<'a> {
     }
 }
 
-impl<'a> AsValueRef for RemoveToolchain<'a> {
+impl AsValueRef for RemoveToolchain<'_> {
     fn as_value_ref(&self) -> ValueRef<'_> {
         ValueRef::Struct(self)
     }
 }
 
-impl<'a> Encode<Binary> for RemoveToolchain<'a> {
+impl Encode<Binary> for RemoveToolchain<'_> {
     fn encode(&self, writer: &mut BinaryWriter) -> Result<(), typecast_binary::Error> {
         Encode::<Binary>::encode(&self.version, writer)?;
         Ok(())
@@ -6596,7 +6937,7 @@ impl<'a> Encode<Binary> for RemoveToolchain<'a> {
 
 impl<'a> Decode<Binary> for RemoveToolchain<'a> {
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let version: Cow<'a, str> = {
+        let field_version: Cow<'a, str> = {
             const VALIDATION: Validation = Validation::Length {
                 min: 1,
                 max: 64,
@@ -6605,11 +6946,11 @@ impl<'a> Decode<Binary> for RemoveToolchain<'a> {
             ValidatedDecode::<Binary>::decode_with_validation(reader, &VALIDATION)
                 .map_err(|error| error.prepend_field_position(0))?
         };
-        Ok(Self { version })
+        Ok(Self { version: field_version })
     }
 }
 
-impl<'a> ValidatedDecode<Binary> for RemoveToolchain<'a> {
+impl ValidatedDecode<Binary> for RemoveToolchain<'_> {
     fn decode_with_validation(
         reader: &mut BinaryReader<'_>,
         _: &Validation,
@@ -6622,7 +6963,7 @@ impl Message for RemoveToolchain<'_> {
     const ID: u32 = 16;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
-        limit: 1048576,
+        limit: 1_048_576,
         message_item_size: None,
         response_item_size: None,
         message_items: Validation::Any,
@@ -6691,12 +7032,12 @@ impl Encode<Binary> for TaskChange {
 
 impl Decode<Binary> for TaskChange {
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let task: TaskOverview = {
+        let field_task: TaskOverview = {
             const VALIDATION: Validation = Validation::Any;
             ValidatedDecode::<Binary>::decode_with_validation(reader, &VALIDATION)
                 .map_err(|error| error.prepend_field_position(0))?
         };
-        Ok(Self { task })
+        Ok(Self { task: field_task })
     }
 }
 
@@ -6718,12 +7059,12 @@ impl<'a> BorrowDecode<'a, Binary> for TaskChangeRef<'a> {
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
-        let task: TaskOverviewRef<'a> = {
+        let field_task: TaskOverviewRef<'a> = {
             const VALIDATION: Validation = Validation::Any;
             BorrowDecode::<Binary>::decode_ref_with_validation(reader, &VALIDATION)
                 .map_err(|error| error.prepend_field_position(0))?
         };
-        Ok(Self { task })
+        Ok(Self { task: field_task })
     }
     fn decode_ref_with_validation(
         reader: &mut BinaryReader<'a>,
@@ -6733,7 +7074,7 @@ impl<'a> BorrowDecode<'a, Binary> for TaskChangeRef<'a> {
     }
 }
 
-impl<'a> TaskChangeRef<'a> {
+impl TaskChangeRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> TaskChange {
         TaskChange {
@@ -6750,7 +7091,7 @@ impl Message for TaskChange {
     const ID: u32 = 0;
     const SINCE: u16 = 0;
     const REQUIREMENTS: &'static MessageRequirementTable = &MessageRequirementTable {
-        limit: 1048576,
+        limit: 1_048_576,
         message_item_size: None,
         response_item_size: None,
         message_items: Validation::Any,
@@ -6793,13 +7134,13 @@ pub trait ClientRouter: 'static {
 
 pub fn attach_dispatch<D: Driver, T: Dispatch, C: Codec>(
     channel: &Channel<Client, D, C>,
-    dispatch: Rc<T>,
+    dispatch: &Rc<T>,
 )
 where
     TaskChange: Message<Sender = Server, Exchange = NoResponse> + InboundNotification<C>,
 {
     {
-        let dispatch = Rc::clone(&dispatch);
+        let dispatch = Rc::clone(dispatch);
         channel
             .subscribe::<
                 TaskChange,
@@ -6809,7 +7150,15 @@ where
     }
 }
 
+#[allow(
+    clippy::trivially_copy_pass_by_ref,
+    reason = "every message is sent by reference, whatever its size"
+)]
 pub trait ClientChannel {
+    /// # Errors
+    ///
+    /// Fails when the channel doesn't take the message: it is closed or at a limit, or the message
+    /// doesn't encode.
     fn send_start_task(
         &self,
         message: &StartTask<'_>,
@@ -6817,6 +7166,10 @@ pub trait ClientChannel {
         <<StartTask<'static> as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     >;
+    /// # Errors
+    ///
+    /// Fails when the channel doesn't take the message: it is closed or at a limit, or the message
+    /// doesn't encode.
     fn send_start_service(
         &self,
         message: &StartService,
@@ -6824,6 +7177,10 @@ pub trait ClientChannel {
         <<StartService as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     >;
+    /// # Errors
+    ///
+    /// Fails when the channel doesn't take the message: it is closed or at a limit, or the message
+    /// doesn't encode.
     fn send_stop_service(
         &self,
         message: &StopService,
@@ -6831,6 +7188,10 @@ pub trait ClientChannel {
         <<StopService as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     >;
+    /// # Errors
+    ///
+    /// Fails when the channel doesn't take the message: it is closed or at a limit, or the message
+    /// doesn't encode.
     fn send_find_service(
         &self,
         message: &FindService,
@@ -6838,6 +7199,10 @@ pub trait ClientChannel {
         <<FindService as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     >;
+    /// # Errors
+    ///
+    /// Fails when the channel doesn't take the message: it is closed or at a limit, or the message
+    /// doesn't encode.
     fn send_connect_service(
         &self,
         message: &ConnectService<'_>,
@@ -6845,6 +7210,10 @@ pub trait ClientChannel {
         <<ConnectService<'static> as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     >;
+    /// # Errors
+    ///
+    /// Fails when the channel doesn't take the message: it is closed or at a limit, or the message
+    /// doesn't encode.
     fn send_attach_task(
         &self,
         message: &AttachTask,
@@ -6852,6 +7221,10 @@ pub trait ClientChannel {
         <<AttachTask as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     >;
+    /// # Errors
+    ///
+    /// Fails when the channel doesn't take the message: it is closed or at a limit, or the message
+    /// doesn't encode.
     fn send_detach_task(
         &self,
         message: &DetachTask,
@@ -6859,6 +7232,10 @@ pub trait ClientChannel {
         <<DetachTask as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     >;
+    /// # Errors
+    ///
+    /// Fails when the channel doesn't take the message: it is closed or at a limit, or the message
+    /// doesn't encode.
     fn send_stop_task(
         &self,
         message: &StopTask,
@@ -6866,6 +7243,10 @@ pub trait ClientChannel {
         <<StopTask as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     >;
+    /// # Errors
+    ///
+    /// Fails when the channel doesn't take the message: it is closed or at a limit, or the message
+    /// doesn't encode.
     fn send_list_tasks(
         &self,
         message: &ListTasks,
@@ -6873,6 +7254,10 @@ pub trait ClientChannel {
         <<ListTasks as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     >;
+    /// # Errors
+    ///
+    /// Fails when the channel doesn't take the message: it is closed or at a limit, or the message
+    /// doesn't encode.
     fn send_describe_task(
         &self,
         message: &DescribeTask,
@@ -6880,6 +7265,10 @@ pub trait ClientChannel {
         <<DescribeTask as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     >;
+    /// # Errors
+    ///
+    /// Fails when the channel doesn't take the message: it is closed or at a limit, or the message
+    /// doesn't encode.
     fn send_watch_tasks(
         &self,
         message: &WatchTasks,
@@ -6887,6 +7276,10 @@ pub trait ClientChannel {
         <<WatchTasks as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     >;
+    /// # Errors
+    ///
+    /// Fails when the channel doesn't take the message: it is closed or at a limit, or the message
+    /// doesn't encode.
     fn send_open_workspace(
         &self,
         message: &OpenWorkspace,
@@ -6894,6 +7287,10 @@ pub trait ClientChannel {
         <<OpenWorkspace as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     >;
+    /// # Errors
+    ///
+    /// Fails when the channel doesn't take the message: it is closed or at a limit, or the message
+    /// doesn't encode.
     fn send_list_workspaces(
         &self,
         message: &ListWorkspaces,
@@ -6901,6 +7298,10 @@ pub trait ClientChannel {
         <<ListWorkspaces as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     >;
+    /// # Errors
+    ///
+    /// Fails when the channel doesn't take the message: it is closed or at a limit, or the message
+    /// doesn't encode.
     fn send_list_toolchains(
         &self,
         message: &ListToolchains,
@@ -6908,6 +7309,10 @@ pub trait ClientChannel {
         <<ListToolchains as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     >;
+    /// # Errors
+    ///
+    /// Fails when the channel doesn't take the message: it is closed or at a limit, or the message
+    /// doesn't encode.
     fn send_provide_toolchain(
         &self,
         message: &ProvideToolchain,
@@ -6915,6 +7320,10 @@ pub trait ClientChannel {
         <<ProvideToolchain as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     >;
+    /// # Errors
+    ///
+    /// Fails when the channel doesn't take the message: it is closed or at a limit, or the message
+    /// doesn't encode.
     fn send_find_toolchain(
         &self,
         message: &FindToolchain,
@@ -6922,6 +7331,10 @@ pub trait ClientChannel {
         <<FindToolchain as Message>::Exchange as Exchange>::Handle,
         duplex_core::Error,
     >;
+    /// # Errors
+    ///
+    /// Fails when the channel doesn't take the message: it is closed or at a limit, or the message
+    /// doesn't encode.
     fn send_remove_toolchain(
         &self,
         message: &RemoveToolchain<'_>,

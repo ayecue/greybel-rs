@@ -9,8 +9,8 @@ use std::time::Duration;
 use duplex_core::{
     CORE, Capabilities, Channel, Dispatch, Driver, Exchange, InboundMessage, Message,
     MessageRequirementTable, NextMessage, NoResponse, NotificationMessage,
-    OutboundMessage, Peer, Protocol, Responder, Role, SecurityLevel, TransportFlavour,
-    ValueResponse, Version, VersionInfo, VersionStatus,
+    OutboundMessage, Peer, Protocol, RequestMessage, Responder, Role, SecurityLevel,
+    TransportFlavour, ValueResponse, Version, VersionInfo, VersionStatus,
 };
 use typecast_binary::{Binary, BinaryReader, BinaryWriter};
 use typecast_core::{BorrowDecode, Codec, Decode, Encode, ValidatedDecode};
@@ -19,7 +19,7 @@ use typedef_core::{
     ValidationError, ValueRef,
 };
 
-const _: () = duplex_core::GENERATED_CODE_0_1;
+const _: () = duplex_core::GENERATED_CODE_0_6;
 const _: () = typedef_core::GENERATED_CODE_0_1;
 const _: () = typecast_core::GENERATED_CODE_0_1;
 const _: () = typecast_binary::GENERATED_CODE_0_1;
@@ -119,10 +119,14 @@ impl Encode<Binary> for DoctorContext {
 }
 
 impl Decode<Binary> for DoctorContext {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(3)?];
-        let daemon_port: u16 = Decode::<Binary>::decode(reader)?;
-        let game: Option<String> = if flags[0] & 1 != 0 {
+        let field_daemon_port: u16 = Decode::<Binary>::decode(reader)?;
+        let field_game: Option<String> = if flags[0] & 1 != 0 {
             Some({
                 const VALIDATION: Validation = Validation::Length {
                     min: 0,
@@ -135,7 +139,7 @@ impl Decode<Binary> for DoctorContext {
         } else {
             None
         };
-        let toolchain_folder: Option<String> = if flags[0] & 2 != 0 {
+        let field_toolchain_folder: Option<String> = if flags[0] & 2 != 0 {
             Some({
                 const VALIDATION: Validation = Validation::Length {
                     min: 0,
@@ -149,9 +153,9 @@ impl Decode<Binary> for DoctorContext {
             None
         };
         Ok(Self {
-            daemon_port,
-            game,
-            toolchain_folder,
+            daemon_port: field_daemon_port,
+            game: field_game,
+            toolchain_folder: field_toolchain_folder,
         })
     }
 }
@@ -177,12 +181,16 @@ pub struct DoctorContextRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for DoctorContextRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(3)?];
-        let daemon_port: u16 = BorrowDecode::<Binary>::decode_ref(reader)?;
-        let game: Option<&'a str> = if flags[0] & 1 != 0 {
+        let field_daemon_port: u16 = BorrowDecode::<Binary>::decode_ref(reader)?;
+        let field_game: Option<&'a str> = if flags[0] & 1 != 0 {
             Some({
                 const VALIDATION: Validation = Validation::Length {
                     min: 0,
@@ -195,7 +203,7 @@ impl<'a> BorrowDecode<'a, Binary> for DoctorContextRef<'a> {
         } else {
             None
         };
-        let toolchain_folder: Option<&'a str> = if flags[0] & 2 != 0 {
+        let field_toolchain_folder: Option<&'a str> = if flags[0] & 2 != 0 {
             Some({
                 const VALIDATION: Validation = Validation::Length {
                     min: 0,
@@ -209,9 +217,9 @@ impl<'a> BorrowDecode<'a, Binary> for DoctorContextRef<'a> {
             None
         };
         Ok(Self {
-            daemon_port,
-            game,
-            toolchain_folder,
+            daemon_port: field_daemon_port,
+            game: field_game,
+            toolchain_folder: field_toolchain_folder,
         })
     }
     fn decode_ref_with_validation(
@@ -222,7 +230,7 @@ impl<'a> BorrowDecode<'a, Binary> for DoctorContextRef<'a> {
     }
 }
 
-impl<'a> DoctorContextRef<'a> {
+impl DoctorContextRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> DoctorContext {
         DoctorContext {
@@ -261,52 +269,56 @@ pub enum GameChange {
 }
 
 impl Validatable for GameChange {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn validate(&self, _: &Validation) -> Result<(), ValidationError> {
         match self {
-            Self::InstallBepInEx { .. } => {}
-            Self::InstallBepInExArchive { path } => {
+            Self::InstallBepInExArchive { path: field_path } => {
                 const VALIDATION: Validation = Validation::Length {
                     min: 1,
                     max: 4096,
                     pattern: None,
                 };
-                Validatable::validate(path, &VALIDATION)
+                Validatable::validate(field_path, &VALIDATION)
                     .map_err(|error| error.prepend_position(0))?;
             }
-            Self::RemoveBepInEx => {}
-            Self::InstallHook { tag, .. } => {
+            Self::InstallHook { tag: field_tag, .. } => {
                 const VALIDATION: Validation = Validation::Any;
-                Validatable::validate(tag, &VALIDATION)
+                Validatable::validate(field_tag, &VALIDATION)
                     .map_err(|error| error.prepend_position(0))?;
             }
-            Self::InstallHookAssembly { path, .. } => {
+            Self::InstallHookAssembly { path: field_path, .. } => {
                 const VALIDATION: Validation = Validation::Length {
                     min: 1,
                     max: 4096,
                     pattern: None,
                 };
-                Validatable::validate(path, &VALIDATION)
+                Validatable::validate(field_path, &VALIDATION)
                     .map_err(|error| error.prepend_position(0))?;
             }
-            Self::RemoveHook => {}
-            Self::SetPort { port } => {
+            Self::SetPort { port: field_port } => {
                 const VALIDATION: Validation = Validation::Integer {
                     min: 1,
                     max: i128::MAX,
                 };
-                Validatable::validate(port, &VALIDATION)
+                Validatable::validate(field_port, &VALIDATION)
                     .map_err(|error| error.prepend_position(0))?;
             }
-            Self::SetFeatures { features } => {
+            Self::SetFeatures { features: field_features } => {
                 const VALIDATION: Validation = Validation::Items {
                     min: 0,
                     max: 16,
                     item: &Validation::Any,
                 };
-                Validatable::validate(features, &VALIDATION)
+                Validatable::validate(field_features, &VALIDATION)
                     .map_err(|error| error.prepend_position(0))?;
             }
-            Self::RemoveDuplicateSteamApi => {}
+            Self::InstallBepInEx { .. }
+            | Self::RemoveBepInEx
+            | Self::RemoveHook
+            | Self::RemoveDuplicateSteamApi => {}
         }
         Ok(())
     }
@@ -317,9 +329,14 @@ impl Metadata for GameChange {
 }
 
 impl AsValueRef for GameChange {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
+    #[allow(clippy::too_many_lines, reason = "one part per item of the schema")]
     fn as_value_ref(&self) -> ValueRef<'_> {
         match self {
-            Self::InstallBepInEx { major } => {
+            Self::InstallBepInEx { major: field_major } => {
                 ValueRef::Variant {
                     name: "InstallBepInEx",
                     tags: &[],
@@ -329,10 +346,10 @@ impl AsValueRef for GameChange {
                             tags: &[],
                         },
                     ],
-                    values: vec![AsValueRef::as_value_ref(major)],
+                    values: vec![AsValueRef::as_value_ref(field_major)],
                 }
             }
-            Self::InstallBepInExArchive { path } => {
+            Self::InstallBepInExArchive { path: field_path } => {
                 ValueRef::Variant {
                     name: "InstallBepInExArchive",
                     tags: &[],
@@ -342,7 +359,7 @@ impl AsValueRef for GameChange {
                             tags: &[],
                         },
                     ],
-                    values: vec![AsValueRef::as_value_ref(path)],
+                    values: vec![AsValueRef::as_value_ref(field_path)],
                 }
             }
             Self::RemoveBepInEx => {
@@ -353,7 +370,7 @@ impl AsValueRef for GameChange {
                     values: Vec::new(),
                 }
             }
-            Self::InstallHook { tag, bepinex } => {
+            Self::InstallHook { tag: field_tag, bepinex: field_bepinex } => {
                 ValueRef::Variant {
                     name: "InstallHook",
                     tags: &[],
@@ -368,11 +385,12 @@ impl AsValueRef for GameChange {
                         },
                     ],
                     values: vec![
-                        AsValueRef::as_value_ref(tag), AsValueRef::as_value_ref(bepinex)
+                        AsValueRef::as_value_ref(field_tag),
+                        AsValueRef::as_value_ref(field_bepinex)
                     ],
                 }
             }
-            Self::InstallHookAssembly { path, bepinex } => {
+            Self::InstallHookAssembly { path: field_path, bepinex: field_bepinex } => {
                 ValueRef::Variant {
                     name: "InstallHookAssembly",
                     tags: &[],
@@ -387,7 +405,8 @@ impl AsValueRef for GameChange {
                         },
                     ],
                     values: vec![
-                        AsValueRef::as_value_ref(path), AsValueRef::as_value_ref(bepinex)
+                        AsValueRef::as_value_ref(field_path),
+                        AsValueRef::as_value_ref(field_bepinex)
                     ],
                 }
             }
@@ -399,7 +418,7 @@ impl AsValueRef for GameChange {
                     values: Vec::new(),
                 }
             }
-            Self::SetPort { port } => {
+            Self::SetPort { port: field_port } => {
                 ValueRef::Variant {
                     name: "SetPort",
                     tags: &[],
@@ -409,10 +428,10 @@ impl AsValueRef for GameChange {
                             tags: &[],
                         },
                     ],
-                    values: vec![AsValueRef::as_value_ref(port)],
+                    values: vec![AsValueRef::as_value_ref(field_port)],
                 }
             }
-            Self::SetFeatures { features } => {
+            Self::SetFeatures { features: field_features } => {
                 ValueRef::Variant {
                     name: "SetFeatures",
                     tags: &[],
@@ -422,7 +441,7 @@ impl AsValueRef for GameChange {
                             tags: &[],
                         },
                     ],
-                    values: vec![AsValueRef::as_value_ref(features)],
+                    values: vec![AsValueRef::as_value_ref(field_features)],
                 }
             }
             Self::RemoveDuplicateSteamApi => {
@@ -438,58 +457,62 @@ impl AsValueRef for GameChange {
 }
 
 impl Encode<Binary> for GameChange {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn encode(&self, writer: &mut BinaryWriter) -> Result<(), typecast_binary::Error> {
         match self {
-            Self::InstallBepInEx { major } => {
+            Self::InstallBepInEx { major: field_major } => {
                 writer.write_u32(0);
-                Encode::<Binary>::encode(major, writer)?;
+                Encode::<Binary>::encode(field_major, writer)?;
             }
-            Self::InstallBepInExArchive { path } => {
+            Self::InstallBepInExArchive { path: field_path } => {
                 writer.write_u32(1);
-                Encode::<Binary>::encode(path, writer)?;
+                Encode::<Binary>::encode(field_path, writer)?;
             }
             Self::RemoveBepInEx => {
                 writer.write_u32(2);
             }
-            Self::InstallHook { tag, bepinex } => {
+            Self::InstallHook { tag: field_tag, bepinex: field_bepinex } => {
                 writer.write_u32(3);
                 let mut flags = [0; 1];
-                if tag.is_some() {
+                if field_tag.is_some() {
                     flags[0] |= 1;
                 }
-                if bepinex.is_some() {
+                if field_bepinex.is_some() {
                     flags[0] |= 2;
                 }
                 writer.write_raw(&flags);
-                if let Some(value) = tag {
+                if let Some(value) = field_tag {
                     Encode::<Binary>::encode(value, writer)?;
                 }
-                if let Some(value) = bepinex {
+                if let Some(value) = field_bepinex {
                     Encode::<Binary>::encode(value, writer)?;
                 }
             }
-            Self::InstallHookAssembly { path, bepinex } => {
+            Self::InstallHookAssembly { path: field_path, bepinex: field_bepinex } => {
                 writer.write_u32(4);
                 let mut flags = [0; 1];
-                if bepinex.is_some() {
+                if field_bepinex.is_some() {
                     flags[0] |= 1;
                 }
                 writer.write_raw(&flags);
-                Encode::<Binary>::encode(path, writer)?;
-                if let Some(value) = bepinex {
+                Encode::<Binary>::encode(field_path, writer)?;
+                if let Some(value) = field_bepinex {
                     Encode::<Binary>::encode(value, writer)?;
                 }
             }
             Self::RemoveHook => {
                 writer.write_u32(5);
             }
-            Self::SetPort { port } => {
+            Self::SetPort { port: field_port } => {
                 writer.write_u32(6);
-                Encode::<Binary>::encode(port, writer)?;
+                Encode::<Binary>::encode(field_port, writer)?;
             }
-            Self::SetFeatures { features } => {
+            Self::SetFeatures { features: field_features } => {
                 writer.write_u32(7);
-                Encode::<Binary>::encode(features, writer)?;
+                Encode::<Binary>::encode(field_features, writer)?;
             }
             Self::RemoveDuplicateSteamApi => {
                 writer.write_u32(8);
@@ -500,17 +523,24 @@ impl Encode<Binary> for GameChange {
 }
 
 impl Decode<Binary> for GameChange {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
+    #[allow(clippy::too_many_lines, reason = "one part per item of the schema")]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
         Ok(
             match reader.read_u32()? {
                 0 => {
-                    let major: super::greyhack_setup::BepInExMajor = Decode::<
+                    let field_major: super::greyhack_setup::BepInExMajor = Decode::<
                         Binary,
                     >::decode(reader)?;
-                    Self::InstallBepInEx { major }
+                    Self::InstallBepInEx {
+                        major: field_major,
+                    }
                 }
                 1 => {
-                    let path: String = {
+                    let field_path: String = {
                         const VALIDATION: Validation = Validation::Length {
                             min: 1,
                             max: 4096,
@@ -522,13 +552,13 @@ impl Decode<Binary> for GameChange {
                             .map_err(|error| error.prepend_field_position(0))?
                     };
                     Self::InstallBepInExArchive {
-                        path,
+                        path: field_path,
                     }
                 }
                 2 => Self::RemoveBepInEx,
                 3 => {
                     let flags = [reader.read_flags(3)?];
-                    let tag: Option<super::greyhack_setup::HookReleaseTag> = if flags[0]
+                    let field_tag: Option<super::greyhack_setup::HookReleaseTag> = if flags[0]
                         & 1 != 0
                     {
                         Some({
@@ -541,18 +571,21 @@ impl Decode<Binary> for GameChange {
                     } else {
                         None
                     };
-                    let bepinex: Option<super::greyhack_setup::BepInExMajor> = if flags[0]
+                    let field_bepinex: Option<super::greyhack_setup::BepInExMajor> = if flags[0]
                         & 2 != 0
                     {
                         Some(Decode::<Binary>::decode(reader)?)
                     } else {
                         None
                     };
-                    Self::InstallHook { tag, bepinex }
+                    Self::InstallHook {
+                        tag: field_tag,
+                        bepinex: field_bepinex,
+                    }
                 }
                 4 => {
                     let flags = [reader.read_flags(1)?];
-                    let path: String = {
+                    let field_path: String = {
                         const VALIDATION: Validation = Validation::Length {
                             min: 1,
                             max: 4096,
@@ -563,7 +596,7 @@ impl Decode<Binary> for GameChange {
                         >::decode_with_validation(reader, &VALIDATION)
                             .map_err(|error| error.prepend_field_position(0))?
                     };
-                    let bepinex: Option<super::greyhack_setup::BepInExMajor> = if flags[0]
+                    let field_bepinex: Option<super::greyhack_setup::BepInExMajor> = if flags[0]
                         & 1 != 0
                     {
                         Some(Decode::<Binary>::decode(reader)?)
@@ -571,13 +604,13 @@ impl Decode<Binary> for GameChange {
                         None
                     };
                     Self::InstallHookAssembly {
-                        path,
-                        bepinex,
+                        path: field_path,
+                        bepinex: field_bepinex,
                     }
                 }
                 5 => Self::RemoveHook,
                 6 => {
-                    let port: u16 = {
+                    let field_port: u16 = {
                         const VALIDATION: Validation = Validation::Integer {
                             min: 1,
                             max: i128::MAX,
@@ -587,10 +620,10 @@ impl Decode<Binary> for GameChange {
                         >::decode_with_validation(reader, &VALIDATION)
                             .map_err(|error| error.prepend_field_position(0))?
                     };
-                    Self::SetPort { port }
+                    Self::SetPort { port: field_port }
                 }
                 7 => {
-                    let features: Vec<super::greyhack_setup::Feature> = {
+                    let field_features: Vec<super::greyhack_setup::Feature> = {
                         const VALIDATION: Validation = Validation::Items {
                             min: 0,
                             max: 16,
@@ -601,7 +634,9 @@ impl Decode<Binary> for GameChange {
                         >::decode_with_validation(reader, &VALIDATION)
                             .map_err(|error| error.prepend_field_position(0))?
                     };
-                    Self::SetFeatures { features }
+                    Self::SetFeatures {
+                        features: field_features,
+                    }
                 }
                 8 => Self::RemoveDuplicateSteamApi,
                 index => {
@@ -654,19 +689,26 @@ pub enum GameChangeRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for GameChangeRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
+    #[allow(clippy::too_many_lines, reason = "one part per item of the schema")]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
         Ok(
             match reader.read_u32()? {
                 0 => {
-                    let major: super::greyhack_setup::BepInExMajor = BorrowDecode::<
+                    let field_major: super::greyhack_setup::BepInExMajor = BorrowDecode::<
                         Binary,
                     >::decode_ref(reader)?;
-                    Self::InstallBepInEx { major }
+                    Self::InstallBepInEx {
+                        major: field_major,
+                    }
                 }
                 1 => {
-                    let path: &'a str = {
+                    let field_path: &'a str = {
                         const VALIDATION: Validation = Validation::Length {
                             min: 1,
                             max: 4096,
@@ -678,15 +720,15 @@ impl<'a> BorrowDecode<'a, Binary> for GameChangeRef<'a> {
                             .map_err(|error| error.prepend_field_position(0))?
                     };
                     Self::InstallBepInExArchive {
-                        path,
+                        path: field_path,
                     }
                 }
                 2 => Self::RemoveBepInEx,
                 3 => {
                     let flags = [reader.read_flags(3)?];
-                    let tag: Option<super::greyhack_setup::HookReleaseTagRef<'a>> = if flags[0]
-                        & 1 != 0
-                    {
+                    let field_tag: Option<
+                        super::greyhack_setup::HookReleaseTagRef<'a>,
+                    > = if flags[0] & 1 != 0 {
                         Some({
                             const VALIDATION: Validation = Validation::Any;
                             BorrowDecode::<
@@ -697,18 +739,21 @@ impl<'a> BorrowDecode<'a, Binary> for GameChangeRef<'a> {
                     } else {
                         None
                     };
-                    let bepinex: Option<super::greyhack_setup::BepInExMajor> = if flags[0]
+                    let field_bepinex: Option<super::greyhack_setup::BepInExMajor> = if flags[0]
                         & 2 != 0
                     {
                         Some(BorrowDecode::<Binary>::decode_ref(reader)?)
                     } else {
                         None
                     };
-                    Self::InstallHook { tag, bepinex }
+                    Self::InstallHook {
+                        tag: field_tag,
+                        bepinex: field_bepinex,
+                    }
                 }
                 4 => {
                     let flags = [reader.read_flags(1)?];
-                    let path: &'a str = {
+                    let field_path: &'a str = {
                         const VALIDATION: Validation = Validation::Length {
                             min: 1,
                             max: 4096,
@@ -719,7 +764,7 @@ impl<'a> BorrowDecode<'a, Binary> for GameChangeRef<'a> {
                         >::decode_ref_with_validation(reader, &VALIDATION)
                             .map_err(|error| error.prepend_field_position(0))?
                     };
-                    let bepinex: Option<super::greyhack_setup::BepInExMajor> = if flags[0]
+                    let field_bepinex: Option<super::greyhack_setup::BepInExMajor> = if flags[0]
                         & 1 != 0
                     {
                         Some(BorrowDecode::<Binary>::decode_ref(reader)?)
@@ -727,13 +772,13 @@ impl<'a> BorrowDecode<'a, Binary> for GameChangeRef<'a> {
                         None
                     };
                     Self::InstallHookAssembly {
-                        path,
-                        bepinex,
+                        path: field_path,
+                        bepinex: field_bepinex,
                     }
                 }
                 5 => Self::RemoveHook,
                 6 => {
-                    let port: u16 = {
+                    let field_port: u16 = {
                         const VALIDATION: Validation = Validation::Integer {
                             min: 1,
                             max: i128::MAX,
@@ -743,10 +788,10 @@ impl<'a> BorrowDecode<'a, Binary> for GameChangeRef<'a> {
                         >::decode_ref_with_validation(reader, &VALIDATION)
                             .map_err(|error| error.prepend_field_position(0))?
                     };
-                    Self::SetPort { port }
+                    Self::SetPort { port: field_port }
                 }
                 7 => {
-                    let features: Vec<super::greyhack_setup::Feature> = {
+                    let field_features: Vec<super::greyhack_setup::Feature> = {
                         const VALIDATION: Validation = Validation::Items {
                             min: 0,
                             max: 16,
@@ -757,7 +802,9 @@ impl<'a> BorrowDecode<'a, Binary> for GameChangeRef<'a> {
                         >::decode_ref_with_validation(reader, &VALIDATION)
                             .map_err(|error| error.prepend_field_position(0))?
                     };
-                    Self::SetFeatures { features }
+                    Self::SetFeatures {
+                        features: field_features,
+                    }
                 }
                 8 => Self::RemoveDuplicateSteamApi,
                 index => {
@@ -779,38 +826,47 @@ impl<'a> BorrowDecode<'a, Binary> for GameChangeRef<'a> {
     }
 }
 
-impl<'a> GameChangeRef<'a> {
+impl GameChangeRef<'_> {
     #[must_use]
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     pub fn into_owned(self) -> GameChange {
         match self {
-            Self::InstallBepInEx { major } => {
+            Self::InstallBepInEx { major: field_major } => {
                 GameChange::InstallBepInEx {
-                    major,
+                    major: field_major,
                 }
             }
-            Self::InstallBepInExArchive { path } => {
+            Self::InstallBepInExArchive { path: field_path } => {
                 GameChange::InstallBepInExArchive {
-                    path: String::from(path),
+                    path: String::from(field_path),
                 }
             }
             Self::RemoveBepInEx => GameChange::RemoveBepInEx,
-            Self::InstallHook { tag, bepinex } => {
+            Self::InstallHook { tag: field_tag, bepinex: field_bepinex } => {
                 GameChange::InstallHook {
-                    tag: tag.map(|value| value.into_owned()),
-                    bepinex,
+                    tag: field_tag
+                        .map(super::greyhack_setup::HookReleaseTagRef::into_owned),
+                    bepinex: field_bepinex,
                 }
             }
-            Self::InstallHookAssembly { path, bepinex } => {
+            Self::InstallHookAssembly { path: field_path, bepinex: field_bepinex } => {
                 GameChange::InstallHookAssembly {
-                    path: String::from(path),
-                    bepinex,
+                    path: String::from(field_path),
+                    bepinex: field_bepinex,
                 }
             }
             Self::RemoveHook => GameChange::RemoveHook,
-            Self::SetPort { port } => GameChange::SetPort { port },
-            Self::SetFeatures { features } => {
+            Self::SetPort { port: field_port } => {
+                GameChange::SetPort {
+                    port: field_port,
+                }
+            }
+            Self::SetFeatures { features: field_features } => {
                 GameChange::SetFeatures {
-                    features,
+                    features: field_features,
                 }
             }
             Self::RemoveDuplicateSteamApi => GameChange::RemoveDuplicateSteamApi,
@@ -837,9 +893,13 @@ impl Metadata for DoctorFailure {
 }
 
 impl AsValueRef for DoctorFailure {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn as_value_ref(&self) -> ValueRef<'_> {
         match self {
-            Self::Failure { message } => {
+            Self::Failure { message: field_message } => {
                 ValueRef::Variant {
                     name: "Failure",
                     tags: &[],
@@ -849,10 +909,10 @@ impl AsValueRef for DoctorFailure {
                             tags: &[],
                         },
                     ],
-                    values: vec![AsValueRef::as_value_ref(message)],
+                    values: vec![AsValueRef::as_value_ref(field_message)],
                 }
             }
-            Self::Unavailable { message } => {
+            Self::Unavailable { message: field_message } => {
                 ValueRef::Variant {
                     name: "Unavailable",
                     tags: &[],
@@ -862,7 +922,7 @@ impl AsValueRef for DoctorFailure {
                             tags: &[],
                         },
                     ],
-                    values: vec![AsValueRef::as_value_ref(message)],
+                    values: vec![AsValueRef::as_value_ref(field_message)],
                 }
             }
         }
@@ -870,15 +930,19 @@ impl AsValueRef for DoctorFailure {
 }
 
 impl Encode<Binary> for DoctorFailure {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn encode(&self, writer: &mut BinaryWriter) -> Result<(), typecast_binary::Error> {
         match self {
-            Self::Failure { message } => {
+            Self::Failure { message: field_message } => {
                 writer.write_u32(0);
-                Encode::<Binary>::encode(message, writer)?;
+                Encode::<Binary>::encode(field_message, writer)?;
             }
-            Self::Unavailable { message } => {
+            Self::Unavailable { message: field_message } => {
                 writer.write_u32(1);
-                Encode::<Binary>::encode(message, writer)?;
+                Encode::<Binary>::encode(field_message, writer)?;
             }
         }
         Ok(())
@@ -886,16 +950,24 @@ impl Encode<Binary> for DoctorFailure {
 }
 
 impl Decode<Binary> for DoctorFailure {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
         Ok(
             match reader.read_u32()? {
                 0 => {
-                    let message: String = Decode::<Binary>::decode(reader)?;
-                    Self::Failure { message }
+                    let field_message: String = Decode::<Binary>::decode(reader)?;
+                    Self::Failure {
+                        message: field_message,
+                    }
                 }
                 1 => {
-                    let message: String = Decode::<Binary>::decode(reader)?;
-                    Self::Unavailable { message }
+                    let field_message: String = Decode::<Binary>::decode(reader)?;
+                    Self::Unavailable {
+                        message: field_message,
+                    }
                 }
                 index => {
                     return Err(
@@ -928,18 +1000,30 @@ pub enum DoctorFailureRef<'a> {
 }
 
 impl<'a> BorrowDecode<'a, Binary> for DoctorFailureRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
         Ok(
             match reader.read_u32()? {
                 0 => {
-                    let message: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    Self::Failure { message }
+                    let field_message: &'a str = BorrowDecode::<
+                        Binary,
+                    >::decode_ref(reader)?;
+                    Self::Failure {
+                        message: field_message,
+                    }
                 }
                 1 => {
-                    let message: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-                    Self::Unavailable { message }
+                    let field_message: &'a str = BorrowDecode::<
+                        Binary,
+                    >::decode_ref(reader)?;
+                    Self::Unavailable {
+                        message: field_message,
+                    }
                 }
                 index => {
                     return Err(
@@ -960,18 +1044,22 @@ impl<'a> BorrowDecode<'a, Binary> for DoctorFailureRef<'a> {
     }
 }
 
-impl<'a> DoctorFailureRef<'a> {
+impl DoctorFailureRef<'_> {
     #[must_use]
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     pub fn into_owned(self) -> DoctorFailure {
         match self {
-            Self::Failure { message } => {
+            Self::Failure { message: field_message } => {
                 DoctorFailure::Failure {
-                    message: String::from(message),
+                    message: String::from(field_message),
                 }
             }
-            Self::Unavailable { message } => {
+            Self::Unavailable { message: field_message } => {
                 DoctorFailure::Unavailable {
-                    message: String::from(message),
+                    message: String::from(field_message),
                 }
             }
         }
@@ -994,11 +1082,11 @@ impl Metadata for Doctor {
 
 impl Protocol for Doctor {
     const CHANNEL: &'static str = "greybel-doctor";
-    const CHANNEL_ID: u32 = 1311799755;
+    const CHANNEL_ID: u32 = 1_311_799_755;
     const VERSION: Version = Version { major: 1, minor: 0 };
     const VERSIONS: &'static [VersionInfo] = &[
         VersionInfo {
-            fingerprint: 2015826238,
+            fingerprint: 2_015_826_238,
             status: VersionStatus::Current,
         },
     ];
@@ -1104,12 +1192,12 @@ impl Encode<Binary> for Check {
 
 impl Decode<Binary> for Check {
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let context: DoctorContext = {
+        let field_context: DoctorContext = {
             const VALIDATION: Validation = Validation::Any;
             ValidatedDecode::<Binary>::decode_with_validation(reader, &VALIDATION)
                 .map_err(|error| error.prepend_field_position(0))?
         };
-        Ok(Self { context })
+        Ok(Self { context: field_context })
     }
 }
 
@@ -1120,6 +1208,43 @@ impl ValidatedDecode<Binary> for Check {
     ) -> Result<Self, typecast_binary::Error> {
         Decode::<Binary>::decode(reader)
     }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct CheckRef<'a> {
+    pub context: DoctorContextRef<'a>,
+}
+
+impl<'a> BorrowDecode<'a, Binary> for CheckRef<'a> {
+    fn decode_ref(
+        reader: &mut BinaryReader<'a>,
+    ) -> Result<Self, typecast_binary::Error> {
+        let field_context: DoctorContextRef<'a> = {
+            const VALIDATION: Validation = Validation::Any;
+            BorrowDecode::<Binary>::decode_ref_with_validation(reader, &VALIDATION)
+                .map_err(|error| error.prepend_field_position(0))?
+        };
+        Ok(Self { context: field_context })
+    }
+    fn decode_ref_with_validation(
+        reader: &mut BinaryReader<'a>,
+        _: &Validation,
+    ) -> Result<Self, typecast_binary::Error> {
+        BorrowDecode::<Binary>::decode_ref(reader)
+    }
+}
+
+impl CheckRef<'_> {
+    #[must_use]
+    pub fn into_owned(self) -> Check {
+        Check {
+            context: self.context.into_owned(),
+        }
+    }
+}
+
+impl RequestMessage for Check {
+    type Ref<'a> = CheckRef<'a>;
 }
 
 impl Message for Check {
@@ -1189,14 +1314,21 @@ impl Encode<Binary> for ApplyFix {
 }
 
 impl Decode<Binary> for ApplyFix {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let fix: super::doctor::Fix = Decode::<Binary>::decode(reader)?;
-        let context: DoctorContext = {
+        let field_fix: super::doctor::Fix = Decode::<Binary>::decode(reader)?;
+        let field_context: DoctorContext = {
             const VALIDATION: Validation = Validation::Any;
             ValidatedDecode::<Binary>::decode_with_validation(reader, &VALIDATION)
                 .map_err(|error| error.prepend_field_position(1))?
         };
-        Ok(Self { fix, context })
+        Ok(Self {
+            fix: field_fix,
+            context: field_context,
+        })
     }
 }
 
@@ -1207,6 +1339,55 @@ impl ValidatedDecode<Binary> for ApplyFix {
     ) -> Result<Self, typecast_binary::Error> {
         Decode::<Binary>::decode(reader)
     }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct ApplyFixRef<'a> {
+    pub fix: super::doctor::FixRef<'a>,
+    pub context: DoctorContextRef<'a>,
+}
+
+impl<'a> BorrowDecode<'a, Binary> for ApplyFixRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
+    fn decode_ref(
+        reader: &mut BinaryReader<'a>,
+    ) -> Result<Self, typecast_binary::Error> {
+        let field_fix: super::doctor::FixRef<'a> = BorrowDecode::<
+            Binary,
+        >::decode_ref(reader)?;
+        let field_context: DoctorContextRef<'a> = {
+            const VALIDATION: Validation = Validation::Any;
+            BorrowDecode::<Binary>::decode_ref_with_validation(reader, &VALIDATION)
+                .map_err(|error| error.prepend_field_position(1))?
+        };
+        Ok(Self {
+            fix: field_fix,
+            context: field_context,
+        })
+    }
+    fn decode_ref_with_validation(
+        reader: &mut BinaryReader<'a>,
+        _: &Validation,
+    ) -> Result<Self, typecast_binary::Error> {
+        BorrowDecode::<Binary>::decode_ref(reader)
+    }
+}
+
+impl ApplyFixRef<'_> {
+    #[must_use]
+    pub fn into_owned(self) -> ApplyFix {
+        ApplyFix {
+            fix: self.fix.into_owned(),
+            context: self.context.into_owned(),
+        }
+    }
+}
+
+impl RequestMessage for ApplyFix {
+    type Ref<'a> = ApplyFixRef<'a>;
 }
 
 impl Message for ApplyFix {
@@ -1222,7 +1403,7 @@ pub struct DescribeGame<'a> {
     pub game: Option<Cow<'a, str>>,
 }
 
-impl<'a> Validatable for DescribeGame<'a> {
+impl Validatable for DescribeGame<'_> {
     fn validate(&self, _: &Validation) -> Result<(), ValidationError> {
         {
             const VALIDATION: Validation = Validation::Length {
@@ -1237,7 +1418,7 @@ impl<'a> Validatable for DescribeGame<'a> {
     }
 }
 
-impl<'a> Metadata for DescribeGame<'a> {
+impl Metadata for DescribeGame<'_> {
     const TAGS: &'static [Tag] = &[];
     const FIELDS: &'static [FieldMetadata] = &[
         FieldMetadata {
@@ -1247,7 +1428,7 @@ impl<'a> Metadata for DescribeGame<'a> {
     ];
 }
 
-impl<'a> FieldAccess for DescribeGame<'a> {
+impl FieldAccess for DescribeGame<'_> {
     fn fields(&self) -> &'static [FieldMetadata] {
         Self::FIELDS
     }
@@ -1259,13 +1440,13 @@ impl<'a> FieldAccess for DescribeGame<'a> {
     }
 }
 
-impl<'a> AsValueRef for DescribeGame<'a> {
+impl AsValueRef for DescribeGame<'_> {
     fn as_value_ref(&self) -> ValueRef<'_> {
         ValueRef::Struct(self)
     }
 }
 
-impl<'a> Encode<Binary> for DescribeGame<'a> {
+impl Encode<Binary> for DescribeGame<'_> {
     fn encode(&self, writer: &mut BinaryWriter) -> Result<(), typecast_binary::Error> {
         let mut flags = [0; 1];
         if self.game.is_some() {
@@ -1282,7 +1463,7 @@ impl<'a> Encode<Binary> for DescribeGame<'a> {
 impl<'a> Decode<Binary> for DescribeGame<'a> {
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(1)?];
-        let game: Option<Cow<'a, str>> = if flags[0] & 1 != 0 {
+        let field_game: Option<Cow<'a, str>> = if flags[0] & 1 != 0 {
             Some({
                 const VALIDATION: Validation = Validation::Length {
                     min: 0,
@@ -1295,17 +1476,64 @@ impl<'a> Decode<Binary> for DescribeGame<'a> {
         } else {
             None
         };
-        Ok(Self { game })
+        Ok(Self { game: field_game })
     }
 }
 
-impl<'a> ValidatedDecode<Binary> for DescribeGame<'a> {
+impl ValidatedDecode<Binary> for DescribeGame<'_> {
     fn decode_with_validation(
         reader: &mut BinaryReader<'_>,
         _: &Validation,
     ) -> Result<Self, typecast_binary::Error> {
         Decode::<Binary>::decode(reader)
     }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct DescribeGameRef<'a> {
+    /// If absent, the doctor searches `GREY_HACK_PATH`, then the Steam libraries.
+    pub game: Option<&'a str>,
+}
+
+impl<'a> BorrowDecode<'a, Binary> for DescribeGameRef<'a> {
+    fn decode_ref(
+        reader: &mut BinaryReader<'a>,
+    ) -> Result<Self, typecast_binary::Error> {
+        let flags = [reader.read_flags(1)?];
+        let field_game: Option<&'a str> = if flags[0] & 1 != 0 {
+            Some({
+                const VALIDATION: Validation = Validation::Length {
+                    min: 0,
+                    max: 4096,
+                    pattern: None,
+                };
+                BorrowDecode::<Binary>::decode_ref_with_validation(reader, &VALIDATION)
+                    .map_err(|error| error.prepend_field_position(0))?
+            })
+        } else {
+            None
+        };
+        Ok(Self { game: field_game })
+    }
+    fn decode_ref_with_validation(
+        reader: &mut BinaryReader<'a>,
+        _: &Validation,
+    ) -> Result<Self, typecast_binary::Error> {
+        BorrowDecode::<Binary>::decode_ref(reader)
+    }
+}
+
+impl DescribeGameRef<'_> {
+    #[must_use]
+    pub fn into_owned(self) -> DescribeGame<'static> {
+        DescribeGame {
+            game: self.game.map(|value| Cow::Owned(String::from(value))),
+        }
+    }
+}
+
+impl RequestMessage for DescribeGame<'_> {
+    type Ref<'a> = DescribeGameRef<'a>;
 }
 
 impl Message for DescribeGame<'_> {
@@ -1323,7 +1551,7 @@ pub struct ChangeGame<'a> {
     pub change: GameChange,
 }
 
-impl<'a> Validatable for ChangeGame<'a> {
+impl Validatable for ChangeGame<'_> {
     fn validate(&self, _: &Validation) -> Result<(), ValidationError> {
         {
             const VALIDATION: Validation = Validation::Length {
@@ -1343,7 +1571,7 @@ impl<'a> Validatable for ChangeGame<'a> {
     }
 }
 
-impl<'a> Metadata for ChangeGame<'a> {
+impl Metadata for ChangeGame<'_> {
     const TAGS: &'static [Tag] = &[];
     const FIELDS: &'static [FieldMetadata] = &[
         FieldMetadata {
@@ -1357,7 +1585,7 @@ impl<'a> Metadata for ChangeGame<'a> {
     ];
 }
 
-impl<'a> FieldAccess for ChangeGame<'a> {
+impl FieldAccess for ChangeGame<'_> {
     fn fields(&self) -> &'static [FieldMetadata] {
         Self::FIELDS
     }
@@ -1370,13 +1598,13 @@ impl<'a> FieldAccess for ChangeGame<'a> {
     }
 }
 
-impl<'a> AsValueRef for ChangeGame<'a> {
+impl AsValueRef for ChangeGame<'_> {
     fn as_value_ref(&self) -> ValueRef<'_> {
         ValueRef::Struct(self)
     }
 }
 
-impl<'a> Encode<Binary> for ChangeGame<'a> {
+impl Encode<Binary> for ChangeGame<'_> {
     fn encode(&self, writer: &mut BinaryWriter) -> Result<(), typecast_binary::Error> {
         let mut flags = [0; 1];
         if self.game.is_some() {
@@ -1392,9 +1620,13 @@ impl<'a> Encode<Binary> for ChangeGame<'a> {
 }
 
 impl<'a> Decode<Binary> for ChangeGame<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
         let flags = [reader.read_flags(1)?];
-        let game: Option<Cow<'a, str>> = if flags[0] & 1 != 0 {
+        let field_game: Option<Cow<'a, str>> = if flags[0] & 1 != 0 {
             Some({
                 const VALIDATION: Validation = Validation::Length {
                     min: 0,
@@ -1407,22 +1639,86 @@ impl<'a> Decode<Binary> for ChangeGame<'a> {
         } else {
             None
         };
-        let change: GameChange = {
+        let field_change: GameChange = {
             const VALIDATION: Validation = Validation::Any;
             ValidatedDecode::<Binary>::decode_with_validation(reader, &VALIDATION)
                 .map_err(|error| error.prepend_field_position(1))?
         };
-        Ok(Self { game, change })
+        Ok(Self {
+            game: field_game,
+            change: field_change,
+        })
     }
 }
 
-impl<'a> ValidatedDecode<Binary> for ChangeGame<'a> {
+impl ValidatedDecode<Binary> for ChangeGame<'_> {
     fn decode_with_validation(
         reader: &mut BinaryReader<'_>,
         _: &Validation,
     ) -> Result<Self, typecast_binary::Error> {
         Decode::<Binary>::decode(reader)
     }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct ChangeGameRef<'a> {
+    /// If absent, the doctor searches `GREY_HACK_PATH`, then the Steam libraries.
+    pub game: Option<&'a str>,
+    pub change: GameChangeRef<'a>,
+}
+
+impl<'a> BorrowDecode<'a, Binary> for ChangeGameRef<'a> {
+    #[allow(
+        clippy::similar_names,
+        reason = "bindings preserve the schema's field names"
+    )]
+    fn decode_ref(
+        reader: &mut BinaryReader<'a>,
+    ) -> Result<Self, typecast_binary::Error> {
+        let flags = [reader.read_flags(1)?];
+        let field_game: Option<&'a str> = if flags[0] & 1 != 0 {
+            Some({
+                const VALIDATION: Validation = Validation::Length {
+                    min: 0,
+                    max: 4096,
+                    pattern: None,
+                };
+                BorrowDecode::<Binary>::decode_ref_with_validation(reader, &VALIDATION)
+                    .map_err(|error| error.prepend_field_position(0))?
+            })
+        } else {
+            None
+        };
+        let field_change: GameChangeRef<'a> = {
+            const VALIDATION: Validation = Validation::Any;
+            BorrowDecode::<Binary>::decode_ref_with_validation(reader, &VALIDATION)
+                .map_err(|error| error.prepend_field_position(1))?
+        };
+        Ok(Self {
+            game: field_game,
+            change: field_change,
+        })
+    }
+    fn decode_ref_with_validation(
+        reader: &mut BinaryReader<'a>,
+        _: &Validation,
+    ) -> Result<Self, typecast_binary::Error> {
+        BorrowDecode::<Binary>::decode_ref(reader)
+    }
+}
+
+impl ChangeGameRef<'_> {
+    #[must_use]
+    pub fn into_owned(self) -> ChangeGame<'static> {
+        ChangeGame {
+            game: self.game.map(|value| Cow::Owned(String::from(value))),
+            change: self.change.into_owned(),
+        }
+    }
+}
+
+impl RequestMessage for ChangeGame<'_> {
+    type Ref<'a> = ChangeGameRef<'a>;
 }
 
 impl Message for ChangeGame<'_> {
@@ -1437,13 +1733,13 @@ pub struct Progress<'a> {
     pub text: Cow<'a, str>,
 }
 
-impl<'a> Validatable for Progress<'a> {
+impl Validatable for Progress<'_> {
     fn validate(&self, _: &Validation) -> Result<(), ValidationError> {
         Ok(())
     }
 }
 
-impl<'a> Metadata for Progress<'a> {
+impl Metadata for Progress<'_> {
     const TAGS: &'static [Tag] = &[];
     const FIELDS: &'static [FieldMetadata] = &[
         FieldMetadata {
@@ -1453,7 +1749,7 @@ impl<'a> Metadata for Progress<'a> {
     ];
 }
 
-impl<'a> FieldAccess for Progress<'a> {
+impl FieldAccess for Progress<'_> {
     fn fields(&self) -> &'static [FieldMetadata] {
         Self::FIELDS
     }
@@ -1465,13 +1761,13 @@ impl<'a> FieldAccess for Progress<'a> {
     }
 }
 
-impl<'a> AsValueRef for Progress<'a> {
+impl AsValueRef for Progress<'_> {
     fn as_value_ref(&self) -> ValueRef<'_> {
         ValueRef::Struct(self)
     }
 }
 
-impl<'a> Encode<Binary> for Progress<'a> {
+impl Encode<Binary> for Progress<'_> {
     fn encode(&self, writer: &mut BinaryWriter) -> Result<(), typecast_binary::Error> {
         Encode::<Binary>::encode(&self.text, writer)?;
         Ok(())
@@ -1480,12 +1776,12 @@ impl<'a> Encode<Binary> for Progress<'a> {
 
 impl<'a> Decode<Binary> for Progress<'a> {
     fn decode(reader: &mut BinaryReader<'_>) -> Result<Self, typecast_binary::Error> {
-        let text: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
-        Ok(Self { text })
+        let field_text: Cow<'a, str> = Decode::<Binary>::decode(reader)?;
+        Ok(Self { text: field_text })
     }
 }
 
-impl<'a> ValidatedDecode<Binary> for Progress<'a> {
+impl ValidatedDecode<Binary> for Progress<'_> {
     fn decode_with_validation(
         reader: &mut BinaryReader<'_>,
         _: &Validation,
@@ -1503,8 +1799,8 @@ impl<'a> BorrowDecode<'a, Binary> for ProgressRef<'a> {
     fn decode_ref(
         reader: &mut BinaryReader<'a>,
     ) -> Result<Self, typecast_binary::Error> {
-        let text: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
-        Ok(Self { text })
+        let field_text: &'a str = BorrowDecode::<Binary>::decode_ref(reader)?;
+        Ok(Self { text: field_text })
     }
     fn decode_ref_with_validation(
         reader: &mut BinaryReader<'a>,
@@ -1514,7 +1810,7 @@ impl<'a> BorrowDecode<'a, Binary> for ProgressRef<'a> {
     }
 }
 
-impl<'a> ProgressRef<'a> {
+impl ProgressRef<'_> {
     #[must_use]
     pub fn into_owned(self) -> Progress<'static> {
         Progress {
@@ -1631,7 +1927,7 @@ pub trait CheckerRouter: 'static {
 
 pub fn attach_dispatch<D: Driver, T: Dispatch, C: Codec>(
     channel: &Channel<Checker, D, C>,
-    dispatch: Rc<T>,
+    dispatch: &Rc<T>,
 )
 where
     Check: Message<
@@ -1656,28 +1952,28 @@ where
         > + InboundMessage<C>,
 {
     {
-        let dispatch = Rc::clone(&dispatch);
+        let dispatch = Rc::clone(dispatch);
         channel
             .handle(move |message: Check, responder, next| {
                 Rc::clone(&dispatch).dispatch_message(message, responder, next);
             });
     }
     {
-        let dispatch = Rc::clone(&dispatch);
+        let dispatch = Rc::clone(dispatch);
         channel
             .handle(move |message: ApplyFix, responder, next| {
                 Rc::clone(&dispatch).dispatch_message(message, responder, next);
             });
     }
     {
-        let dispatch = Rc::clone(&dispatch);
+        let dispatch = Rc::clone(dispatch);
         channel
             .handle(move |message: DescribeGame<'static>, responder, next| {
                 Rc::clone(&dispatch).dispatch_message(message, responder, next);
             });
     }
     {
-        let dispatch = Rc::clone(&dispatch);
+        let dispatch = Rc::clone(dispatch);
         channel
             .handle(move |message: ChangeGame<'static>, responder, next| {
                 Rc::clone(&dispatch).dispatch_message(message, responder, next);
@@ -1685,7 +1981,15 @@ where
     }
 }
 
+#[allow(
+    clippy::trivially_copy_pass_by_ref,
+    reason = "every message is sent by reference, whatever its size"
+)]
 pub trait CheckerChannel {
+    /// # Errors
+    ///
+    /// Fails when the channel doesn't take the message: it is closed or at a limit, or the message
+    /// doesn't encode.
     fn send_progress(
         &self,
         message: &Progress<'_>,

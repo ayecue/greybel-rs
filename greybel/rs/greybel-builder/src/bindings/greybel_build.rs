@@ -30,10 +30,10 @@ impl Validatable for SourceMapIndex {
         {
             const VALIDATION: Validation = Validation::Entries {
                 min: 0,
-                max: 4294967295,
+                max: 4_294_967_295,
                 key: &Validation::Length {
                     min: 0,
-                    max: 4294967295,
+                    max: 4_294_967_295,
                     pattern: None,
                 },
                 value: &Validation::Any,
@@ -107,19 +107,17 @@ impl SourceMapIndexJsonFieldTable {
             "files" => {
                 const VALIDATION: Validation = Validation::Entries {
                     min: 0,
-                    max: 4294967295,
+                    max: 4_294_967_295,
                     key: &Validation::Length {
                         min: 0,
-                        max: 4294967295,
+                        max: 4_294_967_295,
                         pattern: None,
                     },
                     value: &Validation::Any,
                 };
                 reader.read_field(&mut self.files, &VALIDATION)?;
             }
-            _ => {
-                return Ok(false);
-            }
+            _ => return Ok(false),
         }
         Ok(true)
     }
