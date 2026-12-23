@@ -2,8 +2,9 @@ use std::cell::RefCell;
 use std::rc::Rc;
 use std::sync::Arc;
 use std::thread;
+use std::time::Duration;
 
-use duplex_core::{Channel, ChannelOptions, ErrorCode};
+use duplex_core::{Channel, ChannelOptions, Driver, ErrorCode, Transport};
 use duplex_driver_stream::StreamDriver;
 use tokio::net::TcpStream;
 use tokio::sync::{mpsc, oneshot};
@@ -17,11 +18,16 @@ use crate::protocol::greyhack::Greybel;
 pub(crate) type SendOperation =
     Box<dyn FnOnce(&Channel<Greybel, StreamDriver>) -> Result<(), duplex_core::Error> + Send>;
 
+/// A hook that stops reading must not block shutdown.
+const FLUSH_TIMEOUT: Duration = Duration::from_secs(2);
+const FLUSH_INTERVAL: Duration = Duration::from_millis(1);
+
 type Delivery = (SendOperation, oneshot::Sender<Result<(), ClientError>>);
 
 #[derive(Debug)]
 pub(crate) struct Connection {
     requests: mpsc::UnboundedSender<Delivery>,
+    completion: oneshot::Receiver<()>,
 }
 
 impl Connection {
@@ -31,11 +37,13 @@ impl Connection {
     ) -> Result<Self, ClientError> {
         let (ready, acknowledgement) = oneshot::channel();
         let (requests, deliveries) = mpsc::unbounded_channel();
+        let (completion_sender, completion) = oneshot::channel();
         let options = options.clone();
 
         thread::Builder::new()
             .name("greyhack message hook".to_owned())
             .spawn(move || {
+                let _completion_sender = completion_sender;
                 let runtime = match tokio::runtime::Builder::new_current_thread()
                     .enable_all()
                     .build()
@@ -59,7 +67,16 @@ impl Connection {
             .await
             .map_err(|_| ClientError::Disconnect)??;
 
-        Ok(Self { requests })
+        Ok(Self {
+            requests,
+            completion,
+        })
+    }
+
+    pub(crate) async fn close(self) {
+        drop(self.requests);
+
+        let _ = self.completion.await;
     }
 
     pub(crate) async fn send(&self, outbound: SendOperation) -> Result<(), ClientError> {
@@ -71,6 +88,21 @@ impl Connection {
 
         outcome.await.map_err(|_| ClientError::Disconnect)?
     }
+}
+
+/// Dropping the transport discards what its driver has not written yet.
+async fn flush(transport: &Transport<StreamDriver>) {
+    let _ = tokio::time::timeout(FLUSH_TIMEOUT, async {
+        loop {
+            // The channel passes messages to the driver in a deferred task.
+            tokio::time::sleep(FLUSH_INTERVAL).await;
+
+            if transport.driver().queued_bytes() == 0 {
+                break;
+            }
+        }
+    })
+    .await;
 }
 
 async fn connect(options: &ClientOptions) -> Result<TcpStream, ClientError> {
@@ -144,7 +176,10 @@ async fn run(
                     let _ = reply.send(outbound(&channel).map_err(ClientError::from));
                 }
                 None => {
+                    // The .NET message hook discards notifications received in the same batch as the close.
+                    flush(&transport).await;
                     channel.close(ErrorCode::ClosedChannel);
+                    flush(&transport).await;
                     break;
                 }
             },

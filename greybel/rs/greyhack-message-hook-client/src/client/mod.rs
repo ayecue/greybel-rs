@@ -218,8 +218,13 @@ impl Client {
     }
 
     pub async fn shutdown(&self) {
-        self.inner.connection.lock().await.take();
+        let connection = self.inner.connection.lock().await.take();
+
         self.inner.hub.close(None);
+
+        if let Some(connection) = connection {
+            connection.close().await;
+        }
     }
 
     fn generate_id(&self) -> String {

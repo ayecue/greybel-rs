@@ -2,12 +2,14 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use greybel_test_support::port::PortProbe;
+use greyhack_message_hook_client::protocol::greyhack::DeploySessionRpc;
 use greyhack_message_hook_client::protocol::provider::{
     ContextCompletionRpc, MessageHookNotification, ProfileSupportRpc,
 };
 use greyhack_message_hook_client::{
     Client, ClientError, ClientOptions, GreybelNotification, Payload,
 };
+use typedef_core::Bytes;
 
 use crate::support::{
     CONTEXT_STEP_EVENTS, MockMessageHook, PID, connect, connect_context, create_context_options,
@@ -43,6 +45,33 @@ async fn should_return_the_profile_capability() {
 
     client.shutdown().await;
     assert_eq!(capability.version, 1);
+}
+
+#[tokio::test]
+async fn should_deliver_a_message_sent_right_before_the_shutdown() {
+    // The 8 MiB script exceeds the socket buffers, so the driver needs multiple writes.
+    const SCRIPT_BYTES: usize = 8 * 1024 * 1024;
+
+    let (client, mut rx) = connect(Arc::new(|_| Vec::new()), None).await;
+
+    client
+        .send(&DeploySessionRpc {
+            session_id: "session".into(),
+            script: Bytes(vec![0; SCRIPT_BYTES]),
+            arguments: Vec::new().into(),
+            title: None,
+        })
+        .await
+        .unwrap();
+    client.shutdown().await;
+
+    let message = tokio::time::timeout(Duration::from_secs(10), rx.recv())
+        .await
+        .expect("the hook receives the message in time");
+
+    assert!(
+        matches!(&message, Some(MessageHookNotification::DeploySessionRpc(session)) if session.script.0.len() == SCRIPT_BYTES)
+    );
 }
 
 #[tokio::test]
