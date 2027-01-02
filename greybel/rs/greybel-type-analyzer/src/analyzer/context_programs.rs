@@ -230,12 +230,30 @@ impl<'w> ContextSearch<'w> {
     }
 
     /// Those of `other_roots` in which a value of the searched type can reach a receiver through a file that is not
-    /// known yet. At most `MAX_CONTEXT_PROGRAMS`.
+    /// known yet. At most `limit`.
     pub(crate) fn find_source_roots(
         &mut self,
         other_roots: Vec<SourceFile>,
         sources: &[TypeSources],
+        limit: usize,
     ) -> Vec<SourceFile> {
+        let active: Vec<&TypeSources> = sources
+            .iter()
+            .filter(|sources| {
+                !sources.owners.is_empty()
+                    && (!sources.assigned.is_empty() || !sources.called.is_empty())
+            })
+            .collect();
+
+        if active.is_empty() || limit == 0 {
+            return Vec::new();
+        }
+
+        let owner_needles: Vec<String> = active
+            .iter()
+            .flat_map(|sources| sources.owners.iter())
+            .map(|owner| owner.replace('"', "\"\""))
+            .collect();
         let db = self.analyzer.workspace.db();
         let mut program_files: FxHashSet<SourceFile> = FxHashSet::default();
         let mut roots = Vec::new();
@@ -250,6 +268,17 @@ impl<'w> ContextSearch<'w> {
                 .difference(&self.known_files)
                 .copied()
                 .collect();
+            let may_contain_owner = files.iter().any(|file| {
+                file.text(db).as_ref().is_some_and(|text| {
+                    owner_needles
+                        .iter()
+                        .any(|needle| text.contains(needle.as_str()))
+                })
+            });
+
+            if !may_contain_owner {
+                continue;
+            }
 
             for &file in &files {
                 self.file_names.entry(file).or_insert_with(|| {
@@ -265,7 +294,7 @@ impl<'w> ContextSearch<'w> {
                 .filter_map(|file| self.file_names.get(file))
                 .collect();
 
-            if sources
+            if active
                 .iter()
                 .any(|sources| FileNames::can_reach(&names, sources))
             {
@@ -273,7 +302,7 @@ impl<'w> ContextSearch<'w> {
                 roots.push(root);
             }
 
-            if roots.len() == Analyzer::MAX_CONTEXT_PROGRAMS {
+            if roots.len() == limit {
                 break;
             }
         }

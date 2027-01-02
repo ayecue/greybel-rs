@@ -219,7 +219,7 @@ impl Analyzer<'_> {
 
     /// The variable of the last `module.exports = variable` or `= @variable`, unless a later assignment replaces it with
     /// another value.
-    fn exported_variable(ast: &Ast) -> Option<NodeId> {
+    pub(crate) fn exported_variable(ast: &Ast) -> Option<NodeId> {
         ast.body()
             .iter()
             .rev()

@@ -77,6 +77,7 @@ impl<'w> ReferenceSearch<'w> {
         offset: u32,
     ) -> (ReferenceSet, Vec<(&'w Analysis, FxHashSet<SlotId>)>) {
         let mut extra_roots: Vec<SourceFile> = Vec::new();
+        let mut source_roots_remaining = Analyzer::MAX_CONTEXT_PROGRAMS;
         let mut next = 0;
 
         self.starts.push((file, Start::Offset(offset)));
@@ -85,13 +86,26 @@ impl<'w> ReferenceSearch<'w> {
             while let Some(&(file, start)) = self.starts.get(next) {
                 next += 1;
 
+                let name = self.start_name(file, start);
+
                 for (analysis, document) in self.analyzer.analyses_with_names(
                     file,
-                    self.start_name(file, start).as_deref(),
+                    name.as_deref(),
                     self.new_name.as_deref(),
                 ) {
                     self.searched_roots.extend(analysis.documents().first());
                     self.visit(analysis, document, start);
+                }
+
+                // Under `ImportFlow::Value`, an aliased `#import Other from "mod.src"` refers to `module.exports = Var`
+                // without mentioning `Var`.
+                if self.flow == ImportFlow::Value
+                    && self.is_exported_variable(file, name.as_deref())
+                {
+                    for (analysis, document) in self.analyzer.analyses_of_module_importers(file) {
+                        self.searched_roots.extend(analysis.documents().first());
+                        self.visit(analysis, document, start);
+                    }
                 }
 
                 // These programs were searched for other places, which may be linked to this one only there.
@@ -110,8 +124,9 @@ impl<'w> ReferenceSearch<'w> {
                 .filter(|root| !extra_roots.contains(root))
                 .collect();
 
-            if roots.is_empty() {
-                roots = self.find_source_roots();
+            if roots.is_empty() && source_roots_remaining > 0 {
+                roots = self.find_source_roots(source_roots_remaining);
+                source_roots_remaining = source_roots_remaining.saturating_sub(roots.len());
             }
 
             if roots.is_empty() {
@@ -134,6 +149,17 @@ impl<'w> ReferenceSearch<'w> {
         self.set.finish(&self.own_definitions);
 
         (self.set, self.analyses)
+    }
+
+    fn is_exported_variable(&self, file: SourceFile, name: Option<&str>) -> bool {
+        let Some(name) = name else {
+            return false;
+        };
+        let Some(ast) = file.parse(self.analyzer.workspace().db()).ast() else {
+            return false;
+        };
+
+        Analyzer::exported_variable(ast).is_some_and(|node| ast.name(node) == Some(name))
     }
 
     fn start_name(&self, file: SourceFile, start: Start<'w>) -> Option<Cow<'w, str>> {
@@ -162,8 +188,8 @@ impl<'w> ReferenceSearch<'w> {
 
     /// Programs that may give the receivers of the unresolved uses the searched type, analyzed at the same time. They
     /// need not contain the name.
-    fn find_source_roots(&self) -> Vec<SourceFile> {
-        if self.scope == LinkScope::Own || self.member_names.is_empty() {
+    fn find_source_roots(&self, limit: usize) -> Vec<SourceFile> {
+        if limit == 0 || self.scope == LinkScope::Own || self.member_names.is_empty() {
             return Vec::new();
         }
 
@@ -179,6 +205,12 @@ impl<'w> ReferenceSearch<'w> {
             }
         }
 
+        let known_files: FxHashSet<SourceFile> = self
+            .analyses
+            .iter()
+            .filter_map(|(analysis, _)| analysis.documents().first().copied())
+            .flat_map(|root| self.analyzer.collect_program_files(root))
+            .collect();
         let start_files: Vec<SourceFile> = self
             .starts
             .iter()
@@ -186,8 +218,13 @@ impl<'w> ReferenceSearch<'w> {
             .collect::<IndexSet<_, FxBuildHasher>>()
             .into_iter()
             .collect();
-        let mut context = ContextSearch::new(self.analyzer, analyses.keys().copied().collect());
+        let mut context = ContextSearch::new(self.analyzer, known_files);
         let other_roots = context.find_other_roots(&start_files, &self.searched_roots);
+
+        if other_roots.is_empty() {
+            return Vec::new();
+        }
+
         let other_files: FxHashSet<SourceFile> = other_roots
             .iter()
             .flat_map(|&root| {
@@ -252,6 +289,10 @@ impl<'w> ReferenceSearch<'w> {
             }
         }
 
+        if searches.is_empty() {
+            return Vec::new();
+        }
+
         for (&index, search) in &searches {
             let (analysis, slots) = &self.analyses[index];
 
@@ -266,7 +307,7 @@ impl<'w> ReferenceSearch<'w> {
         }
 
         let db = self.analyzer.workspace().db();
-        let roots = context.find_source_roots(other_roots, &[sources, reverse_sources]);
+        let roots = context.find_source_roots(other_roots, &[sources, reverse_sources], limit);
         let uris: Vec<Uri> = roots.iter().map(|root| root.uri(db).clone()).collect();
 
         self.analyzer.analyze_programs(&uris);

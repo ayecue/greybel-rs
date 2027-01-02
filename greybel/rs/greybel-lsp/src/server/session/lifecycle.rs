@@ -56,6 +56,7 @@ impl Server {
 
     pub(in crate::server) fn shutdown(&mut self) {
         self.state = State::Teardown;
+        self.fetch_handle.active_fetches.clear();
 
         let waiting_requests = self
             .requests_before_files

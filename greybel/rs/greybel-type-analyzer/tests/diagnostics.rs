@@ -1961,3 +1961,51 @@ fn should_report_a_declared_type_that_does_not_satisfy_a_template_bound() {
         )])
     );
 }
+
+#[test]
+fn should_report_self_of_an_instantiated_declared_type_and_overridden_members() {
+    let source = r#"// @type Output
+        // @property {list} lines
+        Output = {}
+
+        // @vtype Command
+        // @extends Output
+        // @property {string} session
+
+        // @param {Command} command
+        run = function(command)
+        end function
+
+        Output.emit = function(self)
+          run(self)
+        end function
+        out = new Output
+
+        // @vtype Base
+        // @property {string} value
+
+        // @vtype Child
+        // @extends Base
+        // @property {number} value
+
+        // @vtype StrHolder
+        // @property {string} value
+
+        // @param {StrHolder} holder
+        take = function(holder)
+        end function
+
+        // @param {Child} child
+        check = function(child)
+          take(child)
+        end function"#;
+    let workspace = with_document(Dialect::MiniScript, source);
+
+    assert_eq!(
+        messages_of_kind(&workspace, DiagnosticKind::CallSignatureMismatch),
+        to_owned_messages(&[
+            (14, "Argument 1 expects Command but got Output or map."),
+            (34, "Argument 1 expects StrHolder but got Child."),
+        ])
+    );
+}

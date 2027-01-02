@@ -75,36 +75,46 @@ impl<'w> Analyzer<'w> {
             .min(Self::MAX_PARALLELISM)
     }
 
-    /// Analyzes the programs of `uris` at the same time, a thread each, so that later calls find them cached.
+    /// Analyzes the programs of `uris` at the same time, at most `program_parallelism()` threads at once, so that later
+    /// calls find them cached.
     pub fn analyze_programs(&self, uris: &[Uri]) {
         let files: Vec<SourceFile> = uris
             .iter()
             .filter_map(|uri| self.workspace.file(uri))
             .filter(|file| file.text(self.workspace.db()).is_some())
             .collect();
-        let Some((&last, others)) = files.split_last() else {
-            return;
-        };
 
-        std::thread::scope(|scope| {
-            for &file in others {
-                let db = self.workspace.db().clone();
+        for chunk in files.chunks(Self::program_parallelism()) {
+            let Some((&last, others)) = chunk.split_last() else {
+                continue;
+            };
 
-                let is_started = std::thread::Builder::new()
-                    .stack_size(Self::STACK_SIZE)
-                    .spawn_scoped(scope, move || {
-                        let _ = file.analysis(&db);
-                    })
-                    .is_ok();
+            if others.is_empty() {
+                let _ = last.analysis(self.workspace.db());
 
-                // `wasm32` has no threads.
-                if !is_started {
-                    let _ = file.analysis(self.workspace.db());
-                }
+                continue;
             }
 
-            let _ = last.analysis(self.workspace.db());
-        });
+            std::thread::scope(|scope| {
+                for &file in others {
+                    let db = self.workspace.db().clone();
+
+                    let is_started = std::thread::Builder::new()
+                        .stack_size(Self::STACK_SIZE)
+                        .spawn_scoped(scope, move || {
+                            let _ = file.analysis(&db);
+                        })
+                        .is_ok();
+
+                    // `wasm32` has no threads.
+                    if !is_started {
+                        let _ = file.analysis(self.workspace.db());
+                    }
+                }
+
+                let _ = last.analysis(self.workspace.db());
+            });
+        }
     }
 
     #[must_use]

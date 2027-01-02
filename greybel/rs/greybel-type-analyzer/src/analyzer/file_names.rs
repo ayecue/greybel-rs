@@ -28,6 +28,7 @@ pub(crate) fn extended_receiver(ast: &Ast, call: &Call) -> Option<NodeId> {
 
     match ast.kind(call.base) {
         NodeKind::Member(member) => Some(member.base),
+        NodeKind::Index(index) => Some(index.base),
         _ => ast.list(call.arguments).first().copied(),
     }
 }
@@ -93,6 +94,8 @@ impl<'w> FileNames<'w> {
                     }
 
                     if let Some(receiver) = extended_receiver(ast, call) {
+                        names.assigned.extend(accessed_name(ast, receiver));
+
                         for &argument in arguments.iter().filter(|&&it| it != receiver) {
                             names.add_values(ast, receiver, argument);
                         }
@@ -168,11 +171,20 @@ impl<'w> FileNames<'w> {
 
             nodes.skip_children();
 
-            for node in ast.descendants(node) {
-                if let NodeKind::Return(statement) = ast.kind(node)
-                    && let Some(argument) = statement.argument
-                {
-                    Self::collect_value_names(ast, argument, names);
+            let mut body = ast.descendants(node);
+            let _ = body.next();
+
+            while let Some(child) = body.next() {
+                match ast.kind(child) {
+                    NodeKind::Function(_) => body.skip_children(),
+                    NodeKind::Return(statement) => {
+                        body.skip_children();
+
+                        if let Some(argument) = statement.argument {
+                            Self::collect_value_names(ast, argument, names);
+                        }
+                    }
+                    _ => {}
                 }
             }
         }

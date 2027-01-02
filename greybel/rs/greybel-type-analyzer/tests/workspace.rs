@@ -1151,3 +1151,129 @@ fn should_analyze_one_program_for_a_name_that_importers_read_from_the_same_types
         );
     }
 }
+
+#[test]
+fn should_find_aliased_module_import_references_without_mentioning_the_exported_name() {
+    let provider = MemoryProvider::from_iter([
+        ("/project/bell.src", "Bell = {}\nmodule.exports = Bell\n"),
+        (
+            "/project/other.src",
+            "#import Chime from \"bell.src\"\nprint Chime\n",
+        ),
+        (
+            "/project/third.src",
+            "#import Ding from \"bell.src\"\nprint Ding\n",
+        ),
+    ]);
+    let workspace = load(
+        Dialect::Greybel,
+        &provider,
+        &[
+            "/project/bell.src",
+            "/project/other.src",
+            "/project/third.src",
+        ],
+    );
+    let analyzer = Analyzer::new(&workspace);
+    let files_of = |path: &str, position: Position| -> Vec<String> {
+        let mut files: Vec<String> = analyzer
+            .references(&uri(path), position)
+            .into_iter()
+            .map(|location| location.uri.path().to_owned())
+            .collect();
+
+        files.sort();
+        files.dedup();
+
+        files
+    };
+    let expected = [
+        "/project/bell.src",
+        "/project/other.src",
+        "/project/third.src",
+    ];
+
+    assert_eq!(files_of("/project/bell.src", Position::new(1, 1)), expected);
+    assert_eq!(
+        files_of("/project/other.src", Position::new(2, 7)),
+        expected
+    );
+}
+
+#[test]
+fn should_find_member_references_when_an_importer_pushes_into_a_shared_list() {
+    let provider = MemoryProvider::from_iter([
+        (
+            "/project/base.src",
+            "Base = {}\nBase.run = function()\n  return 1\nend function\n",
+        ),
+        (
+            "/project/lib.src",
+            "#include \"base.src\"\nitems = []\nwork = function()\n  for item in items\n    item.run()\n  end for\nend function\n",
+        ),
+        ("/project/a.src", "#include \"lib.src\"\nprint 1\n"),
+        (
+            "/project/b.src",
+            "#include \"lib.src\"\nitems.push(new Base)\nwork()\n",
+        ),
+    ]);
+    let workspace = load(
+        Dialect::Greybel,
+        &provider,
+        &["/project/a.src", "/project/b.src"],
+    );
+    let locations: Vec<(String, u32)> = Analyzer::new(&workspace)
+        .references(&uri("/project/base.src"), Position::new(2, 6))
+        .into_iter()
+        .map(|location| (location.uri.path().to_owned(), location.range.start.line))
+        .collect();
+
+    assert_eq!(
+        locations,
+        [
+            ("/project/base.src".to_owned(), 2),
+            ("/project/lib.src".to_owned(), 5),
+        ]
+    );
+}
+
+#[test]
+fn should_find_source_roots_even_when_another_program_read_the_helper_with_include_type() {
+    let provider = MemoryProvider::from_iter([
+        (
+            "/project/base.src",
+            "Base = {}\nBase.run = function()\n  return 1\nend function\n",
+        ),
+        (
+            "/project/lib.src",
+            "#include \"base.src\"\nprocess = function(item)\n  return item.run()\nend function\n",
+        ),
+        (
+            "/project/helper.src",
+            "#include \"lib.src\"\nstart = function()\n  return process(new Base)\nend function\n",
+        ),
+        (
+            "/project/a.src",
+            "#include \"lib.src\"\n#include type \"helper.src\"\nprint 1\n",
+        ),
+        ("/project/b.src", "#include \"helper.src\"\nstart()\n"),
+    ]);
+    let workspace = load(
+        Dialect::Greybel,
+        &provider,
+        &["/project/a.src", "/project/b.src"],
+    );
+    let locations: Vec<(String, u32)> = Analyzer::new(&workspace)
+        .references(&uri("/project/base.src"), Position::new(2, 6))
+        .into_iter()
+        .map(|location| (location.uri.path().to_owned(), location.range.start.line))
+        .collect();
+
+    assert_eq!(
+        locations,
+        [
+            ("/project/base.src".to_owned(), 2),
+            ("/project/lib.src".to_owned(), 3),
+        ]
+    );
+}

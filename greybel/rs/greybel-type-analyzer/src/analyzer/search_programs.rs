@@ -230,8 +230,52 @@ impl<'w> Analyzer<'w> {
     }
 
     /// The files whose code runs in the program of `root`.
-    pub(super) fn collect_program_files(self, root: SourceFile) -> FxHashSet<SourceFile> {
+    pub(crate) fn collect_program_files(self, root: SourceFile) -> FxHashSet<SourceFile> {
         self.collect_files_below(root, ImportKind::runs_code)
+    }
+
+    /// Programs that import `file` as a module (`#import ... from "..."`), even under another name.
+    pub(crate) fn analyses_of_module_importers(
+        self,
+        file: SourceFile,
+    ) -> Vec<(&'w Analysis, DocumentIndex)> {
+        let db = self.workspace.db();
+        let importers = self.importers(|kind| kind == ImportKind::Import);
+        let direct: FxHashSet<SourceFile> = importers
+            .get(file.uri(db))
+            .into_iter()
+            .flatten()
+            .filter_map(|uri| self.workspace.file(uri))
+            .collect();
+
+        if direct.is_empty() {
+            return Vec::new();
+        }
+
+        let mut program_files = self.collect_program_files(file);
+        let mut roots = Vec::new();
+
+        for root in self.dependent_files(file) {
+            if program_files.contains(&root) {
+                continue;
+            }
+
+            let files = self.collect_program_files(root);
+
+            if files.iter().any(|candidate| direct.contains(candidate)) {
+                program_files.extend(files);
+                roots.push(root);
+            }
+        }
+
+        roots
+            .into_iter()
+            .filter_map(|root| {
+                let analysis = self.file_analysis(root)?;
+
+                Some((analysis, analysis.document(file)?))
+            })
+            .collect()
     }
 
     pub(super) fn collect_files_below(

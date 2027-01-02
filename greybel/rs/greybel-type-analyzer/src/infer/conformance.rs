@@ -371,16 +371,20 @@ impl Inference<'_> {
             })
             .filter(move |&(declaration, key, slot)| {
                 let mut has_member = false;
-                let has_accepted_member = maps.iter().any(|&map| {
-                    self.model
-                        .member_slots(&self.types, map, key)
-                        .iter()
-                        .any(|&member| {
-                            has_member = true;
+                let has_accepted_member = maps
+                    .iter()
+                    .find_map(|&map| {
+                        let members = self.model.member_slots(&self.types, map, key);
 
+                        (!members.is_empty()).then_some(members)
+                    })
+                    .is_some_and(|members| {
+                        has_member = true;
+
+                        members.iter().any(|&member| {
                             is_accepted(self.model.slot_type(member), self.model.slot_type(slot))
                         })
-                });
+                    });
 
                 !has_accepted_member && (has_member || !self.is_optional_entry(declaration, key))
             })

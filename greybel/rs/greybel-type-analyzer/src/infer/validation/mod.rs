@@ -211,7 +211,7 @@ impl Inference<'_> {
             })
     }
 
-    /// The map of a declared type or of an instance of one, as `new Output`.
+    /// The map of a declared type or of an instance of one, as `new Output` or `self` in a method.
     fn declared_map(&self, ty: TypeId) -> Option<MapId> {
         let map = self.types.object_map(ty)?;
         let is_declared = |map: MapId| {
@@ -223,14 +223,17 @@ impl Inference<'_> {
         let is_instance = || {
             let data = self.model.map(map);
 
+            if !matches!(data.origin, MapOrigin::New(_) | MapOrigin::Instance(_)) {
+                return false;
+            }
+
+            let chain = self.model.isa_chain(&self.types, map);
+
             // A computed key may add any member.
-            matches!(data.origin, MapOrigin::New(_))
-                && data.dynamic_write.is_none()
-                && self
-                    .model
-                    .isa_chain(&self.types, map)
-                    .into_iter()
-                    .any(is_declared)
+            chain
+                .iter()
+                .all(|&ancestor| self.model.map(ancestor).dynamic_write.is_none())
+                && chain.into_iter().any(is_declared)
         };
 
         (is_declared(map) || is_instance()).then_some(map)

@@ -258,9 +258,45 @@ fn should_answer_waiting_requests_with_an_error_at_shutdown() {
             assert_eq!(error.code, ErrorCodes::InvalidRequest);
         }
 
+        client.requests.clear();
         client.release_reads();
         assert!(client.responses.is_empty(), "no second response");
+        assert!(
+            client.requests.is_empty(),
+            "no outbound requests after shutdown: {:?}",
+            client.requests
+        );
     }
+
+    let mut client = Client::new(&EARLY_FILES);
+
+    client.request_initialize().expect("initializes");
+
+    let asked = client.server.receive(create_initialized());
+    let config_request = asked
+        .into_iter()
+        .find_map(|message| match message {
+            greybel_lsp::Message::Request(request) => Some(request),
+            _ => None,
+        })
+        .expect("a configuration request");
+
+    client
+        .request_value(lsp::ShutdownRequest::METHOD.as_str(), json!(null))
+        .expect("shuts down");
+
+    let after_shutdown =
+        client
+            .server
+            .receive(greybel_lsp::Message::Response(greybel_lsp::Response {
+                id: Some(config_request.id),
+                outcome: Ok(json!([{}])),
+            }));
+
+    assert!(
+        after_shutdown.is_empty(),
+        "late response after shutdown should produce no output: {after_shutdown:?}"
+    );
 }
 
 #[test]

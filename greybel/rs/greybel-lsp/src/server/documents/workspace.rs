@@ -14,7 +14,7 @@ impl Server {
     pub(in crate::server) fn find_files(&mut self) {
         self.watch_files();
 
-        if !self.projects.has_discovery_response {
+        if !self.projects.has_discovery_response || !self.projects.is_discovery_complete() {
             if !self.projects.has_search_request {
                 self.find_projects();
             }

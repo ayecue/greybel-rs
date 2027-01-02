@@ -3,11 +3,15 @@ use greybel_documents::Uri;
 
 use crate::client_requests::{FileRead, FileSearch, FolderSearch};
 use crate::message::Response;
-use crate::server::Server;
 use crate::server::state::AwaitedResponse;
+use crate::server::{Server, State};
 
 impl Server {
     pub(in crate::server) fn dispatch_response(&mut self, response: &Response) {
+        if self.state != State::Active {
+            return;
+        }
+
         let Some(expectation) = response
             .id
             .as_ref()
