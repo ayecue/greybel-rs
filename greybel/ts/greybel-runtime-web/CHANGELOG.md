@@ -1,5 +1,13 @@
 # greybel-runtime-web
 
+## 0.1.6 · 2027-01-02
+
+### Dependencies
+
+- Update `rs/greybel-documents-host-provider` 0.2.3 to 0.2.4 with the following changes:
+  - Building and running programs no longer read a file again for each import of it.
+- Update `rs/greybel-runtime-web` 0.2.3 to 0.2.4.
+
 ## 0.1.5 · 2026-12-31
 
 ### Patch changes

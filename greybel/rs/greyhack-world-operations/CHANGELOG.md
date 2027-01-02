@@ -1,5 +1,9 @@
 # greyhack-world-operations
 
+## 1.0.4 · 2027-01-02
+
+No changes in this package.
+
 ## 1.0.3 · 2026-12-31
 
 ### Patch changes

@@ -1,5 +1,17 @@
 # greybel-documents-host-provider
 
+## 0.2.4 · 2027-01-02
+
+### Patch changes
+
+- Building and running programs no longer read a file again for each import of it.
+
+  To resolve an import, a build or run requests the file's content from the client. Previously the provider did not record that the file existed after reading it, so each further import requested and read the file again.
+
+### Dependencies
+
+- Update `greybel-documents` 1.0.3 to 1.0.4.
+
 ## 0.2.3 · 2026-12-31
 
 ### Patch changes

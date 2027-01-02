@@ -1,5 +1,42 @@
 # greybel-type-analyzer
 
+## 1.2.0 · 2027-01-02
+
+### Minor changes
+
+- An argument of another declared type is reported.
+
+  `call-signature-mismatch` accepted any map where a `@type` or `@vtype` was expected. It now reports an argument of a declared type that neither extends the expected one nor has all its required members. `type-mismatch` does the same for the bound of a `@template`. A plain map, a type without an optional member and a type whose parent is unknown are accepted as before.
+- Hovers and completions show the texts of `@param` and `@returns`.
+
+  Only signature help showed parameter text, and result text was not shown at all. Each now has a line between the description and the examples, also in the `describe` tool of the MCP server.
+- Rename offers a member's name passed in a call with its map to a function that uses it as a key.
+
+  In `replace(Log, "read", @fake)` the function replaces `owner[name]`, so a rename of `Log.read` offers the string, described apart from the uses on receivers of unknown type. `label(Log, "read")` with a function that only shows the text is not included, and neither is a call of a function that isn't known. The MCP tools `find_references` and `rename` list and count these strings separately from possible uses.
+- Renaming a module reaches the files that import it, and moving a file corrects the import paths.
+
+  - Renaming the variable exported by `module.exports = Name` also renames each `#import Name` that repeats the name, its uses there, and a `@type` or `@vtype` of that name in the same file with its uses in annotations. An import under another name is unchanged. References list the same places.
+  - The language server responds to `workspace/willRenameFiles` for files and folders with the edits of `#import`, `#include` and `#inject` paths in files importing a renamed file and in the renamed files themselves. `import_code` paths are not changed, as they refer to files in the game.
+- Renaming to a name that is already taken is refused.
+
+  Before, renaming `total` to `count` in a function with the parameter `count`, or `Log.read` to `Log.write` when `Log` has both, merged the two. The refusal names the place of the other definition.
+- Definitions, references and renames analyze only the programs that can use the name.
+
+  In a project where hundreds of test files import the same modules, each of these requests analyzed every test. A program is now skipped when none of the files that only it runs contains the name or can give a use of it its type. The selected programs are analyzed concurrently, up to 16 at a time.
+
+### Patch changes
+
+- Possible references include uses on parameters with the default `null` and on function results.
+
+  `row.read` with `function(row = null)` was neither a reference nor a possible one, and neither was `f.read` when `f` returns a value of unknown type, so a rename didn't mention them.
+- Unknown type names in declared types are reported.
+
+  `invalid-annotation` covered only `@param` and `@returns` of a function. It now also reports a name that no type has in `@property`, `@extends` and the `@function` members of a `@type` or `@vtype` comment, in `@typedef`, and in `type` statements. Previously such a name silently resolved to `any`, so no use of the member was checked.
+
+### Dependencies
+
+- Update `greybel-documents` 1.0.3 to 1.0.4, `greybel-library` 1.0.3 to 1.0.4, `greybel-symbols` 1.0.3 to 1.0.4, `greyscript-meta` 1.0.3 to 1.0.4, `meta-utils` 1.0.3 to 1.0.4, `miniscript-meta` 1.0.3 to 1.0.4, `greybel-core` 1.0.3 to 1.0.4.
+
 ## 1.1.0 · 2026-12-31
 
 ### Minor changes

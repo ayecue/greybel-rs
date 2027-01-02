@@ -1,5 +1,11 @@
 # greybel-documents-memory-provider
 
+## 0.1.6 · 2027-01-02
+
+### Dependencies
+
+- Update `greybel-documents` 1.0.3 to 1.0.4.
+
 ## 0.1.5 · 2026-12-31
 
 ### Dependencies

@@ -1,5 +1,11 @@
 # greybel-documents
 
+## 1.0.4 · 2027-01-02
+
+### Dependencies
+
+- Update `greybel-library` 1.0.3 to 1.0.4, `greybel-core` 1.0.3 to 1.0.4.
+
 ## 1.0.3 · 2026-12-31
 
 ### Patch changes

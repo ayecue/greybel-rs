@@ -1,5 +1,11 @@
 # greybel-interpreter
 
+## 0.2.4 · 2027-01-02
+
+### Dependencies
+
+- Update `greybel-documents` 1.0.3 to 1.0.4, `greybel-io-terminal` 1.0.3 to 1.0.4, `greybel-symbols` 1.0.3 to 1.0.4, `greybel-interpreter-macros` 1.0.3 to 1.0.4, `greybel-io` 1.0.3 to 1.0.4, `greybel-core` 1.0.3 to 1.0.4.
+
 ## 0.2.3 · 2026-12-31
 
 ### Patch changes

@@ -1,5 +1,11 @@
 # greyhack-world-operations-web
 
+## 0.1.5 · 2027-01-02
+
+### Dependencies
+
+- Update `rs/greyhack-world-operations-web` 1.0.3 to 1.0.4.
+
 ## 0.1.4 · 2026-12-31
 
 ### Patch changes

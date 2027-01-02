@@ -1,5 +1,13 @@
 # greybel-runtime-client
 
+## 1.0.4 · 2027-01-02
+
+### Dependencies
+
+- Update `greybel-documents-fs-provider` 0.2.3 to 0.2.4, `rs/greybel-runtime` 1.0.3 to 1.0.4.
+- Update `rs/greybel-documents-host-provider` 0.2.3 to 0.2.4 with the following changes:
+  - Building and running programs no longer read a file again for each import of it.
+
 ## 1.0.3 · 2026-12-31
 
 ### Patch changes

@@ -1,5 +1,11 @@
 # greyhack-terminal-web
 
+## 0.2.4 · 2027-01-02
+
+### Dependencies
+
+- Update `rs/greyhack-terminal-web` 1.0.3 to 1.0.4.
+
 ## 0.2.3 · 2026-12-31
 
 ### Patch changes

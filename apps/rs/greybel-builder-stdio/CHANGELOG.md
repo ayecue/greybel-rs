@@ -1,5 +1,13 @@
 # greybel-builder-stdio
 
+## 0.2.4 · 2027-01-02
+
+### Dependencies
+
+- Update `rs/greybel-documents-host-provider` 0.2.3 to 0.2.4 with the following changes:
+  - Building and running programs no longer read a file again for each import of it.
+- Update `rs/greybel-builder` 1.0.3 to 1.0.4, `greybel-toolchain` 1.0.3 to 1.0.4.
+
 ## 0.2.3 · 2026-12-31
 
 ### Dependencies

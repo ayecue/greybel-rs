@@ -1,5 +1,11 @@
 # greyhack-script-window-page
 
+## 0.2.4 · 2027-01-02
+
+### Dependencies
+
+- Update `ts/greyhack-script-window-web` 0.2.3 to 0.2.4.
+
 ## 0.2.3 · 2026-12-31
 
 ### Patch changes

@@ -1,5 +1,22 @@
 # greybel-project
 
+## 1.0.4 · 2027-01-02
+
+### Dependencies
+
+- Update `greybel-documents` 1.0.3 to 1.0.4, `rs/greybel-builder` 1.0.3 to 1.0.4, `greybel-core` 1.0.3 to 1.0.4, `greybel-bundler` 1.0.3 to 1.0.4, `rs/greybel-runtime` 1.0.3 to 1.0.4.
+- Update `rs/greybel-documents-host-provider` 0.2.3 to 0.2.4 with the following changes:
+  - Building and running programs no longer read a file again for each import of it.
+- Update `greybel-type-analyzer` 1.1.0 to 1.2.0 with the following changes:
+  - An argument of another declared type is reported.
+  - Hovers and completions show the texts of `@param` and `@returns`.
+  - Rename offers a member's name passed in a call with its map to a function that uses it as a key.
+  - Possible references include uses on parameters with the default `null` and on function results.
+  - Renaming a module reaches the files that import it, and moving a file corrects the import paths.
+  - Renaming to a name that is already taken is refused.
+  - Definitions, references and renames analyze only the programs that can use the name.
+  - Unknown type names in declared types are reported.
+
 ## 1.0.3 · 2026-12-31
 
 ### Patch changes

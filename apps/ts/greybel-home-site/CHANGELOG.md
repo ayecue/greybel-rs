@@ -1,5 +1,11 @@
 # greybel-home-site
 
+## 0.1.4 · 2027-01-02
+
+### Dependencies
+
+- Update `ts/greybel-endpoints` 0.2.3 to 0.2.4.
+
 ## 0.1.3 · 2026-12-31
 
 ### Dependencies

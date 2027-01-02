@@ -1,5 +1,13 @@
 # greybel-runtime
 
+## 1.0.4 · 2027-01-02
+
+### Dependencies
+
+- Update `rs/greybel-daemon-client` 1.0.3 to 1.0.4, `greybel-documents` 1.0.3 to 1.0.4, `greybel-source-map` 1.0.3 to 1.0.4, `greybel-terminal-extension` 1.0.3 to 1.0.4, `greybel-deploy` 1.0.3 to 1.0.4, `greybel-io` 1.0.3 to 1.0.4, `rs/greybel-io-web` 1.0.3 to 1.0.4, `greybel-transpiler` 1.0.3 to 1.0.4, `greyhack-message-hook-client` 1.0.3 to 1.0.4, `greybel-core` 1.0.3 to 1.0.4, `greybel-interpreter` 0.2.3 to 0.2.4, `greyhack-behaviour` 1.0.3 to 1.0.4, `greybel-bundler` 1.0.3 to 1.0.4, `greyscript-intrinsics` 1.0.3 to 1.0.4, `greyhack-script-window` 1.0.3 to 1.0.4.
+- Update `rs/greybel-documents-host-provider` 0.2.3 to 0.2.4 with the following changes:
+  - Building and running programs no longer read a file again for each import of it.
+
 ## 1.0.3 · 2026-12-31
 
 ### Patch changes

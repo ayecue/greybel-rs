@@ -1,5 +1,11 @@
 # greyhack-setup-wizard
 
+## 0.3.4 · 2027-01-02
+
+### Dependencies
+
+- Update `rs/greyhack-setup` 1.0.3 to 1.0.4, `greybel-doctor` 1.0.3 to 1.0.4.
+
 ## 0.3.3 · 2026-12-31
 
 ### Dependencies

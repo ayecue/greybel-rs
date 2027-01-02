@@ -1,5 +1,27 @@
 # greybel-cli
 
+## 1.1.1 · 2027-01-02
+
+### Dependencies
+
+- Update `rs/greybel-daemon-client` 1.0.3 to 1.0.4, `greybel-daemon-server` 1.0.3 to 1.0.4, `greybel-documents` 1.0.3 to 1.0.4, `greybel-documents-fs-provider` 0.2.3 to 0.2.4, `rs/greybel-endpoints` 1.0.3 to 1.0.4, `greybel-io-terminal` 1.0.3 to 1.0.4, `rs/greybel-builder` 1.0.3 to 1.0.4, `greybel-builder-client` 1.0.3 to 1.0.4, `greybel-terminal-extension` 1.0.3 to 1.0.4, `greybel-io` 1.0.3 to 1.0.4, `rs/greybel-io-web` 1.0.3 to 1.0.4, `greybel-toolchain` 1.0.3 to 1.0.4, `greyhack-message-hook-client` 1.0.3 to 1.0.4, `rs/greyhack-setup` 1.0.3 to 1.0.4, `greybel-doctor` 1.0.3 to 1.0.4, `greybel-core` 1.0.3 to 1.0.4, `greybel-scene-render` 1.0.3 to 1.0.4, `rs/greybel-runtime` 1.0.3 to 1.0.4, `rs/greybel-project` 1.0.3 to 1.0.4, `rs/greybel-runtime-client` 1.0.3 to 1.0.4, `greyhack-script-window` 1.0.3 to 1.0.4, `rs/greyhack-terminal-text` 1.0.3 to 1.0.4, `greyhack-terminal-video` 1.0.3 to 1.0.4, `greyhack-script-window-page` 0.2.3 to 0.2.4.
+- Update `rs/greybel-documents-host-provider` 0.2.3 to 0.2.4 with the following changes:
+  - Building and running programs no longer read a file again for each import of it.
+- Update `greybel-type-analyzer` 1.1.0 to 1.2.0 with the following changes:
+  - An argument of another declared type is reported.
+  - Hovers and completions show the texts of `@param` and `@returns`.
+  - Rename offers a member's name passed in a call with its map to a function that uses it as a key.
+  - Possible references include uses on parameters with the default `null` and on function results.
+  - Renaming a module reaches the files that import it, and moving a file corrects the import paths.
+  - Renaming to a name that is already taken is refused.
+  - Definitions, references and renames analyze only the programs that can use the name.
+  - Unknown type names in declared types are reported.
+- Update `greybel-mcp` 1.1.0 to 1.2.0 with the following changes:
+  - Hovers and completions show the texts of `@param` and `@returns`.
+  - Rename offers a member's name passed in a call with its map to a function that uses it as a key.
+  - Renaming to a name that is already taken is refused.
+  - The MCP navigation reference says that `rename` changes map keys written as strings.
+
 ## 1.1.0 · 2026-12-31
 
 ### Minor changes

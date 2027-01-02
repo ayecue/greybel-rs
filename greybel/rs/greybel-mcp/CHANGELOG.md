@@ -1,5 +1,37 @@
 # greybel-mcp
 
+## 1.2.0 · 2027-01-02
+
+### Minor changes
+
+- Hovers and completions show the texts of `@param` and `@returns`.
+
+  Only signature help showed parameter text, and result text was not shown at all. Each now has a line between the description and the examples, also in the `describe` tool of the MCP server.
+- Rename offers a member's name passed in a call with its map to a function that uses it as a key.
+
+  In `replace(Log, "read", @fake)` the function replaces `owner[name]`, so a rename of `Log.read` offers the string, described apart from the uses on receivers of unknown type. `label(Log, "read")` with a function that only shows the text is not included, and neither is a call of a function that isn't known. The MCP tools `find_references` and `rename` list and count these strings separately from possible uses.
+
+### Patch changes
+
+- Renaming to a name that is already taken is refused.
+
+  Before, renaming `total` to `count` in a function with the parameter `count`, or `Log.read` to `Log.write` when `Log` has both, merged the two. The refusal names the place of the other definition.
+- The MCP navigation reference says that `rename` changes map keys written as strings.
+
+  It still said that keys such as `obj["name"]` aren't renamed. Only keys computed at run time, such as `obj[key]`, need a text search.
+
+### Dependencies
+
+- Update `rs/greybel-daemon-client` 1.0.3 to 1.0.4, `greybel-documents` 1.0.3 to 1.0.4, `greybel-documents-fs-provider` 0.2.3 to 0.2.4, `greybel-library` 1.0.3 to 1.0.4, `rs/greybel-builder` 1.0.3 to 1.0.4, `greybel-builder-client` 1.0.3 to 1.0.4, `greybel-terminal-extension` 1.0.3 to 1.0.4, `greybel-io` 1.0.3 to 1.0.4, `greyhack-message-hook-client` 1.0.3 to 1.0.4, `rs/greyhack-setup` 1.0.3 to 1.0.4, `greybel-doctor` 1.0.3 to 1.0.4, `greybel-core` 1.0.3 to 1.0.4, `greyhack-behaviour` 1.0.3 to 1.0.4, `greybel-api-reference` 1.0.3 to 1.0.4, `rs/greybel-runtime` 1.0.3 to 1.0.4, `rs/greybel-project` 1.0.3 to 1.0.4, `rs/greybel-runtime-client` 1.0.3 to 1.0.4, `greyhack-script-window` 1.0.3 to 1.0.4, `rs/greyhack-terminal-text` 1.0.3 to 1.0.4, `greyhack-terminal-video` 1.0.3 to 1.0.4.
+- Update `rs/greybel-documents-host-provider` 0.2.3 to 0.2.4 with the following changes:
+  - Building and running programs no longer read a file again for each import of it.
+- Update `greybel-type-analyzer` 1.1.0 to 1.2.0 with the following changes:
+  - An argument of another declared type is reported.
+  - Possible references include uses on parameters with the default `null` and on function results.
+  - Renaming a module reaches the files that import it, and moving a file corrects the import paths.
+  - Definitions, references and renames analyze only the programs that can use the name.
+  - Unknown type names in declared types are reported.
+
 ## 1.1.0 · 2026-12-31
 
 ### Minor changes

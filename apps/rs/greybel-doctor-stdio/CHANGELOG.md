@@ -1,5 +1,11 @@
 # greybel-doctor-stdio
 
+## 0.2.4 · 2027-01-02
+
+### Dependencies
+
+- Update `greybel-toolchain` 1.0.3 to 1.0.4, `greybel-doctor` 1.0.3 to 1.0.4.
+
 ## 0.2.3 · 2026-12-31
 
 ### Patch changes

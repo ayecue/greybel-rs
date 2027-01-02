@@ -1,5 +1,11 @@
 # greybel-bundler
 
+## 1.0.4 · 2027-01-02
+
+### Dependencies
+
+- Update `greybel-documents` 1.0.3 to 1.0.4, `greybel-source-map` 1.0.3 to 1.0.4, `greybel-terminal-extension` 1.0.3 to 1.0.4, `greybel-transpiler` 1.0.3 to 1.0.4, `greyscript-meta` 1.0.3 to 1.0.4, `miniscript-meta` 1.0.3 to 1.0.4, `greybel-core` 1.0.3 to 1.0.4.
+
 ## 1.0.3 · 2026-12-31
 
 ### Dependencies

@@ -1,5 +1,11 @@
 # greybel-ms-intrinsics
 
+## 0.1.6 · 2027-01-02
+
+### Dependencies
+
+- Update `greybel-symbols` 1.0.3 to 1.0.4, `greybel-interpreter` 0.2.3 to 0.2.4.
+
 ## 0.1.5 · 2026-12-31
 
 ### Dependencies

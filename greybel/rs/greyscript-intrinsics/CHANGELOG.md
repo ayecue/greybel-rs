@@ -1,5 +1,11 @@
 # greyscript-intrinsics
 
+## 1.0.4 · 2027-01-02
+
+### Dependencies
+
+- Update `greybel-documents` 1.0.3 to 1.0.4, `greybel-source-map` 1.0.3 to 1.0.4, `greybel-symbols` 1.0.3 to 1.0.4, `greybel-io` 1.0.3 to 1.0.4, `greybel-core` 1.0.3 to 1.0.4, `greybel-interpreter` 0.2.3 to 0.2.4, `greybel-ms-intrinsics` 0.1.5 to 0.1.6, `greyhack-behaviour` 1.0.3 to 1.0.4.
+
 ## 1.0.3 · 2026-12-31
 
 ### Patch changes

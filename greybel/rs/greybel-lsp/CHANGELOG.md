@@ -1,5 +1,50 @@
 # greybel-lsp
 
+## 1.1.0 · 2027-01-02
+
+### Minor changes
+
+- Hovers and completions show the texts of `@param` and `@returns`.
+
+  Only signature help showed parameter text, and result text was not shown at all. Each now has a line between the description and the examples, also in the `describe` tool of the MCP server.
+- Rename offers a member's name passed in a call with its map to a function that uses it as a key.
+
+  In `replace(Log, "read", @fake)` the function replaces `owner[name]`, so a rename of `Log.read` offers the string, described apart from the uses on receivers of unknown type. `label(Log, "read")` with a function that only shows the text is not included, and neither is a call of a function that isn't known. The MCP tools `find_references` and `rename` list and count these strings separately from possible uses.
+- Language server clients can request possible references separately from `textDocument/references`.
+
+  The request `custom/possible-references` lists the uses of a member's name on receivers of unknown type, and the names passed as a string with their map. `textDocument/references` omits them for clients with the experimental capability `possibleReferences`; for other clients it still includes them.
+- Renaming a module reaches the files that import it, and moving a file corrects the import paths.
+
+  - Renaming the variable exported by `module.exports = Name` also renames each `#import Name` that repeats the name, its uses there, and a `@type` or `@vtype` of that name in the same file with its uses in annotations. An import under another name is unchanged. References list the same places.
+  - The language server responds to `workspace/willRenameFiles` for files and folders with the edits of `#import`, `#include` and `#inject` paths in files importing a renamed file and in the renamed files themselves. `import_code` paths are not changed, as they refer to files in the game.
+
+### Patch changes
+
+- Renaming to a name that is already taken is refused.
+
+  Before, renaming `total` to `count` in a function with the parameter `count`, or `Log.read` to `Log.write` when `Log` has both, merged the two. The refusal names the place of the other definition.
+- Requests wait until the language server has read the files of the workspace.
+
+  The server requests the client's settings first. Before those arrive, requests were served from only the file they name, so references or a rename could miss every other file. In the web server, requests now also wait for the texts that the client sends. `shutdown` responds with an error to requests still queued.
+
+  Project discovery skips files that are not manifests. Previously it waited indefinitely for them when a client returned them.
+- The language server responds to a request before it computes diagnostics.
+
+  Responses previously waited until every program running an open file had its diagnostics analyzed. In a project where hundreds of test files import the same modules, this took minutes.
+- Definitions, references and renames analyze only the programs that can use the name.
+
+  In a project where hundreds of test files import the same modules, each of these requests analyzed every test. A program is now skipped when none of the files that only it runs contains the name or can give a use of it its type. The selected programs are analyzed concurrently, up to 16 at a time.
+
+### Dependencies
+
+- Update `greybel-documents` 1.0.3 to 1.0.4, `greybel-documents-fs-provider` 0.2.3 to 0.2.4, `greybel-library` 1.0.3 to 1.0.4, `greybel-transpiler` 1.0.3 to 1.0.4, `greyscript-meta` 1.0.3 to 1.0.4, `greybel-core` 1.0.3 to 1.0.4, `rs/greybel-project` 1.0.3 to 1.0.4.
+- Update `rs/greybel-documents-host-provider` 0.2.3 to 0.2.4 with the following changes:
+  - Building and running programs no longer read a file again for each import of it.
+- Update `greybel-type-analyzer` 1.1.0 to 1.2.0 with the following changes:
+  - An argument of another declared type is reported.
+  - Possible references include uses on parameters with the default `null` and on function results.
+  - Unknown type names in declared types are reported.
+
 ## 1.0.3 · 2026-12-31
 
 ### Patch changes

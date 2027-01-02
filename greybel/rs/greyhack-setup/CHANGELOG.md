@@ -1,5 +1,11 @@
 # greyhack-setup
 
+## 1.0.4 · 2027-01-02
+
+### Dependencies
+
+- Update `rs/greybel-endpoints` 1.0.3 to 1.0.4, `greyhack-message-hook-client` 1.0.3 to 1.0.4.
+
 ## 1.0.3 · 2026-12-31
 
 ### Patch changes
