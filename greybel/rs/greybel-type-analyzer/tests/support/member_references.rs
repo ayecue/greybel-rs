@@ -62,7 +62,7 @@ impl MemberProject {
         }
     }
 
-    /// Like `load`, with each of `entries` as a program of its own. The target is given instead of marked.
+    /// Like `load`, with each entry in `entries` as a program root and an explicit `target`.
     pub fn load_entries(
         files: &[(&str, &str)],
         entries: &[&str],
@@ -94,8 +94,8 @@ impl MemberProject {
         self.places(|analyzer, path, position| analyzer.possible_references(&uri(path), position))
     }
 
-    pub fn passed_names(&self) -> Vec<(String, u32, u32)> {
-        self.places(|analyzer, path, position| analyzer.passed_names(&uri(path), position))
+    pub fn member_name_arguments(&self) -> Vec<(String, u32, u32)> {
+        self.places(|analyzer, path, position| analyzer.member_name_arguments(&uri(path), position))
     }
 
     pub fn rename(&self, name: &str) -> (PlaceTable, PlaceTable) {
@@ -138,7 +138,7 @@ pub fn member_places<const N: usize>(places: [(&str, u32, u32); N]) -> Vec<(Stri
         .collect()
 }
 
-/// The lines of `tail` among the references, the possible references and the edits of a rename of `Log.read`.
+/// Line numbers in `tail` of `Log.read` references, possible references and rename edits, in that order.
 pub fn log_read_uses(tail: &str) -> (Vec<u32>, Vec<u32>, Vec<u32>) {
     const HEAD: &str =
         "Log = {}\nLog.read = function(box)\n  return box\nend function\nLog.read(1)\n";

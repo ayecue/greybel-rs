@@ -10,9 +10,8 @@ use crate::member_access::MemberAccess;
 use crate::model::{DocumentIndex, FunctionData, KeyRef, Parameter, Site, SlotId};
 use crate::types::{FunctionRef, Type, TypeId};
 
-/// The parameters with the default null and no annotation that may have a member with one of the names: only null is
-/// known of them, and nothing after a check for null, as a caller passes the rest.
-pub(super) struct OpenParameters<'a> {
+/// Parameters defaulting to `null` without a `@param` type whose call arguments allow the searched member.
+pub(super) struct UntypedParameterSearch<'a> {
     analyzer: Analyzer<'a>,
     analysis: &'a Analysis,
     names: &'a FxHashSet<&'a str>,
@@ -20,7 +19,7 @@ pub(super) struct OpenParameters<'a> {
     slots: OnceCell<FxHashSet<SlotId>>,
 }
 
-impl<'a> OpenParameters<'a> {
+impl<'a> UntypedParameterSearch<'a> {
     pub(super) fn new(
         analyzer: Analyzer<'a>,
         analysis: &'a Analysis,
@@ -36,8 +35,7 @@ impl<'a> OpenParameters<'a> {
         }
     }
 
-    /// Whether `node` of the type `ty` reads one of the parameters, outside of a branch for null.
-    pub(super) fn is_read_by(
+    pub(super) fn is_parameter_use(
         &self,
         document: DocumentIndex,
         ast: &Ast,
@@ -49,7 +47,7 @@ impl<'a> OpenParameters<'a> {
         self.is_null(ty)
             && matches!(ast.kind(node), NodeKind::Identifier(_))
             && self
-                .slots_of(document, node)
+                .node_slots(document, node)
                 .iter()
                 .any(|slot| self.slots.get_or_init(|| self.find_slots()).contains(slot))
             && !self.is_in_null_branch(document, ast, node)
@@ -74,8 +72,8 @@ impl<'a> OpenParameters<'a> {
         }
 
         let db = self.analyzer.workspace().db();
-        let mut matching: FxHashSet<SlotId> = FxHashSet::default();
-        let mut other: FxHashSet<SlotId> = FxHashSet::default();
+        let mut compatible: FxHashSet<SlotId> = FxHashSet::default();
+        let mut incompatible: FxHashSet<SlotId> = FxHashSet::default();
 
         for (index, file) in self.analysis.documents().iter().enumerate() {
             let (Ok(document), Some(ast)) = (DocumentIndex::try_from(index), file.parse(db).ast())
@@ -86,12 +84,13 @@ impl<'a> OpenParameters<'a> {
             for (_, node) in ast.nodes().iter() {
                 match &node.kind {
                     NodeKind::Call(call) => {
-                        self.add_arguments(document, ast, call, &mut matching, &mut other);
+                        self.add_arguments(document, ast, call, &mut compatible, &mut incompatible);
                     }
-                    // Who calls a function that is passed on is unknown.
+                    // Callers of a function passed by address are unknown.
                     NodeKind::Unary(unary) if unary.operator == UnaryOp::AddressOf => {
                         for data in self.functions(document, unary.argument) {
-                            matching.extend(data.parameters.iter().map(|parameter| parameter.slot));
+                            compatible
+                                .extend(data.parameters.iter().map(|parameter| parameter.slot));
                         }
                     }
                     _ => {}
@@ -99,7 +98,7 @@ impl<'a> OpenParameters<'a> {
             }
         }
 
-        slots.retain(|slot| matching.contains(slot) || !other.contains(slot));
+        slots.retain(|slot| compatible.contains(slot) || !incompatible.contains(slot));
 
         slots
     }
@@ -119,8 +118,8 @@ impl<'a> OpenParameters<'a> {
         document: DocumentIndex,
         ast: &Ast,
         call: &Call,
-        matching: &mut FxHashSet<SlotId>,
-        other: &mut FxHashSet<SlotId>,
+        compatible: &mut FxHashSet<SlotId>,
+        incompatible: &mut FxHashSet<SlotId>,
     ) {
         let arguments = ast.list(call.arguments);
 
@@ -139,16 +138,16 @@ impl<'a> OpenParameters<'a> {
                     continue;
                 };
 
-                if self.may_have_member(ty) {
-                    matching.insert(parameter.slot);
+                if self.can_have_named_member(ty) {
+                    compatible.insert(parameter.slot);
                 } else if !self.is_null(ty) {
-                    other.insert(parameter.slot);
+                    incompatible.insert(parameter.slot);
                 }
             }
         }
     }
 
-    fn may_have_member(&self, ty: TypeId) -> bool {
+    fn can_have_named_member(&self, ty: TypeId) -> bool {
         let (model, types) = (self.analysis.model(), self.analysis.types());
 
         Analyzer::can_contain_member(self.analysis, ty, self.is_method)
@@ -164,11 +163,11 @@ impl<'a> OpenParameters<'a> {
             })
     }
 
-    /// Whether `node` stands in the body of `if name == null`, where it is null whatever the caller passes.
+    /// Whether `node` is inside an `if name == null` body, where its type is `null` regardless of call arguments.
     fn is_in_null_branch(&self, document: DocumentIndex, ast: &Ast, node: NodeId) -> bool {
-        let slots = self.slots_of(document, node);
+        let slots = self.node_slots(document, node);
         let is_same = |node: NodeId| {
-            self.slots_of(document, node)
+            self.node_slots(document, node)
                 .iter()
                 .any(|slot| slots.contains(slot))
         };
@@ -208,7 +207,7 @@ impl<'a> OpenParameters<'a> {
             })
     }
 
-    fn slots_of(&self, document: DocumentIndex, node: NodeId) -> &'a [SlotId] {
+    fn node_slots(&self, document: DocumentIndex, node: NodeId) -> &'a [SlotId] {
         self.analysis.references().slots(Site { document, node })
     }
 

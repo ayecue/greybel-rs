@@ -43,9 +43,9 @@ impl Server {
         })
     }
 
-    /// Requests wait until the files are read: an answer from a part of them would look complete.
+    /// Defers requests until workspace files are read, since results from partial files would be incomplete.
     pub(in crate::server) fn discover_workspace(&mut self) {
-        self.requests_before_files.get_or_insert_default();
+        self.startup_queue.get_or_insert_default();
 
         if self.client.configuration {
             self.request_configuration();
@@ -58,18 +58,18 @@ impl Server {
         self.state = State::Teardown;
         self.fetch_handle.active_fetches.clear();
 
-        let waiting_requests = self
-            .requests_before_files
+        let request_ids = self
+            .startup_queue
             .take()
             .into_iter()
             .flatten()
             .map(|request| request.id)
-            .chain(self.fetch_handle.take_requests());
+            .chain(self.fetch_handle.drain_request_ids());
 
-        for id in waiting_requests {
+        for id in request_ids {
             self.outbound.push(Message::Response(Response::from_error(
                 Some(id),
-                ResponseError::create_closed(),
+                ResponseError::create_closed_error(),
             )));
         }
     }

@@ -12,8 +12,7 @@ use crate::ide::SourceText;
 use crate::model::DocumentIndex;
 
 impl<'w> Analyzer<'w> {
-    /// The programs that `definition`, `references` and `rename` analyze first for the name at `position`, with the
-    /// `new_name` of a rename.
+    /// Program root URIs to analyze first for `definition`, `references` and `rename` at `position`, with `new_name`.
     #[must_use]
     pub fn search_program_uris(
         &self,
@@ -31,9 +30,6 @@ impl<'w> Analyzer<'w> {
             .collect()
     }
 
-    /// The analysis of `file` alone, then those of the programs it is part of. A dependent whose code runs in one of
-    /// them is skipped: its own analysis would only repeat a part of that program. So is a program whose other files
-    /// don't contain `name`: nothing in them can use it. `find_in_context` reads those that may know a type.
     pub(crate) fn analyses_of(
         self,
         file: SourceFile,
@@ -42,7 +38,7 @@ impl<'w> Analyzer<'w> {
         self.analyses_with_names(file, name, None)
     }
 
-    /// Like `analyses_of`, also with the programs that contain `new_name`: there it may be taken.
+    /// Analyses containing `file` from `file` itself and dependent program roots covering `name` or `new_name`.
     pub(crate) fn analyses_with_names(
         self,
         file: SourceFile,
@@ -101,7 +97,7 @@ impl<'w> Analyzer<'w> {
             })
             .collect();
 
-        // The program with the most of these files comes first: it usually leaves few for the others.
+        // Greedy set cover: pick the program root covering the most remaining files first.
         loop {
             candidates.retain_mut(|(root, files)| {
                 files.retain(|file| !program_files.contains(file));
@@ -122,21 +118,20 @@ impl<'w> Analyzer<'w> {
         }
     }
 
-    /// The files that the analysis of `root` reads, each with whether its code runs there. Of an `#include type` it
-    /// reads only the types.
+    /// Files analyzed for `root`, paired with whether their code runs there (`false` for type-only reads).
     fn collect_analyzed_files(self, root: SourceFile) -> FxHashSet<(SourceFile, bool)> {
         let run_files = self.collect_program_files(root).into_iter();
-        let read_files = self
-            .collect_files_below(root, ImportKind::is_dependency)
+        let dependency_files = self
+            .collect_transitive_dependencies(root, ImportKind::is_dependency)
             .into_iter();
 
         run_files
             .map(|file| (file, true))
-            .chain(read_files.map(|file| (file, false)))
+            .chain(dependency_files.map(|file| (file, false)))
             .collect()
     }
 
-    /// The name at `offset`, or the value of the string there: a key such as `"max-level"` is one name.
+    /// Name at `offset`, or the decoded string value when `offset` is on a string literal (e.g. `"max-level"`).
     pub(crate) fn name_at(ast: &Ast, offset: u32) -> Option<Cow<'_, str>> {
         let string = ast
             .path_at(offset)
@@ -151,12 +146,12 @@ impl<'w> Analyzer<'w> {
 
         string.or_else(|| {
             SourceText::new(ast.source())
-                .name_at(offset as usize)
+                .word_at(offset as usize)
                 .map(Cow::Borrowed)
         })
     }
 
-    /// Whether `name` occurs in `file` other than in the text of a comment or as a part of a string.
+    /// Whether `name` occurs in code, a type annotation or tag comment, or as a complete string literal.
     pub(crate) fn can_use_name(self, file: SourceFile, name: &str) -> bool {
         let db = self.workspace.db();
         let Some(text) = file.text(db) else {
@@ -196,8 +191,8 @@ impl<'w> Analyzer<'w> {
         })
     }
 
-    /// Whether `offset` is in a comment on a line without a tag such as `@param`, and is not a type there. An import
-    /// written as `//import` is not a comment.
+    /// Whether `offset` is in the text of a comment: not on a line with a tag, and not at a type name. `//import` is
+    /// parsed as an import.
     fn is_in_plain_comment(ast: &Ast, offset: usize) -> bool {
         let Ok(offset) = u32::try_from(offset) else {
             return false;
@@ -214,7 +209,7 @@ impl<'w> Analyzer<'w> {
             && type_name_at(ast, offset).is_none()
     }
 
-    /// Direct and indirect importers of `file`, those no file runs first: their programs cover most of the others.
+    /// Transitive importers of `file` via any import kind, entry files (not run by another file) first.
     fn dependent_files(self, file: SourceFile) -> Vec<SourceFile> {
         let importers = self.importers(ImportKind::runs_code);
         let (roots, others): (Vec<Uri>, Vec<Uri>) = self
@@ -229,12 +224,12 @@ impl<'w> Analyzer<'w> {
             .collect()
     }
 
-    /// The files whose code runs in the program of `root`.
+    /// `root` and the files whose code runs in it (excluding type-only includes).
     pub(crate) fn collect_program_files(self, root: SourceFile) -> FxHashSet<SourceFile> {
-        self.collect_files_below(root, ImportKind::runs_code)
+        self.collect_transitive_dependencies(root, ImportKind::runs_code)
     }
 
-    /// Programs that import `file` as a module (`#import ... from "..."`), even under another name.
+    /// Analyses of `file` in programs that import it with `#import ... from "..."` under any binding name.
     pub(crate) fn analyses_of_module_importers(
         self,
         file: SourceFile,
@@ -278,7 +273,7 @@ impl<'w> Analyzer<'w> {
             .collect()
     }
 
-    pub(super) fn collect_files_below(
+    pub(super) fn collect_transitive_dependencies(
         self,
         root: SourceFile,
         include: impl Fn(ImportKind) -> bool,

@@ -1,8 +1,8 @@
 use gen_lsp_types::{self as lsp, Request as _};
 use greybel_documents::Uri;
-use greybel_type_analyzer::{Analyzer, FileIndex, FileRenames};
+use greybel_type_analyzer::{Analyzer, FileIndex, FileRenameTable};
 
-use crate::client_requests::PossibleReferences;
+use crate::client_requests::PossibleReferenceSearch;
 use crate::error::ResponseError;
 use crate::message::{Message, Request, Response};
 use crate::server::Server;
@@ -106,7 +106,7 @@ impl Server {
             }
         }
 
-        self.load_missing(&unreachable_files);
+        self.load_missing_files(&unreachable_files);
 
         roots
             .into_iter()
@@ -115,7 +115,7 @@ impl Server {
             .collect()
     }
 
-    fn load_missing(&mut self, files: &[Uri]) {
+    fn load_missing_files(&mut self, files: &[Uri]) {
         for file in files {
             if self.workspace.text(file).is_none() && !self.fetch_handle.has_active_fetch(file) {
                 self.load(file);
@@ -131,9 +131,9 @@ impl Server {
             .unwrap_or_default();
         let files = self
             .analyzer()
-            .files_affected_by_renames(FileRenames(&renames));
+            .import_update_candidates(FileRenameTable(&renames));
 
-        self.load_missing(&files);
+        self.load_missing_files(&files);
 
         files
             .into_iter()
@@ -158,7 +158,7 @@ impl Server {
         [
             lsp::ReferencesRequest::METHOD,
             lsp::RenameRequest::METHOD,
-            PossibleReferences::METHOD,
+            PossibleReferenceSearch::METHOD,
         ]
         .iter()
         .any(|method| method.as_str() == request.method)
@@ -216,7 +216,7 @@ impl Server {
             lsp::DocumentHighlightRequest::METHOD,
             lsp::PrepareRenameRequest::METHOD,
             lsp::RenameRequest::METHOD,
-            PossibleReferences::METHOD,
+            PossibleReferenceSearch::METHOD,
         ]
         .iter()
         .any(|method| method.as_str() == request.method)

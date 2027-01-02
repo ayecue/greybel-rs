@@ -5,7 +5,7 @@ use super::Inference;
 use super::call::CallSite;
 use super::generic::{BindingTable, Evidence};
 use super::pass::ContainerUse;
-use super::validation::AcceptanceTable;
+use super::validation::ConformanceTable;
 use crate::member_access::MemberAccess;
 use crate::model::{KeyRef, MapId, MapOrigin, SignatureType, SlotId};
 use crate::types::{ApiFunction, FunctionRef, Type, TypeId};
@@ -280,12 +280,12 @@ impl Inference<'_> {
             })
     }
 
-    /// Maps of `targets` with the fewest absent required members: a value stored as `Circle | Square` is usually
-    /// only one of them.
+    /// Maps of `targets` with the fewest missing or non-assignable members: a value stored as `Circle | Square` is
+    /// usually one of them.
     fn find_closest_maps(&self, map: MapId, targets: &[MapId]) -> Vec<MapId> {
         let counts: Vec<usize> = targets
             .iter()
-            .map(|&target| self.count_absent_members(map, target))
+            .map(|&target| self.count_incompatible_members(map, target))
             .collect();
         let lowest_count = counts.iter().min();
 
@@ -297,35 +297,35 @@ impl Inference<'_> {
             .collect()
     }
 
-    fn count_absent_members(&self, map: MapId, target: MapId) -> usize {
-        self.absent_members(&[map], target, |actual, declared| {
-            self.is_assignable(actual, declared)
+    fn count_incompatible_members(&self, map: MapId, target: MapId) -> usize {
+        self.incompatible_members(&[map], target, |actual, target_type| {
+            self.is_assignable(actual, target_type)
         })
         .count()
     }
 
-    /// Whether one of `maps` has each member of `target`, except optional ones that none of them has.
-    pub(super) fn has_required_members(
+    /// Whether `maps` have every member of `target` with a conformant type. Optional members can be absent.
+    pub(super) fn has_compatible_members(
         &self,
         maps: &[MapId],
         target: MapId,
-        results: &mut AcceptanceTable,
+        table: &mut ConformanceTable,
     ) -> bool {
-        self.absent_members(maps, target, |actual, declared| {
-            self.is_accepted(actual, declared, results)
-                || self.is_result_accepted(actual, declared, results)
+        self.incompatible_members(maps, target, |actual, target_type| {
+            self.is_type_conformant(actual, target_type, table)
+                || self.is_result_conformant(actual, target_type, table)
         })
         .next()
         .is_none()
     }
 
-    /// Whether `actual` is a function whose result is accepted as `declared`: reading it without `@` calls it, with no
-    /// arguments.
-    fn is_result_accepted(
+    /// Whether `actual` is a function without required parameters whose result conforms to `target`. A function with an
+    /// unknown signature conforms.
+    fn is_result_conformant(
         &self,
         actual: TypeId,
-        declared: TypeId,
-        results: &mut AcceptanceTable,
+        target: TypeId,
+        table: &mut ConformanceTable,
     ) -> bool {
         self.types.function_refs(actual).any(|function| {
             let Some(signature) = self.model.signature(function, true) else {
@@ -338,20 +338,23 @@ impl Inference<'_> {
 
             is_callable
                 && match signature.returns {
-                    SignatureType::Value(returns) => self.is_accepted(returns, declared, results),
+                    SignatureType::Value(returns) => {
+                        self.is_type_conformant(returns, target, table)
+                    }
                     SignatureType::Guard { .. } => {
-                        self.is_accepted(TypeId::NUMBER, declared, results)
+                        self.is_type_conformant(TypeId::NUMBER, target, table)
                     }
                     SignatureType::Api(_) => true,
                 }
         })
     }
 
-    fn absent_members<'a>(
+    /// Members of `target` without a compatible member in `maps`. Optional members can be absent.
+    fn incompatible_members<'a>(
         &'a self,
         maps: &'a [MapId],
         target: MapId,
-        mut is_accepted: impl FnMut(TypeId, TypeId) -> bool + 'a,
+        mut is_member_compatible: impl FnMut(TypeId, TypeId) -> bool + 'a,
     ) -> impl Iterator<Item = SlotId> + 'a {
         let declarations = if maps == [target] {
             Vec::new()
@@ -371,7 +374,7 @@ impl Inference<'_> {
             })
             .filter(move |&(declaration, key, slot)| {
                 let mut has_member = false;
-                let has_accepted_member = maps
+                let has_compatible_member = maps
                     .iter()
                     .find_map(|&map| {
                         let members = self.model.member_slots(&self.types, map, key);
@@ -382,11 +385,14 @@ impl Inference<'_> {
                         has_member = true;
 
                         members.iter().any(|&member| {
-                            is_accepted(self.model.slot_type(member), self.model.slot_type(slot))
+                            is_member_compatible(
+                                self.model.slot_type(member),
+                                self.model.slot_type(slot),
+                            )
                         })
                     });
 
-                !has_accepted_member && (has_member || !self.is_optional_entry(declaration, key))
+                !has_compatible_member && (has_member || !self.is_optional_entry(declaration, key))
             })
             .map(|(_, _, slot)| slot)
     }

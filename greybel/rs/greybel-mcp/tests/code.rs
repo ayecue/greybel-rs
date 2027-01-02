@@ -807,7 +807,7 @@ fn should_rename_only_the_chosen_possible_uses_and_skip_values_that_cant_be_the_
 #[test]
 fn should_list_names_passed_with_their_map_apart_and_rename_the_chosen_ones() {
     let main = "Log = {}\nLog.read = 1\nget = function(owner, name)\n  return owner[name]\nend function\nget(Log, \"read\")\n";
-    let folder = create_project_from_files("passed-names", &[("main.src", main)]);
+    let folder = create_project_from_files("member-name-arguments", &[("main.src", main)]);
     let file = format_path(&folder, "main.src");
 
     run(async {

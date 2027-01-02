@@ -385,7 +385,7 @@ fn should_compare_the_members_of_declared_types_in_depth() {
 
 #[test]
 fn should_accept_a_function_for_a_member_only_if_its_call_gives_the_type() {
-    for (function, is_accepted) in [
+    for (function, is_compatible) in [
         ("function\n  return \"s\"", true),
         ("function(self)\n  return \"s\"", true),
         ("function(prefix = \"\")\n  return prefix + \"s\"", true),
@@ -399,13 +399,17 @@ fn should_accept_a_function_for_a_member_only_if_its_call_gives_the_type() {
         let workspace = with_document(Dialect::MiniScript, &source);
         let messages = messages_of_kind(&workspace, DiagnosticKind::CallSignatureMismatch);
 
-        assert_eq!(messages.is_empty(), is_accepted, "{function}: {messages:?}");
+        assert_eq!(
+            messages.is_empty(),
+            is_compatible,
+            "{function}: {messages:?}"
+        );
     }
 }
 
 #[test]
 fn should_report_an_instance_of_another_declared_type() {
-    for (value, is_accepted) in [
+    for (value, is_compatible) in [
         ("new Output", false),
         ("new Command", true),
         ("new Child", true),
@@ -420,7 +424,7 @@ fn should_report_an_instance_of_another_declared_type() {
         let workspace = with_document(Dialect::MiniScript, &source);
         let messages = messages_of_kind(&workspace, DiagnosticKind::CallSignatureMismatch);
 
-        assert_eq!(messages.is_empty(), is_accepted, "{value}: {messages:?}");
+        assert_eq!(messages.is_empty(), is_compatible, "{value}: {messages:?}");
     }
 }
 
@@ -1877,7 +1881,7 @@ fn should_report_a_generic_argument_only_if_its_parent_is_another_type() {
 
 #[test]
 fn should_compare_the_type_arguments_of_a_generic_argument() {
-    for (parameter, argument, is_accepted) in [
+    for (parameter, argument, is_compatible) in [
         ("Box<string>", "Box<string>", true),
         ("Box<string>", "Box<number>", false),
         ("Box<string>", "Box<any>", true),
@@ -1899,7 +1903,7 @@ fn should_compare_the_type_arguments_of_a_generic_argument() {
 
         assert_eq!(
             messages.is_empty(),
-            is_accepted,
+            is_compatible,
             "{argument} for {parameter}: {messages:?}"
         );
     }
@@ -1907,7 +1911,7 @@ fn should_compare_the_type_arguments_of_a_generic_argument() {
 
 #[test]
 fn should_not_accept_a_type_because_of_one_that_is_refused_later() {
-    // The member that differs is in the one or the other of two types that refer to each other.
+    // Mutually recursive types differing in one `name` member type.
     for (parent_name, child_name) in [("list", "string"), ("string", "list")] {
         let source = format!(
             "// @vtype Parent\n// @property {{Child}} child\n// @property {{string}} name\n\n// @vtype Child\n// @property {{Parent}} parent\n// @property {{string}} name\n\n// @vtype OtherParent\n// @property {{OtherChild}} child\n// @property {{{parent_name}}} name\n\n// @vtype OtherChild\n// @property {{OtherParent}} parent\n// @property {{{child_name}}} name\n\n// @param {{Parent|Child}} node\nvisit = function(node)\nend function\n\n// @param {{OtherParent|OtherChild}} node\ncall = function(node)\n  visit(node)\nend function\n"

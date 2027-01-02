@@ -227,8 +227,8 @@ impl Server {
             project.partition_locations(analyzer.references(&uri, position));
         let (possible, outside_possible) =
             project.partition_locations(analyzer.possible_references(&uri, position));
-        let (passed_names, outside_passed_names) =
-            project.partition_locations(analyzer.passed_names(&uri, position));
+        let (member_name_arguments, outside_member_name_arguments) =
+            project.partition_locations(analyzer.member_name_arguments(&uri, position));
         let mut text = if references.is_empty() {
             "No references found in the project.\n".to_owned()
         } else {
@@ -271,11 +271,11 @@ impl Server {
                 "possible uses outside the project, whose receiver type is unknown",
             ),
             (
-                &passed_names,
+                &member_name_arguments,
                 "names passed with their map to a function that uses them as a key",
             ),
             (
-                &outside_passed_names,
+                &outside_member_name_arguments,
                 "names outside the project, passed with their map to a function that uses them as a key",
             ),
         ] {
@@ -419,25 +419,27 @@ impl Server {
             .iter()
             .map(|place| CodeProject::parse_place(place).map(|target| (place, target)))
             .collect::<Result<Vec<_>, _>>()?;
-        let list_possible = |edit: &WorkspaceEdit| {
+        let list_selectable = |edit: &WorkspaceEdit| {
             let mut locations = CodeProject::list_edit_locations(&edit.possible_changes);
 
-            locations.extend(CodeProject::list_edit_locations(&edit.passed_name_changes));
+            locations.extend(CodeProject::list_edit_locations(
+                &edit.member_name_argument_changes,
+            ));
 
             locations
         };
-        let possible = list_possible(&edit);
-        let outside_possible = list_possible(&outside);
+        let selectable = list_selectable(&edit);
+        let outside_selectable = list_selectable(&outside);
 
         for (place, (file, start)) in &selection {
             let is_at =
                 |location: &&Location| location.uri == *file && location.range.start == *start;
 
-            if outside_possible.iter().any(|location| is_at(&location)) {
+            if outside_selectable.iter().any(|location| is_at(&location)) {
                 return Err(CodeError::NotEditable((*place).clone()));
             }
 
-            if !possible.iter().any(|location| is_at(&location)) {
+            if !selectable.iter().any(|location| is_at(&location)) {
                 return Err(CodeError::NotPossibleUse((*place).clone()));
             }
         }
@@ -463,14 +465,15 @@ impl Server {
         );
 
         let possible_remainder = CodeProject::list_edit_locations(&edit.possible_changes);
-        let passed_name_remainder = CodeProject::list_edit_locations(&edit.passed_name_changes);
-        let remainder_count = possible_remainder.len() + passed_name_remainder.len();
+        let member_name_argument_remainder =
+            CodeProject::list_edit_locations(&edit.member_name_argument_changes);
+        let remainder_count = possible_remainder.len() + member_name_argument_remainder.len();
 
-        if remainder_count < possible.len() {
+        if remainder_count < selectable.len() {
             let _ = write!(
                 text,
                 ", including {} possible uses",
-                possible.len() - remainder_count
+                selectable.len() - remainder_count
             );
         }
 
@@ -498,7 +501,7 @@ impl Server {
                 "possible uses, whose receiver type is unknown",
             ),
             (
-                &passed_name_remainder,
+                &member_name_argument_remainder,
                 "names passed with their map to a function that uses them as a key",
             ),
         ] {
@@ -515,14 +518,14 @@ impl Server {
             project.write_places(remainder, REFERENCE_LIMIT, &mut text);
         }
 
-        if !outside_possible.is_empty() {
+        if !outside_selectable.is_empty() {
             let _ = writeln!(
                 text,
                 "Not renamed: {} possible uses outside the project, which rename can't edit:",
-                outside_possible.len()
+                outside_selectable.len()
             );
 
-            project.write_places(&outside_possible, REFERENCE_LIMIT, &mut text);
+            project.write_places(&outside_selectable, REFERENCE_LIMIT, &mut text);
         }
 
         if !is_dry_run {

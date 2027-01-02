@@ -50,8 +50,8 @@ pub struct Server {
     outbound: Outbound,
     published_diagnostics: FxHashMap<Uri, Vec<lsp::Diagnostic>>,
     inbox: VecDeque<Message>,
-    /// Requests that wait for the files of the workspace and their texts; `None` once those are there.
-    requests_before_files: Option<Vec<Request>>,
+    /// Requests deferred until the files of the workspace and their texts are loaded; `None` if none are deferred.
+    startup_queue: Option<Vec<Request>>,
     input: InputMonitor,
     current_request: Option<RequestId>,
     has_deferred_diagnostics: bool,
@@ -99,7 +99,7 @@ impl Server {
             outbound: Outbound::default(),
             published_diagnostics: FxHashMap::default(),
             inbox: VecDeque::new(),
-            requests_before_files: None,
+            startup_queue: None,
             input: InputMonitor::default(),
             current_request: None,
             has_deferred_diagnostics: false,
@@ -156,7 +156,7 @@ impl Server {
         self.inbox.push_back(message);
     }
 
-    /// Whether `process` has work left: a message, or the diagnostics that the last call put off.
+    /// Whether `process` has inbox messages or deferred diagnostics to run.
     #[must_use]
     pub fn has_queued_messages(&self) -> bool {
         !self.inbox.is_empty() || self.has_deferred_diagnostics
@@ -170,8 +170,8 @@ impl Server {
         }
     }
 
-    /// Defers diagnostics until input queues are empty, avoiding analysis of superseded versions, and to the next call
-    /// if this one has output: a response must not wait for the analysis of every program that runs an open file.
+    /// Defers diagnostics until input queues are empty, avoiding analysis of superseded versions, and until a call has
+    /// no other output, so that responses don't wait for the analysis.
     pub fn process(&mut self) -> Vec<Message> {
         self.current_request = None;
 
@@ -202,7 +202,7 @@ impl Server {
                         let request = self
                             .fetch_handle
                             .remove_request(&id)
-                            .or_else(|| self.remove_request_before_files(&id));
+                            .or_else(|| self.remove_startup_request(&id));
 
                         if let Some(request) = request {
                             self.outbound.push(Message::Response(Response::from_error(
@@ -219,7 +219,7 @@ impl Server {
         }
 
         if self.files.is_loaded() {
-            self.run_requests_before_files();
+            self.drain_startup_queue();
         }
 
         self.run_request_queue();
@@ -238,20 +238,14 @@ impl Server {
         self.outbound.take()
     }
 
-    fn run_requests_before_files(&mut self) {
-        for request in self
-            .requests_before_files
-            .take()
-            .into_iter()
-            .flatten()
-            .rev()
-        {
+    fn drain_startup_queue(&mut self) {
+        for request in self.startup_queue.take().into_iter().flatten().rev() {
             self.inbox.push_front(Message::Request(request));
         }
     }
 
-    fn remove_request_before_files(&mut self, id: &RequestId) -> Option<Request> {
-        let requests = self.requests_before_files.as_mut()?;
+    fn remove_startup_request(&mut self, id: &RequestId) -> Option<Request> {
+        let requests = self.startup_queue.as_mut()?;
         let index = requests.iter().position(|request| request.id == *id)?;
 
         Some(requests.remove(index))

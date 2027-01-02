@@ -76,12 +76,12 @@ impl Request for ImportSearch {
     const METHOD: LspRequestMethod<'static> = LspRequestMethod::new("custom/imported-files");
 }
 
-/// Client request for the uses of a member's name that `textDocument/references` can't be sure of: the receiver's type
-/// is unknown, so each may be another map's member. A client that sets the experimental capability
-/// `possibleReferences` gets them only here; for other clients `textDocument/references` also lists them.
-pub enum PossibleReferences {}
+/// Client request for possible uses of a member: its name on a receiver of unknown type, or passed as a string with its
+/// map. Clients with the experimental capability `possibleReferences` receive them only here, other clients also in
+/// `textDocument/references`.
+pub enum PossibleReferenceSearch {}
 
-impl Request for PossibleReferences {
+impl Request for PossibleReferenceSearch {
     type Params = TextDocumentPositionParams;
     type Result = Vec<Location>;
 

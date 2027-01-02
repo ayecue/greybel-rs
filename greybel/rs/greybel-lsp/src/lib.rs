@@ -22,7 +22,7 @@ mod bindings {
 
 pub use client_requests::{
     FileRead, FileSearch, FindFilesRequest, FindFolderFilesRequest, FolderSearch, ImportSearch,
-    ImportSearchRequest, LibraryModuleRead, LibraryModuleRequest, PossibleReferences,
+    ImportSearchRequest, LibraryModuleRead, LibraryModuleRequest, PossibleReferenceSearch,
     ReadFileRequest,
 };
 pub use error::{ResponseError, Result};

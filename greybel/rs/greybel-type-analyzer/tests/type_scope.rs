@@ -598,38 +598,38 @@ fn should_report_unknown_type_names_in_type_comments() {
     let workspace = with_document(
         Dialect::Greybel,
         "// @type Box
-// @property {Gone1} a
-// @property {Gone2|null} b
-// @property {list<Gone3>} c
-// @property {Gone1} d
+// @property {Unknown1} a
+// @property {Unknown2|null} b
+// @property {list<Unknown3>} c
+// @property {Unknown1} d
 // @function f
-//   @param {Gone4} x
-//   @returns {Gone5}
+//   @param {Unknown4} x
+//   @returns {Unknown5}
 Box = {}
 
 // @vtype Row
-// @property {Gone6} a
+// @property {Unknown6} a
 // @vtype Cell
 // @property {Row} row
-// @extends Gone7
+// @extends Unknown7
 
 // @type Kid
-// @extends map<string, Gone8>
+// @extends map<string, Unknown8>
 Kid = {}",
     );
 
     assert_eq!(
         annotation_reports(&workspace, "/main.src"),
         [
-            "2:15 Cannot find the type \"Gone1\".",
-            "3:15 Cannot find the type \"Gone2\".",
-            "4:20 Cannot find the type \"Gone3\".",
-            "5:15 Cannot find the type \"Gone1\".",
-            "7:14 Cannot find the type \"Gone4\".",
-            "8:16 Cannot find the type \"Gone5\".",
-            "12:15 Cannot find the type \"Gone6\".",
-            "15:13 Cannot find the type \"Gone7\".",
-            "18:25 Cannot find the type \"Gone8\".",
+            "2:15 Cannot find the type \"Unknown1\".",
+            "3:15 Cannot find the type \"Unknown2\".",
+            "4:20 Cannot find the type \"Unknown3\".",
+            "5:15 Cannot find the type \"Unknown1\".",
+            "7:14 Cannot find the type \"Unknown4\".",
+            "8:16 Cannot find the type \"Unknown5\".",
+            "12:15 Cannot find the type \"Unknown6\".",
+            "15:13 Cannot find the type \"Unknown7\".",
+            "18:25 Cannot find the type \"Unknown8\".",
         ]
     );
 }
@@ -638,24 +638,24 @@ Kid = {}",
 fn should_report_unknown_type_names_in_type_statements_and_aliases() {
     let workspace = with_document(
         Dialect::Greybel,
-        "type Row extends Gone1
-  a: Gone2
-  // {Gone2} in text
-  f(x: list<Gone3>): Gone4
+        "type Row extends Unknown1
+  a: Unknown2
+  // {Unknown2} in text
+  f(x: list<Unknown3>): Unknown4
 end type
-type Rows = list<Gone5>
-// @typedef {Gone6|null} Id",
+type Rows = list<Unknown5>
+// @typedef {Unknown6|null} Id",
     );
 
     assert_eq!(
         annotation_reports(&workspace, "/main.src"),
         [
-            "1:18 Cannot find the type \"Gone1\".",
-            "2:6 Cannot find the type \"Gone2\".",
-            "4:13 Cannot find the type \"Gone3\".",
-            "4:22 Cannot find the type \"Gone4\".",
-            "6:18 Cannot find the type \"Gone5\".",
-            "7:14 Cannot find the type \"Gone6\".",
+            "1:18 Cannot find the type \"Unknown1\".",
+            "2:6 Cannot find the type \"Unknown2\".",
+            "4:13 Cannot find the type \"Unknown3\".",
+            "4:25 Cannot find the type \"Unknown4\".",
+            "6:18 Cannot find the type \"Unknown5\".",
+            "7:14 Cannot find the type \"Unknown6\".",
         ]
     );
 }
@@ -701,9 +701,9 @@ type Laters<Value> = list<Later<Value>>",
 fn should_report_an_unknown_name_once_where_a_function_shares_the_comment() {
     let workspace = with_document(
         Dialect::Greybel,
-        "// @param {Gone} x
+        "// @param {Unknown} x
 // @vtype Row
-// @property {Gone} a
+// @property {Unknown} a
 f = function(x)
   return x
 end function",
@@ -712,8 +712,8 @@ end function",
     assert_eq!(
         annotation_reports(&workspace, "/main.src"),
         [
-            "1:12 Cannot find the type \"Gone\".",
-            "3:15 Cannot find the type \"Gone\".",
+            "1:12 Cannot find the type \"Unknown\".",
+            "3:15 Cannot find the type \"Unknown\".",
         ]
     );
 }
@@ -731,7 +731,7 @@ fn should_check_a_declared_type_in_the_scope_of_its_own_file() {
         ),
         (
             "/lib.src",
-            "#import base from \"base.src\"\n// @type Box\n// @property {Base} base\n// @property {OnlyMain} a\n// @property {Gone} b\nBox = {}\n// @vtype Row\n// @property {Box} box\nexport Box = Box",
+            "#import base from \"base.src\"\n// @type Box\n// @property {Base} base\n// @property {OnlyMain} a\n// @property {Unknown} b\nBox = {}\n// @vtype Row\n// @property {Box} box\nexport Box = Box",
         ),
         (
             "/base.src",
@@ -743,7 +743,7 @@ fn should_check_a_declared_type_in_the_scope_of_its_own_file() {
         annotation_reports(&workspace, "/lib.src"),
         [
             "4:15 Cannot find the type \"OnlyMain\".",
-            "5:15 Cannot find the type \"Gone\".",
+            "5:15 Cannot find the type \"Unknown\".",
         ]
     );
     assert_eq!(annotation_reports(&workspace, "/main.src"), [] as [&str; 0]);
@@ -754,13 +754,13 @@ fn should_report_an_unknown_name_once_for_all_programs() {
     let files = [
         ("/one.src", "#include \"lib.src\"\nprint 1"),
         ("/two.src", "#include \"lib.src\"\nprint 2"),
-        ("/lib.src", "// @vtype Row\n// @property {Gone} a"),
+        ("/lib.src", "// @vtype Row\n// @property {Unknown} a"),
     ];
     let provider: MemoryProvider = files.into_iter().collect();
     let workspace = load(Dialect::Greybel, &provider, &["/one.src", "/two.src"]);
 
     assert_eq!(
         annotation_reports(&workspace, "/lib.src"),
-        ["2:15 Cannot find the type \"Gone\"."]
+        ["2:15 Cannot find the type \"Unknown\"."]
     );
 }

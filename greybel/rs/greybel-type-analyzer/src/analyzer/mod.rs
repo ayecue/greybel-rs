@@ -1,17 +1,17 @@
 mod context_programs;
 mod diagnostic_cache;
 mod entries;
-mod file_names;
 mod graph;
+mod name_index;
 mod search_programs;
 
 use std::num::NonZero;
 
-pub(crate) use context_programs::{ContextSearch, TypedPlace};
+pub(crate) use context_programs::{ContextSearch, TypeTarget};
 pub use diagnostic_cache::DiagnosticCache;
-pub(crate) use file_names::{TypeSources, accessed_name, extended_receiver, string_value};
 use greybel_core::{Ast, ColumnSettings, Dialect, ParserOptions, Position, Range, Span};
 use greybel_documents::{DocumentOptions, SourceFile, Uri, Workspace};
+pub(crate) use name_index::{TypeSourceSet, find_insertion_target, node_name, string_value};
 
 use crate::analysis::Analysis;
 use crate::database::{AnalysisSource, CommentSource, Database};
@@ -28,7 +28,7 @@ pub struct Analyzer<'w> {
 impl<'w> Analyzer<'w> {
     /// Each program under analysis takes some tens of megabytes on top of its result.
     const MAX_PARALLELISM: usize = 16;
-    /// That of a main thread on Linux and macOS: deep code recurses deeply.
+    /// The default of a main thread on Linux and macOS, as the analysis is recursive.
     const STACK_SIZE: usize = 8 * 1024 * 1024;
 
     #[must_use]
@@ -67,7 +67,7 @@ impl<'w> Analyzer<'w> {
         self.file_analysis(self.workspace.file(uri)?)
     }
 
-    /// The number of programs that `analyze_programs` works on at the same time.
+    /// Maximum number of threads that `analyze_programs` uses.
     #[must_use]
     pub fn program_parallelism() -> usize {
         std::thread::available_parallelism()
@@ -75,8 +75,7 @@ impl<'w> Analyzer<'w> {
             .min(Self::MAX_PARALLELISM)
     }
 
-    /// Analyzes the programs of `uris` at the same time, at most `program_parallelism()` threads at once, so that later
-    /// calls find them cached.
+    /// Analyzes `uris` concurrently to populate the analysis cache.
     pub fn analyze_programs(&self, uris: &[Uri]) {
         let files: Vec<SourceFile> = uris
             .iter()

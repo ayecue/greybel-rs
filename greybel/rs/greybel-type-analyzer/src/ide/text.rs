@@ -25,8 +25,8 @@ impl<'a> SourceText<'a> {
             .map_or(end, |(start, _)| start)
     }
 
-    /// The name around `offset`, also directly after it.
-    pub(crate) fn name_at(self, offset: usize) -> Option<&'a str> {
+    /// Alphanumeric/`_` word around `offset`, including one ending at `offset`.
+    pub(crate) fn word_at(self, offset: usize) -> Option<&'a str> {
         let start = self.name_start(offset);
         let end = self.source[offset..]
             .find(|c| !Self::is_name(c))
@@ -35,7 +35,7 @@ impl<'a> SourceText<'a> {
         (start < end).then(|| &self.source[start..end])
     }
 
-    /// The offsets of `name`, not inside longer names.
+    /// Byte offsets of `name` not adjacent to other name characters.
     pub(crate) fn find_name(self, name: &str) -> impl Iterator<Item = usize> {
         self.source
             .match_indices(name)

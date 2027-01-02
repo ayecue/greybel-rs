@@ -10,7 +10,6 @@ use crate::types::{FunctionRef, TypeId, TypeTable};
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct Documentation {
     pub description: Option<String>,
-    /// Only the parameters with a text.
     pub parameters: Vec<ParameterText>,
     pub returns: Option<String>,
     pub examples: Vec<String>,
@@ -23,7 +22,6 @@ pub struct ParameterText {
 }
 
 impl Documentation {
-    /// A line for each parameter with a text, then one for the text of the result.
     #[must_use]
     pub fn signature_lines(&self, markdown: bool) -> Vec<String> {
         let parameters = self.parameters.iter().map(|ParameterText { name, text }| {
@@ -275,7 +273,7 @@ impl SemanticModel {
                             .iter()
                             .map(|parameter| (&parameter.name, &parameter.description)),
                     ),
-                    // The description contains it.
+                    // Return text is already part of `description`.
                     returns: None,
                     examples: declared_function.examples.clone(),
                 })

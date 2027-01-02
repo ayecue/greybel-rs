@@ -33,7 +33,7 @@ fn should_read_nothing_for_a_missing_file_by_uri() {
 
     assert_eq!(missing, None);
     assert_eq!(
-        host.files.reads(),
+        host.files.read_requests(),
         ["file:///work/My%20Folder/a.src", "file:///work/missing.src"]
     );
 }
@@ -66,7 +66,7 @@ fn should_read_the_found_import_once() {
 
     assert_eq!(content.as_deref(), Some("lib = 1"));
     assert_eq!(
-        host.files.reads(),
+        host.files.read_requests(),
         ["file:///work/lib", "file:///work/lib.src"]
     );
 }
@@ -85,7 +85,7 @@ fn should_read_a_file_imported_by_several_files_once() {
 
     assert_eq!(resolve("file:///work/other.src", "lib.src"), lib);
     assert_eq!(resolve("file:///work/a/b.src", "../lib.src"), lib);
-    assert_eq!(host.files.reads(), ["file:///work/lib.src"]);
+    assert_eq!(host.files.read_requests(), ["file:///work/lib.src"]);
 }
 
 #[test]
@@ -150,7 +150,7 @@ fn should_resolve_an_indexed_import_without_reading() {
         .expect("resolves");
 
     assert_eq!(lib, parse_uri("file:///work/lib.src"));
-    assert_eq!(host.files.reads(), Vec::<String>::new());
+    assert_eq!(host.files.read_requests(), Vec::<String>::new());
 }
 
 #[test]
@@ -172,7 +172,7 @@ fn should_read_a_deleted_indexed_file_from_the_host() {
         .expect("resolves");
 
     assert_eq!(lib, parse_uri("file:///work/lib.src"));
-    assert_eq!(host.files.reads(), ["file:///work/lib.src"]);
+    assert_eq!(host.files.read_requests(), ["file:///work/lib.src"]);
 }
 
 #[test]

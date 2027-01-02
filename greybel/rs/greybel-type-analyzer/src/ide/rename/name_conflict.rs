@@ -8,17 +8,15 @@ use crate::analyzer::Analyzer;
 use crate::ide::{Context, Location};
 use crate::model::{DocumentIndex, KeyRef, MapId, MapOrigin, ScopeId, Site, SlotId};
 
-/// What already has the new name where the renamed symbol is defined or used.
+/// An existing definition that prevents a rename to the new name.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum NameConflict {
     /// A built-in function that the program uses.
     Builtin,
-    /// A variable or a member with its definition.
     Definition(Location),
 }
 
 impl NameConflict {
-    /// Why a symbol can't be renamed to `name`.
     #[must_use]
     pub fn describe(&self, name: &str) -> String {
         match self {
@@ -43,7 +41,7 @@ impl Analyzer<'_> {
             .or_else(|| self.find_variable_conflict(analysis, slots, name))
     }
 
-    /// A member of the same map, of one it inherits from or of one that inherits from it.
+    /// Finds a conflicting member in the same class, an ancestor class, or a subclass.
     fn find_member_conflict(
         self,
         analysis: &Analysis,
@@ -93,8 +91,7 @@ impl Analyzer<'_> {
             .map(|map| Self::class_map(analysis, map))
     }
 
-    /// The map that declares a class or a type: the members that its methods set on `self` and those of a generic type
-    /// with its arguments stand in maps of their own.
+    /// Resolves instance and generic-instance maps to their declaring class map.
     fn class_map(analysis: &Analysis, mut map: MapId) -> MapId {
         let model = analysis.model();
 
@@ -107,7 +104,7 @@ impl Analyzer<'_> {
         }
     }
 
-    /// A variable or a built-in function that takes uses of the renamed variable, or whose uses it would take.
+    /// Checks collisions with variables and built-ins that share or shadow references at `name`.
     fn find_variable_conflict(
         self,
         analysis: &Analysis,
@@ -151,17 +148,17 @@ impl Analyzer<'_> {
 
                     let scopes: Vec<ScopeId> = model.visible_scopes(scope()).collect();
 
-                    owners.iter().find_map(|&(owner, renamed)| {
+                    owners.iter().find_map(|&(owner, target_slot)| {
                         let distance = scopes.iter().position(|&scope| scope == owner)?;
-                        let shadowing = scopes[..distance]
+                        let shadow_var = scopes[..distance]
                             .iter()
                             .find_map(|&scope| model.variable(scope, name));
 
-                        if used_slots.contains(&renamed) {
-                            return self.definition_conflict(analysis, shadowing?);
+                        if used_slots.contains(&target_slot) {
+                            return self.definition_conflict(analysis, shadow_var?);
                         }
 
-                        if !is_new_name || shadowing.is_some() {
+                        if !is_new_name || shadow_var.is_some() {
                             return None;
                         }
 
@@ -178,8 +175,8 @@ impl Analyzer<'_> {
         })
     }
 
-    /// Every variable and built-in function that the code names, with its scope. `map.name` names neither, which
-    /// includes `globals.name`.
+    /// Yields identifiers that reference variables or built-ins (not member keys such as `map.name` or
+    /// `globals.name`), with their scope.
     fn variable_uses<'a>(
         self,
         analysis: &'a Analysis,
@@ -225,7 +222,7 @@ impl Analyzer<'_> {
             .find(|&site| !self.is_synthetic(analysis, site));
         let (document, span) = match site {
             Some(site) => (site.document, ast_of(site.document)?.1.span(site.node)),
-            // A member that only a type declares.
+            // Fallback for a member declared only in a type annotation.
             None => *analysis.model().member_declarations(slot).first()?,
         };
         let (file, ast) = ast_of(document)?;

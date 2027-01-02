@@ -5,12 +5,12 @@ use super::RelativePath;
 use crate::analyzer::Analyzer;
 use crate::ide::{TextEdit, WorkspaceEdit};
 
-/// Files and folders that get another path, as `(old, new)`.
+/// Old and new URIs of renamed files and folders.
 #[derive(Debug, Clone, Copy)]
-pub struct FileRenames<'a>(pub &'a [(Uri, Uri)]);
+pub struct FileRenameTable<'a>(pub &'a [(Uri, Uri)]);
 
-impl FileRenames<'_> {
-    /// The new path of `uri` if it is renamed itself or stands in a renamed folder.
+impl FileRenameTable<'_> {
+    /// The new URI of `uri` if it or a parent folder is renamed.
     fn target(self, uri: &Uri) -> Option<Uri> {
         self.0
             .iter()
@@ -22,11 +22,11 @@ impl FileRenames<'_> {
 }
 
 impl Analyzer<'_> {
-    /// The files with an import path that `renames` can change: they must be loaded for `rename_files`.
+    /// Files that `rename_files` may edit; load them into the workspace before calling `rename_files`.
     #[must_use]
-    pub fn files_affected_by_renames(&self, renames: FileRenames<'_>) -> Vec<Uri> {
+    pub fn import_update_candidates(&self, renames: FileRenameTable<'_>) -> Vec<Uri> {
         let mut uris: Vec<Uri> = self
-            .import_edges()
+            .import_adjacency()
             .into_iter()
             .filter(|(origin, targets)| {
                 renames.target(origin).is_some()
@@ -42,14 +42,13 @@ impl Analyzer<'_> {
         uris
     }
 
-    /// The edits that keep every import leading to the same file after `renames`. They apply to the files under their
-    /// old paths. `import_code` is left alone, as its path is one in the game.
+    /// Import path edits for `renames`, keyed by pre-rename URIs. Skips `import_code`, whose paths refer to game files.
     #[must_use]
-    pub fn rename_files(&self, renames: FileRenames<'_>) -> WorkspaceEdit {
+    pub fn rename_files(&self, renames: FileRenameTable<'_>) -> WorkspaceEdit {
         let db = self.workspace().db();
         let mut edit = WorkspaceEdit::default();
 
-        for uri in self.files_affected_by_renames(renames) {
+        for uri in self.import_update_candidates(renames) {
             let Some(file) = self.workspace().file(&uri) else {
                 continue;
             };
@@ -60,7 +59,7 @@ impl Analyzer<'_> {
                 .imports(db)
                 .iter()
                 .filter(|import| import.kind != ImportKind::NativeImport)
-                .filter_map(|import| self.renamed_import(file, ast, import, renames))
+                .filter_map(|import| self.import_path_edit(file, ast, import, renames))
                 .collect();
 
             if !edits.is_empty() {
@@ -71,12 +70,12 @@ impl Analyzer<'_> {
         edit
     }
 
-    fn renamed_import(
+    fn import_path_edit(
         self,
         file: SourceFile,
         ast: &Ast,
         import: &Import,
-        renames: FileRenames<'_>,
+        renames: FileRenameTable<'_>,
     ) -> Option<TextEdit> {
         let db = self.workspace().db();
         let source = file.uri(db);

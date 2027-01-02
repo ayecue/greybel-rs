@@ -3,23 +3,21 @@ use greybel_symbols::names::SELF;
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use crate::analysis::Analysis;
-use crate::analyzer::{Analyzer, TypeSources, accessed_name, extended_receiver, string_value};
+use crate::analyzer::{Analyzer, TypeSourceSet, find_insertion_target, node_name, string_value};
 use crate::member_access::MemberAccess;
 use crate::model::{DocumentIndex, FunctionId, MapId, ScopeId, Site, SlotId};
 use crate::types::{FunctionRef, Type, TypeId};
 
-/// Follows the values of a program backwards, from a receiver to the names through which another program can change its
-/// type.
+/// Traces receiver values backwards to names through which other programs can change their type.
 pub(super) struct SourceSearch<'a> {
     analysis: &'a Analysis,
     asts: Vec<Option<&'a Ast>>,
-    /// What is assigned to a variable or a member, added to its list or iterated by its loop.
-    values: FxHashMap<SlotId, Vec<Site>>,
+    /// Value expressions assigned to each slot, including `push`/`insert` arguments and loop sequences.
+    value_sites: FxHashMap<SlotId, Vec<Site>>,
     parameters: FxHashMap<SlotId, FunctionId>,
-    /// The calls of a function, by its site.
-    calls: FxHashMap<Site, Vec<Site>>,
-    function_names: FxHashMap<Site, Vec<&'a str>>,
-    /// Variables of functions, which other files can't assign.
+    call_sites: FxHashMap<Site, Vec<Site>>,
+    /// Variable and member names that functions are assigned to, by function site.
+    function_variables: FxHashMap<Site, Vec<&'a str>>,
     local_slots: FxHashSet<SlotId>,
     visited_slots: FxHashSet<SlotId>,
     visited_nodes: FxHashSet<Site>,
@@ -36,10 +34,10 @@ impl<'a> SourceSearch<'a> {
                 .iter()
                 .map(|file| file.parse(db).ast().map(|ast| &**ast))
                 .collect(),
-            values: FxHashMap::default(),
+            value_sites: FxHashMap::default(),
             parameters: FxHashMap::default(),
-            calls: FxHashMap::default(),
-            function_names: FxHashMap::default(),
+            call_sites: FxHashMap::default(),
+            function_variables: FxHashMap::default(),
             local_slots: FxHashSet::default(),
             visited_slots: FxHashSet::default(),
             visited_nodes: FxHashSet::default(),
@@ -71,7 +69,7 @@ impl<'a> SourceSearch<'a> {
         for (node, data) in ast.nodes().iter() {
             match &data.kind {
                 NodeKind::Assignment(assignment) => {
-                    let name = accessed_name(ast, assignment.variable);
+                    let name = node_name(ast, assignment.variable);
 
                     self.add_value(document, ast, assignment.variable, assignment.init, name);
                 }
@@ -90,7 +88,7 @@ impl<'a> SourceSearch<'a> {
                     });
                     let site = Site { document, node };
 
-                    if let Some(receiver) = extended_receiver(ast, call) {
+                    if let Some(receiver) = find_insertion_target(ast, call) {
                         for &argument in ast.list(call.arguments) {
                             if argument != receiver {
                                 self.add_value(document, ast, receiver, argument, None);
@@ -99,7 +97,7 @@ impl<'a> SourceSearch<'a> {
                     }
 
                     for function in functions {
-                        self.calls.entry(function).or_default().push(site);
+                        self.call_sites.entry(function).or_default().push(site);
                     }
                 }
                 _ => {}
@@ -121,12 +119,12 @@ impl<'a> SourceSearch<'a> {
         };
 
         for &slot in self.slots(document, ast, target) {
-            self.values.entry(slot).or_default().push(value);
+            self.value_sites.entry(slot).or_default().push(value);
         }
 
         if let Some(name) = name {
             for function in self.functions(value) {
-                let names = self.function_names.entry(function).or_default();
+                let names = self.function_variables.entry(function).or_default();
 
                 if !names.contains(&name) {
                     names.push(name);
@@ -135,12 +133,11 @@ impl<'a> SourceSearch<'a> {
         }
     }
 
-    /// Adds the names that the type of `node` depends on.
     pub(super) fn add_sources(
         &mut self,
         document: DocumentIndex,
         node: NodeId,
-        sources: &mut TypeSources,
+        sources: &mut TypeSourceSet,
     ) {
         let mut stack = vec![Site { document, node }];
 
@@ -171,44 +168,44 @@ impl<'a> SourceSearch<'a> {
             }
 
             match ast.kind(site.node) {
-                // Values of its members are found through the slots.
+                // Member values are followed through their slots instead of AST children.
                 NodeKind::Map(_) => continue,
                 NodeKind::Index(index) => stack.push(to_site(index.base)),
-                // An argument matters only if the function returns it, which its parameter shows.
+                // Arguments are reached through their parameter slots in `add_arguments`.
                 NodeKind::Call(call) if !self.functions(to_site(call.base)).is_empty() => {
                     stack.push(to_site(call.base));
                 }
                 _ => stack.extend(ast.children(site.node).into_iter().map(to_site)),
             }
 
-            let Some(name) = accessed_name(ast, site.node).filter(|&name| name != SELF) else {
+            let Some(name) = node_name(ast, site.node).filter(|&name| name != SELF) else {
                 continue;
             };
             let slots = self.slots(site.document, ast, site.node);
 
             if slots.iter().all(|slot| !self.local_slots.contains(slot)) {
-                sources.assigned.insert(name.to_owned());
+                sources.assigned_names.insert(name.to_owned());
             }
 
             for &slot in slots {
                 if self.visited_slots.insert(slot) {
-                    stack.extend(self.values.get(&slot).into_iter().flatten().copied());
+                    stack.extend(self.value_sites.get(&slot).into_iter().flatten().copied());
                     self.add_arguments(slot, &mut stack, sources);
                 }
             }
         }
     }
 
-    /// Follows a parameter into the calls of its function.
-    fn add_arguments(&self, parameter: SlotId, stack: &mut Vec<Site>, sources: &mut TypeSources) {
+    /// Follows a parameter to its argument at each call of the function.
+    fn add_arguments(&self, parameter: SlotId, stack: &mut Vec<Site>, sources: &mut TypeSourceSet) {
         let Some(&id) = self.parameters.get(&parameter) else {
             return;
         };
         let data = self.analysis.model().function(id);
 
-        self.add_function_names(data.site, sources);
+        self.add_callee_names(data.site, sources);
 
-        for &site in self.calls.get(&data.site).into_iter().flatten() {
+        for &site in self.call_sites.get(&data.site).into_iter().flatten() {
             let Some(ast) = self.asts[site.document as usize] else {
                 continue;
             };
@@ -233,8 +230,9 @@ impl<'a> SourceSearch<'a> {
         }
     }
 
-    /// The declared types with a member of one of the names, each with whether the member is in `known_slots`, if a
-    /// value of the other kind has all members that the type requires. A call with such a value links the two members.
+    /// Declared parameter types with a member named in `names`, each with whether that member is in `known_slots`. A
+    /// type is included if a map whose member is of the other kind has all required members: a call with that map links
+    /// the two members.
     pub(super) fn find_declared_types(
         analysis: &Analysis,
         names: &FxHashSet<&str>,
@@ -321,7 +319,7 @@ impl<'a> SourceSearch<'a> {
         declared_types
     }
 
-    /// The functions of `document` with a parameter of one of `declared_types`.
+    /// Functions of `document` with a parameter of one of `declared_types`, paired with the flags of that type.
     pub(super) fn find_functions(
         analysis: &Analysis,
         document: DocumentIndex,
@@ -349,13 +347,14 @@ impl<'a> SourceSearch<'a> {
             .collect()
     }
 
-    pub(super) fn add_function_names(&self, function: Site, sources: &mut TypeSources) {
-        let names = self.function_names.get(&function).into_iter().flatten();
+    pub(super) fn add_callee_names(&self, function: Site, sources: &mut TypeSourceSet) {
+        let names = self.function_variables.get(&function).into_iter().flatten();
 
-        sources.called.extend(names.map(|&name| name.to_owned()));
+        sources
+            .callee_names
+            .extend(names.map(|&name| name.to_owned()));
     }
 
-    /// The members of one of the names that are not in `known_slots`.
     pub(super) fn find_other_members(
         analysis: &Analysis,
         names: &FxHashSet<&str>,
@@ -375,9 +374,9 @@ impl<'a> SourceSearch<'a> {
             .collect()
     }
 
-    /// Adds the names of variables and members with a value that has one of `slots`, also as a member that `sources`
-    /// has.
-    pub(super) fn add_owners(&self, slots: &FxHashSet<SlotId>, sources: &mut TypeSources) {
+    /// Adds to `sources.owners` variable and member names whose values reach a member in `slots`, also following
+    /// `sources.assigned_names`.
+    pub(super) fn add_owners(&self, slots: &FxHashSet<SlotId>, sources: &mut TypeSourceSet) {
         let model = self.analysis.model();
         let modules = model
             .functions()
@@ -392,7 +391,7 @@ impl<'a> SourceSearch<'a> {
         let mut owner_search = OwnerSearch {
             analysis: self.analysis,
             slots,
-            path: &sources.assigned,
+            member_names: &sources.assigned_names,
             results: FxHashMap::default(),
         };
         let owners: Vec<&str> = variables
@@ -429,17 +428,15 @@ impl<'a> SourceSearch<'a> {
     }
 }
 
-/// Finds the types with a value that has one of `slots`.
 struct OwnerSearch<'a> {
     analysis: &'a Analysis,
     slots: &'a FxHashSet<SlotId>,
-    /// The members through which a value is looked for.
-    path: &'a FxHashSet<String>,
+    member_names: &'a FxHashSet<String>,
     results: FxHashMap<(TypeId, usize), bool>,
 }
 
 impl OwnerSearch<'_> {
-    /// The members, items and results through which a value is looked for.
+    /// Maximum nesting depth searched through members, items and return types.
     const MAX_DEPTH: usize = 3;
 
     fn is_owner(&mut self, ty: TypeId, depth: usize) -> bool {
@@ -470,7 +467,7 @@ impl OwnerSearch<'_> {
                         let name = key.as_key_ref().as_str();
 
                         self.slots.contains(slot)
-                            || name.is_some_and(|name| self.path.contains(name))
+                            || name.is_some_and(|name| self.member_names.contains(name))
                                 && self.is_owner(model.slot_type(*slot), depth + 1)
                     })
                 });

@@ -10,7 +10,7 @@ use super::group::SlotLink;
 use super::type_sources::SourceSearch;
 use super::{ImportFlow, LinkScope, Location, ReferenceSet};
 use crate::analysis::Analysis;
-use crate::analyzer::{Analyzer, ContextSearch, TypeSources, TypedPlace};
+use crate::analyzer::{Analyzer, ContextSearch, TypeSourceSet, TypeTarget};
 use crate::ide::Context;
 use crate::member_access::MemberAccess;
 use crate::model::{DocumentIndex, Site, SlotId};
@@ -35,11 +35,10 @@ pub(crate) struct ReferenceSearch<'w> {
     starts: Vec<(SourceFile, Start<'w>)>,
     analyses: Vec<(&'w Analysis, FxHashSet<SlotId>)>,
     own_definitions: Vec<Location>,
-    /// The declarations of types named like the searched variable, by the offset of their name.
+    /// `(file, name_offset)` of type declarations sharing the searched name.
     type_declarations: FxHashSet<(SourceFile, u32)>,
     member_names: FxHashSet<&'w str>,
     is_member_method: bool,
-    /// The name that a rename gives.
     new_name: Option<String>,
     searched_roots: IndexSet<SourceFile, FxBuildHasher>,
 }
@@ -62,7 +61,7 @@ impl<'w> ReferenceSearch<'w> {
         }
     }
 
-    /// Also searches the programs that contain `name`, as it may be taken there.
+    /// Also searches programs containing `name`, since the new name may be taken there.
     pub(crate) fn with_new_name(self, name: &str) -> Self {
         Self {
             new_name: Some(name.to_owned()),
@@ -77,7 +76,7 @@ impl<'w> ReferenceSearch<'w> {
         offset: u32,
     ) -> (ReferenceSet, Vec<(&'w Analysis, FxHashSet<SlotId>)>) {
         let mut extra_roots: Vec<SourceFile> = Vec::new();
-        let mut source_roots_remaining = Analyzer::MAX_CONTEXT_PROGRAMS;
+        let mut source_root_budget = Analyzer::MAX_CONTEXT_PROGRAMS;
         let mut next = 0;
 
         self.starts.push((file, Start::Offset(offset)));
@@ -108,7 +107,7 @@ impl<'w> ReferenceSearch<'w> {
                     }
                 }
 
-                // These programs were searched for other places, which may be linked to this one only there.
+                // A program analyzed for an earlier start can be the only one that links it to this start.
                 for index in 0..self.searched_roots.len() {
                     self.visit_root(self.searched_roots[index], file, start);
                 }
@@ -124,9 +123,9 @@ impl<'w> ReferenceSearch<'w> {
                 .filter(|root| !extra_roots.contains(root))
                 .collect();
 
-            if roots.is_empty() && source_roots_remaining > 0 {
-                roots = self.find_source_roots(source_roots_remaining);
-                source_roots_remaining = source_roots_remaining.saturating_sub(roots.len());
+            if roots.is_empty() && source_root_budget > 0 {
+                roots = self.find_type_source_roots(source_root_budget);
+                source_root_budget = source_root_budget.saturating_sub(roots.len());
             }
 
             if roots.is_empty() {
@@ -159,7 +158,7 @@ impl<'w> ReferenceSearch<'w> {
             return false;
         };
 
-        Analyzer::exported_variable(ast).is_some_and(|node| ast.name(node) == Some(name))
+        Analyzer::find_exported_variable(ast).is_some_and(|node| ast.name(node) == Some(name))
     }
 
     fn start_name(&self, file: SourceFile, start: Start<'w>) -> Option<Cow<'w, str>> {
@@ -179,21 +178,19 @@ impl<'w> ReferenceSearch<'w> {
     fn visit_context(&mut self, file: SourceFile, offset: u32) {
         let analyzer = self.analyzer;
         let _ =
-            analyzer.find_in_context(file, offset, TypedPlace::Receiver, |analysis, document| {
+            analyzer.find_in_context(file, offset, TypeTarget::Receiver, |analysis, document| {
                 self.visit(analysis, document, Start::Offset(offset));
 
                 (!self.analyses.is_empty()).then_some(())
             });
     }
 
-    /// Programs that may give the receivers of the unresolved uses the searched type, analyzed at the same time. They
-    /// need not contain the name.
-    fn find_source_roots(&self, limit: usize) -> Vec<SourceFile> {
+    /// Program roots that could type unresolved receivers without containing the name, pre-analyzed concurrently.
+    fn find_type_source_roots(&self, limit: usize) -> Vec<SourceFile> {
         if limit == 0 || self.scope == LinkScope::Own || self.member_names.is_empty() {
             return Vec::new();
         }
 
-        // The largest program of a file has the most of its callers.
         let mut analyses: FxHashMap<SourceFile, (usize, DocumentIndex)> = FxHashMap::default();
         let mut indices: Vec<usize> = (0..self.analyses.len()).collect();
 
@@ -219,7 +216,7 @@ impl<'w> ReferenceSearch<'w> {
             .into_iter()
             .collect();
         let mut context = ContextSearch::new(self.analyzer, known_files);
-        let other_roots = context.find_other_roots(&start_files, &self.searched_roots);
+        let other_roots = context.find_dependent_roots(&start_files, &self.searched_roots);
 
         if other_roots.is_empty() {
             return Vec::new();
@@ -229,7 +226,7 @@ impl<'w> ReferenceSearch<'w> {
             .iter()
             .flat_map(|&root| {
                 context
-                    .files_below(root)
+                    .dependencies(root)
                     .iter()
                     .copied()
                     .collect::<Vec<_>>()
@@ -238,9 +235,8 @@ impl<'w> ReferenceSearch<'w> {
 
         analyses.retain(|file, _| other_files.contains(file));
 
-        let mut sources = TypeSources::default();
-        // Calls that give a declared type in the search to another type with such a member.
-        let mut reverse_sources = TypeSources::default();
+        let mut sources = TypeSourceSet::default();
+        let mut reverse_sources = TypeSourceSet::default();
         let mut searches: FxHashMap<usize, SourceSearch<'_>> = FxHashMap::default();
         let mut declared_types = FxHashMap::default();
 
@@ -285,7 +281,7 @@ impl<'w> ReferenceSearch<'w> {
                     &mut sources
                 };
 
-                search.add_function_names(function, sources);
+                search.add_callee_names(function, sources);
             }
         }
 
@@ -298,7 +294,7 @@ impl<'w> ReferenceSearch<'w> {
 
             search.add_owners(slots, &mut sources);
 
-            if !reverse_sources.called.is_empty() {
+            if !reverse_sources.callee_names.is_empty() {
                 search.add_owners(
                     &SourceSearch::find_other_members(analysis, &self.member_names, slots),
                     &mut reverse_sources,
@@ -307,7 +303,7 @@ impl<'w> ReferenceSearch<'w> {
         }
 
         let db = self.analyzer.workspace().db();
-        let roots = context.find_source_roots(other_roots, &[sources, reverse_sources], limit);
+        let roots = context.find_type_source_roots(other_roots, &[sources, reverse_sources], limit);
         let uris: Vec<Uri> = roots.iter().map(|root| root.uri(db).clone()).collect();
 
         self.analyzer.analyze_programs(&uris);
@@ -441,7 +437,7 @@ impl<'w> ReferenceSearch<'w> {
             .locations
             .extend(analyzer.locations(analysis, sites));
 
-        for id in analyzer.named_types(analysis, slots) {
+        for id in analyzer.find_named_types(analysis, slots) {
             let declaration = analysis.model().type_scope().get(id);
 
             self.set
@@ -470,8 +466,8 @@ impl<'w> ReferenceSearch<'w> {
             .possible_references
             .extend(analyzer.possible_sites(analysis, &names, is_method));
         self.set
-            .passed_names
-            .extend(analyzer.passed_name_sites(analysis, slots, &names));
+            .member_name_arguments
+            .extend(analyzer.member_name_argument_sites(analysis, slots, &names));
         self.member_names.extend(names);
         self.is_member_method &= is_method;
 
@@ -497,7 +493,7 @@ impl<'w> ReferenceSearch<'w> {
         }
     }
 
-    /// Programs that read a file only for its types have no slots of its variables, but they name its types.
+    /// Programs that read a file only for its types lack its variable slots but still use its type names.
     fn add_uses_of_types(&mut self) {
         for &(file, start) in &self.type_declarations {
             let name = self.start_name(file, Start::Offset(start));

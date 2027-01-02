@@ -34,7 +34,7 @@ impl Server {
     }
 
     pub(in crate::server) fn handle_project_files(&mut self, mut locations: Vec<Uri>) {
-        // Discovery waits for the manifest in every location, which another file never provides.
+        // Discovery waits for `finish_read` on each URI given to `start_discovery`, so only manifests belong here.
         locations.retain(ProjectTable::is_manifest);
 
         let is_empty = locations.is_empty();

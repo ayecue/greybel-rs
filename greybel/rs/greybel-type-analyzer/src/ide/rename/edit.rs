@@ -17,8 +17,8 @@ pub struct WorkspaceEdit {
     pub changes: BTreeMap<Uri, Vec<TextEdit>>,
     /// Member-name edits on receivers of unknown type that require user confirmation.
     pub possible_changes: BTreeMap<Uri, Vec<TextEdit>>,
-    /// Edits of member names passed in a call with their map, which require user confirmation.
-    pub passed_name_changes: BTreeMap<Uri, Vec<TextEdit>>,
+    /// Edits of member name arguments used as map keys, which require user confirmation.
+    pub member_name_argument_changes: BTreeMap<Uri, Vec<TextEdit>>,
     pub group: Vec<GroupMember>,
     pub builtin_uses: Vec<BuiltinUse>,
     /// Applying the edit would merge the symbol with this one.
@@ -38,7 +38,7 @@ impl WorkspaceEdit {
         for (uri, edits) in self
             .possible_changes
             .iter_mut()
-            .chain(&mut self.passed_name_changes)
+            .chain(&mut self.member_name_argument_changes)
         {
             let (selection, remainder) = std::mem::take(edits)
                 .into_iter()
@@ -53,7 +53,7 @@ impl WorkspaceEdit {
 
         self.changes.retain(|_, edits| !edits.is_empty());
         self.possible_changes.retain(|_, edits| !edits.is_empty());
-        self.passed_name_changes
+        self.member_name_argument_changes
             .retain(|_, edits| !edits.is_empty());
     }
 
@@ -62,7 +62,10 @@ impl WorkspaceEdit {
         Self {
             changes: Self::extract(&mut self.changes, &select),
             possible_changes: Self::extract(&mut self.possible_changes, &select),
-            passed_name_changes: Self::extract(&mut self.passed_name_changes, &select),
+            member_name_argument_changes: Self::extract(
+                &mut self.member_name_argument_changes,
+                &select,
+            ),
             group: Vec::new(),
             builtin_uses: Vec::new(),
             name_conflict: None,
@@ -90,8 +93,8 @@ impl WorkspaceEdit {
         Self::insert(&mut self.possible_changes, location, text);
     }
 
-    pub(crate) fn add_passed_name(&mut self, location: Location, text: String) {
-        Self::insert(&mut self.passed_name_changes, location, text);
+    pub(crate) fn add_member_name_argument(&mut self, location: Location, text: String) {
+        Self::insert(&mut self.member_name_argument_changes, location, text);
     }
 
     fn insert(changes: &mut BTreeMap<Uri, Vec<TextEdit>>, location: Location, text: String) {

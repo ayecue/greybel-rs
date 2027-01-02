@@ -63,8 +63,7 @@ impl<'a> AnalyzedDocument<'a> {
         Ok(Some(document))
     }
 
-    /// Like `resolve_with_position`, but analyzes only the programs that a search for the name at the position reads,
-    /// with the `new_name` of a rename.
+    /// Resolves the document and position and analyzes the programs selected by `search_program_uris`.
     fn resolve_with_search(
         server: &'a Server,
         params: &lsp::TextDocumentPositionParams,

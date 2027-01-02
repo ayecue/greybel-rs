@@ -10,7 +10,6 @@ pub(in crate::server) struct ClientSupport {
     pub definition_links: bool,
     pub watcher_registration: bool,
     pub change_annotations: bool,
-    /// Asks for possible references with `custom/possible-references`.
     pub possible_references: bool,
 }
 
@@ -116,8 +115,8 @@ impl Server {
         }
     }
 
-    /// Every file and folder: `#inject` may name a file with any extension, and the extensions of source files are
-    /// settings that the server reads after it has answered with its capabilities.
+    /// Matches all files and folders: `#inject` accepts any extension, and source extensions are settings read after
+    /// capabilities are sent.
     fn create_rename_registration() -> lsp::FileOperationRegistrationOptions {
         lsp::FileOperationRegistrationOptions::new(vec![lsp::FileOperationFilter::new(
             None,

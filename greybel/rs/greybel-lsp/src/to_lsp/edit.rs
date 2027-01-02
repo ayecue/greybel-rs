@@ -36,7 +36,7 @@ impl ToLsp for WorkspaceEdit {
 pub(crate) struct AnnotatedWorkspaceEdit<'a>(pub &'a WorkspaceEdit);
 
 impl AnnotatedWorkspaceEdit<'_> {
-    const PASSED_NAME: &'static str = "passed-name";
+    const MEMBER_NAME_ARGUMENT: &'static str = "member-name-argument";
     const POSSIBLE_USE: &'static str = "possible-use";
 }
 
@@ -47,7 +47,7 @@ impl ToLsp for AnnotatedWorkspaceEdit<'_> {
         let WorkspaceEdit {
             changes,
             possible_changes,
-            passed_name_changes,
+            member_name_argument_changes,
             ..
         } = self.0;
         let mut files: BTreeMap<_, Vec<lsp::Edit>> = BTreeMap::new();
@@ -69,8 +69,8 @@ impl ToLsp for AnnotatedWorkspaceEdit<'_> {
                 "The receiver's type is unknown, so this may be another map's member.",
             ),
             (
-                Self::PASSED_NAME,
-                passed_name_changes,
+                Self::MEMBER_NAME_ARGUMENT,
+                member_name_argument_changes,
                 "Names passed with their map",
                 "The called function uses the text as a key of the map that is passed with it.",
             ),

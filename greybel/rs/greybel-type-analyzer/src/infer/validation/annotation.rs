@@ -9,13 +9,13 @@ use crate::diagnostic::DiagnosticKind;
 use crate::infer::Inference;
 use crate::model::{DocumentIndex, FunctionId, ScopeId};
 
-struct DeclaredNames {
+struct TypeNameContext {
     ranges: Vec<Span>,
-    parameters: Vec<String>,
-    names: Vec<String>,
+    type_parameters: Vec<String>,
+    type_names: Vec<String>,
 }
 
-impl DeclaredNames {
+impl TypeNameContext {
     fn from_comment(block: &CommentBlock) -> Vec<Self> {
         let doc = &block.doc;
         let mut first_lines: Vec<usize> = doc
@@ -36,14 +36,14 @@ impl DeclaredNames {
 
             Span::new(block.spans[line].start, block.spans[next_line - 1].end)
         };
-        let declared_names = |line: usize, parameters: &[String], types: Vec<&TypeExpr>| Self {
+        let context_at = |line: usize, parameters: &[String], types: Vec<&TypeExpr>| Self {
             ranges: vec![range_from(line)],
-            parameters: parameters
+            type_parameters: parameters
                 .iter()
                 .chain(doc.templates.iter().map(|template| &template.name))
                 .cloned()
                 .collect(),
-            names: types
+            type_names: types
                 .into_iter()
                 .flat_map(TypeExpr::names)
                 .map(str::to_owned)
@@ -64,12 +64,12 @@ impl DeclaredNames {
                 .chain(member_types)
                 .collect();
 
-            declared_names(ty.line, &ty.type_parameters, types)
+            context_at(ty.line, &ty.type_parameters, types)
         });
         let aliases = doc
             .aliases
             .iter()
-            .map(|alias| declared_names(alias.line, &alias.type_parameters, vec![&alias.ty]));
+            .map(|alias| context_at(alias.line, &alias.type_parameters, vec![&alias.ty]));
 
         types.chain(aliases).collect()
     }
@@ -96,12 +96,12 @@ impl DeclaredNames {
             .collect();
 
         Self {
-            parameters: statement
+            type_parameters: statement
                 .type_parameters
                 .iter()
                 .map(|&parameter| ast.slice(parameter).to_owned())
                 .collect(),
-            names: types
+            type_names: types
                 .iter()
                 .flat_map(TypeExpr::names)
                 .map(str::to_owned)
@@ -231,14 +231,14 @@ impl Inference<'_> {
                     .iter()
                     .filter_map(|&node| match ast.kind(node) {
                         NodeKind::TypeStatement(statement) => {
-                            Some(DeclaredNames::from_statement(ast, statement))
+                            Some(TypeNameContext::from_statement(ast, statement))
                         }
                         _ => None,
                     });
-            let declarations: Vec<DeclaredNames> = comments
+            let declarations: Vec<TypeNameContext> = comments
                 .blocks
                 .iter()
-                .flat_map(DeclaredNames::from_comment)
+                .flat_map(TypeNameContext::from_comment)
                 .chain(statements)
                 .collect();
 
@@ -248,9 +248,9 @@ impl Inference<'_> {
             for declaration in declarations {
                 let mut checked_names: FxHashSet<&str> = FxHashSet::default();
 
-                for name in &declaration.names {
+                for name in &declaration.type_names {
                     if checked_names.insert(name)
-                        && !declaration.parameters.contains(name)
+                        && !declaration.type_parameters.contains(name)
                         && self.is_unknown_type_name(name)
                     {
                         reports.extend(Self::unknown_name_reports(

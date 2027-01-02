@@ -1,4 +1,4 @@
-use greybel_lsp::PossibleReferences;
+use greybel_lsp::PossibleReferenceSearch;
 use greybel_lsp::types::{self as lsp, Request as _};
 use serde_json::json;
 
@@ -34,7 +34,7 @@ fn should_hover_with_the_documentation_of_an_include() {
     assert!(content.value.contains("Says hello."), "{}", content.value);
 }
 
-const DOCUMENTED: &str = "// Opens a door.
+const DOC_SOURCE: &str = "// Opens a door.
 // @param {string} key  fits the lock
 // @param {number} count
 // @returns {boolean}  it is open
@@ -51,7 +51,7 @@ const DOOR_TEXTS: &str = "Opens a door.\n\n---\n\n- `key`: fits the lock\n- Retu
 fn should_show_the_texts_of_parameters_and_results() {
     let mut client = Client::start(&[]);
 
-    client.open("main.src", DOCUMENTED);
+    client.open("main.src", DOC_SOURCE);
 
     let hover: Option<lsp::Hover> =
         client.request::<lsp::HoverRequest>(Client::create_position_params("main.src", 8, 1));
@@ -76,7 +76,7 @@ fn should_show_the_texts_of_parameters_and_results() {
 fn should_show_the_text_of_a_parameter_once_in_signature_help() {
     let mut client = Client::start(&[]);
 
-    client.open("main.src", DOCUMENTED);
+    client.open("main.src", DOC_SOURCE);
 
     let help = client
         .request::<lsp::SignatureHelpRequest>(Client::create_position_params("main.src", 8, 5));
@@ -270,7 +270,11 @@ fn should_describe_names_passed_with_their_map_apart_from_possible_uses() {
         list_document_edits(&edit),
         [
             (create_uri("main.src"), 1, None),
-            (create_uri("main.src"), 5, Some("passed-name".to_owned())),
+            (
+                create_uri("main.src"),
+                5,
+                Some("member-name-argument".to_owned())
+            ),
         ]
     );
     assert!(
@@ -289,7 +293,7 @@ fn should_describe_names_passed_with_their_map_apart_from_possible_uses() {
 }
 
 #[test]
-fn should_list_possible_references_apart_for_a_client_that_asks_for_them() {
+fn should_list_possible_references_separately_when_client_capability_is_set() {
     let list_files = |locations: Vec<lsp::Location>| -> Vec<String> {
         locations
             .into_iter()
@@ -303,7 +307,7 @@ fn should_list_possible_references_apart_for_a_client_that_asks_for_them() {
     client.initialize();
     client.open("save_slots.src", SLOT_FILES[0].1);
 
-    let possible = client.request::<PossibleReferences>(position.clone());
+    let possible = client.request::<PossibleReferenceSearch>(position.clone());
     let references = client
         .request::<lsp::ReferencesRequest>(json!({
             "textDocument": position["textDocument"],

@@ -8,7 +8,7 @@ use crate::server::state::{AwaitedResponse, Outbound};
 pub(in crate::server) struct ClientFileTable {
     uris: FxHashSet<Uri>,
     is_listed: bool,
-    reads: FxHashSet<Uri>,
+    read_requests: FxHashSet<Uri>,
 }
 
 impl ClientFileTable {
@@ -29,9 +29,9 @@ impl ClientFileTable {
         self.is_listed = true;
     }
 
-    /// Whether the files are known and the client has sent every text that the server asked for.
+    /// Whether the file list is received and all file texts requested from the client have arrived.
     pub(in crate::server) fn is_loaded(&self) -> bool {
-        self.is_listed && self.reads.is_empty()
+        self.is_listed && self.read_requests.is_empty()
     }
 
     pub(in crate::server) fn insert(&mut self, uri: Uri) {
@@ -59,7 +59,7 @@ impl ClientFileTable {
     }
 
     pub(in crate::server) fn read(&mut self, uri: &Uri, outbound: &mut Outbound) {
-        if !self.reads.insert(uri.clone()) {
+        if !self.read_requests.insert(uri.clone()) {
             return;
         }
 
@@ -71,6 +71,6 @@ impl ClientFileTable {
     }
 
     pub(in crate::server) fn finish_read(&mut self, uri: &Uri) {
-        self.reads.remove(uri);
+        self.read_requests.remove(uri);
     }
 }

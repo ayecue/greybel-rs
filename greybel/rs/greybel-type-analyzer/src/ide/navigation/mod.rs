@@ -1,24 +1,24 @@
 mod group;
 mod links;
 mod location;
-mod open_parameters;
-mod passed_names;
+mod member_name_arguments;
 mod reference_search;
 mod type_definition;
 mod type_sources;
 mod unreachable;
+mod untyped_parameter_search;
 
 use greybel_core::{Ast, ColumnSettings, NodeId, NodeKind, Position, Range, Span};
 use greybel_documents::{SourceFile, Uri};
 pub use group::{BuiltinUse, GroupMember, MemberLink};
 pub(crate) use links::ImportFlow;
 pub use location::Location;
-use open_parameters::OpenParameters;
 pub(crate) use reference_search::ReferenceSearch;
 use rustc_hash::{FxHashMap, FxHashSet};
+use untyped_parameter_search::UntypedParameterSearch;
 
 use crate::analysis::Analysis;
-use crate::analyzer::{Analyzer, TypedPlace};
+use crate::analyzer::{Analyzer, TypeTarget};
 use crate::annotation::{type_name_at, type_name_uses};
 use crate::ide::Context;
 use crate::member_access::MemberAccess;
@@ -40,7 +40,7 @@ pub(crate) struct ReferenceSet {
     pub(crate) builtin_uses: Vec<BuiltinUse>,
     pub(crate) sites: FxHashSet<(SourceFile, NodeId)>,
     pub(crate) possible_references: Vec<((SourceFile, NodeId), Location)>,
-    pub(crate) passed_names: Vec<((SourceFile, NodeId), Location)>,
+    pub(crate) member_name_arguments: Vec<((SourceFile, NodeId), Location)>,
 }
 
 impl ReferenceSet {
@@ -49,7 +49,8 @@ impl ReferenceSet {
 
         self.possible_references
             .retain(|(site, _)| !sites.contains(site));
-        self.passed_names.retain(|(site, _)| !sites.contains(site));
+        self.member_name_arguments
+            .retain(|(site, _)| !sites.contains(site));
         self.group
             .retain(|member| !own_definitions.contains(&member.location));
         self.group.sort_by(|a, b| {
@@ -89,7 +90,7 @@ impl<'w> Analyzer<'w> {
 
         if locations.is_empty() {
             locations = self
-                .find_in_context(file, offset, TypedPlace::Receiver, |analysis, document| {
+                .find_in_context(file, offset, TypeTarget::Receiver, |analysis, document| {
                     let locations = self.slot_definitions(analysis, document, ast, offset);
 
                     (!locations.is_empty()).then_some(locations)
@@ -213,7 +214,7 @@ impl<'w> Analyzer<'w> {
         self.analyses_of(file, name.as_deref())
             .into_iter()
             .find_map(|(analysis, document)| origin_in(analysis, document))
-            .or_else(|| self.find_in_context(file, offset, TypedPlace::Receiver, origin_in))
+            .or_else(|| self.find_in_context(file, offset, TypeTarget::Receiver, origin_in))
     }
 
     #[must_use]
@@ -237,7 +238,7 @@ impl<'w> Analyzer<'w> {
             .builtin_uses
     }
 
-    /// Member-name uses on receivers of unknown type, omitted by `references`.
+    /// Member-name uses on receivers of unknown type, omitted by `Self::references`.
     #[must_use]
     pub fn possible_references(&self, uri: &Uri, position: Position) -> Vec<Location> {
         let set = self.reference_set(uri, position, ImportFlow::Value, LinkScope::Group);
@@ -250,14 +251,13 @@ impl<'w> Analyzer<'w> {
         )
     }
 
-    /// Member names passed in a call with their map to a function that uses them as a key of it, omitted by
-    /// `references`.
+    /// Member names passed with their map to a function that uses them as a key, omitted by `Self::references`.
     #[must_use]
-    pub fn passed_names(&self, uri: &Uri, position: Position) -> Vec<Location> {
+    pub fn member_name_arguments(&self, uri: &Uri, position: Position) -> Vec<Location> {
         let set = self.reference_set(uri, position, ImportFlow::Value, LinkScope::Group);
 
         Self::sort_locations(
-            set.passed_names
+            set.member_name_arguments
                 .into_iter()
                 .map(|(_, location)| location)
                 .collect(),
@@ -307,7 +307,7 @@ impl<'w> Analyzer<'w> {
         }
 
         let db = self.workspace().db();
-        let open_parameters = OpenParameters::new(self, analysis, names, is_method);
+        let untyped_parameters = UntypedParameterSearch::new(self, analysis, names, is_method);
         let mut sites = Vec::new();
 
         for (index, &file) in analysis.documents().iter().enumerate() {
@@ -341,7 +341,7 @@ impl<'w> Analyzer<'w> {
                     && !Self::is_user_function_call(analysis, document, ast, id)
                     && analysis.node_type(document, access.base).is_some_and(|ty| {
                         Self::can_contain_member(analysis, ty, is_method)
-                            || open_parameters.is_read_by(document, ast, access.base, ty)
+                            || untyped_parameters.is_parameter_use(document, ast, access.base, ty)
                     });
 
                 if is_possible {
@@ -465,8 +465,8 @@ impl<'w> Analyzer<'w> {
             && variants.all(|variant| matches!(types.get(variant), Type::Function(_)))
     }
 
-    /// Names of classes and of types with a namesake variable resolve to its slots, and member names in a `type` to the
-    /// member's.
+    /// Type names resolve to their class variable slots or same-named top-level variable slots; `type` member names
+    /// resolve to the member's slots.
     pub(crate) fn start_slots(
         self,
         analysis: &Analysis,
@@ -504,14 +504,13 @@ impl<'w> Analyzer<'w> {
 
         match declaration.kind {
             TypeNameKind::Class => self.class_slots(analysis, id),
-            TypeNameKind::Custom => self.namesake_slots(analysis, declaration),
+            TypeNameKind::Custom => self.custom_type_slots(analysis, declaration),
             TypeNameKind::Alias | TypeNameKind::Enum => None,
         }
     }
 
-    /// The slots of the top-level variable that has the name of `declaration` in the same file: the two are one thing to
-    /// the reader, such as a module and the type that describes it.
-    fn namesake_slots(self, analysis: &Analysis, declaration: &TypeName) -> Option<Vec<SlotId>> {
+    /// Slots of the top-level variable in the same file that shares `declaration`'s name.
+    fn custom_type_slots(self, analysis: &Analysis, declaration: &TypeName) -> Option<Vec<SlotId>> {
         let document = declaration.document;
         let file = analysis.documents().get(document as usize)?;
         let ast = file.parse(self.workspace().db()).ast()?;
@@ -525,19 +524,18 @@ impl<'w> Analyzer<'w> {
                 return None;
             };
             let node = assignment.variable;
-            let is_namesake = matches!(ast.kind(node), NodeKind::Identifier(_))
+            let is_same_name = matches!(ast.kind(node), NodeKind::Identifier(_))
                 && ast.name(node) == Some(declaration.name.as_str());
 
-            // A program that reads the file only for its types doesn't have the variable.
-            is_namesake
+            // Programs reading the file only for types have no variable slots.
+            is_same_name
                 .then(|| analysis.references().slots(Site { document, node }))
                 .filter(|slots| !slots.is_empty())
                 .map(<[SlotId]>::to_vec)
         })
     }
 
-    /// The types that share their name with a variable in `slots`.
-    fn named_types(self, analysis: &Analysis, slots: &[SlotId]) -> Vec<TypeNameId> {
+    fn find_named_types(self, analysis: &Analysis, slots: &[SlotId]) -> Vec<TypeNameId> {
         analysis
             .model()
             .type_scope()
@@ -545,7 +543,7 @@ impl<'w> Analyzer<'w> {
             .map(|(id, _)| id)
             .filter(|&id| {
                 self.type_slots(analysis, id)
-                    .is_some_and(|named| named.iter().any(|slot| slots.contains(slot)))
+                    .is_some_and(|type_slots| type_slots.iter().any(|slot| slots.contains(slot)))
             })
             .collect()
     }

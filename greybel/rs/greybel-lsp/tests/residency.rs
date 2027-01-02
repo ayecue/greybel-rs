@@ -1,6 +1,6 @@
 use greybel_documents::Uri;
 use greybel_lsp::types::{self as lsp, Notification as _, Request as _};
-use greybel_lsp::{Message, Notification, PossibleReferences, Server};
+use greybel_lsp::{Message, Notification, PossibleReferenceSearch, Server};
 use greybel_test_support::editor::lsp::create_did_open_params;
 use serde_json::{Value, json};
 
@@ -510,7 +510,7 @@ fn diagnostic_messages(client: &Client, path: &str) -> Vec<String> {
 }
 
 #[test]
-fn should_answer_a_request_before_computing_diagnostics() {
+fn should_respond_to_a_request_before_computing_diagnostics() {
     let log = AnalysisLog::default();
     let mut client = create_closed_program_client(&log);
     let uri = create_uri("shared.src");
@@ -546,12 +546,12 @@ fn should_answer_a_request_before_computing_diagnostics() {
         matches!(message, Message::Notification(notification)
             if notification.is::<lsp::PublishDiagnosticsNotification>())
     };
-    let position = |matches: &dyn Fn(&Message) -> bool| {
-        batches.iter().position(|batch| batch.iter().any(matches))
+    let batch_index = |predicate: &dyn Fn(&Message) -> bool| {
+        batches.iter().position(|batch| batch.iter().any(predicate))
     };
 
-    assert!(position(&is_response).is_some());
-    assert!(position(&is_response) < position(&is_diagnostics));
+    assert!(batch_index(&is_response).is_some());
+    assert!(batch_index(&is_response) < batch_index(&is_diagnostics));
 }
 
 #[test]
@@ -644,8 +644,11 @@ fn should_analyze_only_programs_with_the_name_for_possible_references() {
     client.server = Server::with_database(log.create_database());
     client.initialize();
 
-    let locations =
-        client.request::<PossibleReferences>(Client::create_position_params("shared.src", 1, 8));
+    let locations = client.request::<PossibleReferenceSearch>(Client::create_position_params(
+        "shared.src",
+        1,
+        8,
+    ));
 
     assert_eq!(locations.len(), 1);
     assert_eq!(log.count(), 2, "shared.src and a.src");

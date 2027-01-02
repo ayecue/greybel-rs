@@ -27,12 +27,11 @@ use crate::infer::generic::Evidence;
 use crate::model::{DocumentIndex, MapId, MapOrigin, ScopeId, SignatureType, Site};
 use crate::types::{FunctionRef, LiteralType, Type, TypeId, TypeNotation};
 
-/// Pairs of a declared type and the one that is expected.
 #[derive(Default)]
-pub(super) struct AcceptanceTable {
-    /// In the order in which they were assumed.
-    accepted: IndexSet<(MapId, MapId), FxBuildHasher>,
-    refused: FxHashSet<(MapId, MapId)>,
+pub(super) struct ConformanceTable {
+    /// Map pairs assumed compatible during recursion, in assumption order.
+    assumptions: IndexSet<(MapId, MapId), FxBuildHasher>,
+    failures: FxHashSet<(MapId, MapId)>,
 }
 
 pub(crate) struct DeferredDiagnostic {
@@ -121,66 +120,66 @@ impl Inference<'_> {
         }
     }
 
-    /// Like `is_assignable`, but a declared type must also extend the other one or have its members.
-    fn is_argument_accepted(&self, actual: TypeId, parameter: TypeId) -> bool {
-        self.is_accepted(actual, parameter, &mut AcceptanceTable::default())
+    /// Like `is_assignable`, but also checks inheritance and members of declared types.
+    fn is_conformant(&self, actual: TypeId, target: TypeId) -> bool {
+        self.is_type_conformant(actual, target, &mut ConformanceTable::default())
     }
 
-    pub(super) fn is_accepted(
+    pub(super) fn is_type_conformant(
         &self,
         actual: TypeId,
         target: TypeId,
-        results: &mut AcceptanceTable,
+        table: &mut ConformanceTable,
     ) -> bool {
         self.types.variants(actual).any(|actual| {
             self.types.variants(target).any(|target| {
                 self.is_variant_assignable(actual, target)
-                    && self.is_declared_type_accepted(actual, target, results)
+                    && self.is_map_conformant(actual, target, table)
             })
         })
     }
 
-    fn is_declared_type_accepted(
+    fn is_map_conformant(
         &self,
         actual: TypeId,
         target: TypeId,
-        results: &mut AcceptanceTable,
+        table: &mut ConformanceTable,
     ) -> bool {
-        let (Some(actual), Some(target)) = (self.declared_map(actual), self.declared_map(target))
+        let (Some(actual_map), Some(target_map)) =
+            (self.custom_type_map(actual), self.custom_type_map(target))
         else {
             return true;
         };
 
-        let pair = (actual, target);
+        let pair = (actual_map, target_map);
 
-        if results.refused.contains(&pair) {
+        if table.failures.contains(&pair) {
             return false;
         }
 
-        // Types whose members lead back to them are accepted if nothing else speaks against it.
-        let (position, is_new) = results.accepted.insert_full(pair);
+        // A recursive pair is compatible unless one of its members isn't.
+        let (position, is_new) = table.assumptions.insert_full(pair);
 
         if !is_new {
             return true;
         }
 
-        let lineage = self.declared_lineage(actual);
-        let is_accepted = lineage.contains(&target)
+        let lineage = self.ancestor_maps(actual_map);
+        let is_compatible = lineage.contains(&target_map)
             || lineage.iter().any(|&map| self.has_unknown_parent(map))
-            || self.has_required_members(&lineage, target, results);
+            || self.has_compatible_members(&lineage, target_map, table);
 
-        if !is_accepted {
-            // The pairs accepted since then may have relied on this one.
-            results.accepted.truncate(position);
-            results.refused.insert(pair);
+        if !is_compatible {
+            // Later assumptions may depend on this pair, so drop them with it.
+            table.assumptions.truncate(position);
+            table.failures.insert(pair);
         }
 
-        is_accepted
+        is_compatible
     }
 
-    /// `map` with the types that it extends. A type parameter stands for its bound: with `@template T extends Command`,
-    /// a `Wrapper<T>` that extends `T` also extends `Command`.
-    fn declared_lineage(&self, map: MapId) -> Vec<MapId> {
+    /// Transitive ancestors of `map`, including bounds of type parameters they extend.
+    fn ancestor_maps(&self, map: MapId) -> Vec<MapId> {
         let mut lineage = Vec::new();
         let mut stack = vec![map];
 
@@ -192,7 +191,7 @@ impl Inference<'_> {
 
                 lineage.push(map);
                 stack.extend(
-                    self.type_parameter_parents(map)
+                    self.type_parameter_parent_bounds(map)
                         .flat_map(|bound| self.types.object_maps(bound)),
                 );
             }
@@ -201,8 +200,7 @@ impl Inference<'_> {
         lineage
     }
 
-    /// The bounds of the type parameters that `map` extends.
-    fn type_parameter_parents(&self, map: MapId) -> impl Iterator<Item = TypeId> + '_ {
+    fn type_parameter_parent_bounds(&self, map: MapId) -> impl Iterator<Item = TypeId> + '_ {
         self.types
             .variants(self.model.slot_type(self.model.map(map).isa))
             .filter_map(|parent| match self.types.get(parent) {
@@ -211,10 +209,9 @@ impl Inference<'_> {
             })
     }
 
-    /// The map of a declared type or of an instance of one, as `new Output` or `self` in a method.
-    fn declared_map(&self, ty: TypeId) -> Option<MapId> {
+    fn custom_type_map(&self, ty: TypeId) -> Option<MapId> {
         let map = self.types.object_map(ty)?;
-        let is_declared = |map: MapId| {
+        let is_custom = |map: MapId| {
             matches!(
                 self.model.map(self.generic_map(map)).origin,
                 MapOrigin::Custom { .. }
@@ -229,14 +226,14 @@ impl Inference<'_> {
 
             let chain = self.model.isa_chain(&self.types, map);
 
-            // A computed key may add any member.
+            // A computed key can add any member.
             chain
                 .iter()
                 .all(|&ancestor| self.model.map(ancestor).dynamic_write.is_none())
-                && chain.into_iter().any(is_declared)
+                && chain.into_iter().any(is_custom)
         };
 
-        (is_declared(map) || is_instance()).then_some(map)
+        (is_custom(map) || is_instance()).then_some(map)
     }
 
     fn generic_map(&self, map: MapId) -> MapId {
@@ -255,7 +252,7 @@ impl Inference<'_> {
                     .any(|parent| matches!(self.types.get(parent), Type::Any | Type::Unknown))
             })
             || self
-                .type_parameter_parents(map)
+                .type_parameter_parent_bounds(map)
                 .any(|bound| self.types.object_maps(bound).next().is_none())
     }
 
@@ -368,7 +365,7 @@ impl Inference<'_> {
                 .and_then(|argument| self.literal_type_of(argument));
             let actual = literal.unwrap_or(actual);
 
-            if !self.is_argument_accepted(actual, parameter_type) {
+            if !self.is_conformant(actual, parameter_type) {
                 self.defer_diagnostic(
                     DiagnosticKind::CallSignatureMismatch,
                     node,
@@ -412,7 +409,7 @@ impl Inference<'_> {
             };
             let actual = self.types.union_all(types);
 
-            if !self.is_argument_accepted(actual, bound) {
+            if !self.is_conformant(actual, bound) {
                 self.defer_diagnostic(
                     DiagnosticKind::TypeMismatch,
                     node,

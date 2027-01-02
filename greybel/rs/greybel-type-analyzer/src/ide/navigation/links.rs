@@ -171,7 +171,7 @@ impl Analyzer<'_> {
             })
     }
 
-    /// `#import name` with the variable of `module.exports = variable` in the file that it names.
+    /// Links of `#import name` bindings to the variable assigned to `module.exports` in the target file.
     fn module_links<'a>(
         self,
         analysis: &'a Analysis,
@@ -201,7 +201,7 @@ impl Analyzer<'_> {
 
                 let target = analysis.document(*file.links(db).get(&import.target)?)?;
                 let target_ast = analysis.documents().get(target as usize)?.parse(db).ast()?;
-                let variable = Self::exported_variable(target_ast)?;
+                let variable = Self::find_exported_variable(target_ast)?;
 
                 Some(Link {
                     document,
@@ -219,7 +219,7 @@ impl Analyzer<'_> {
 
     /// The variable of the last `module.exports = variable` or `= @variable`, unless a later assignment replaces it with
     /// another value.
-    pub(crate) fn exported_variable(ast: &Ast) -> Option<NodeId> {
+    pub(crate) fn find_exported_variable(ast: &Ast) -> Option<NodeId> {
         ast.body()
             .iter()
             .rev()

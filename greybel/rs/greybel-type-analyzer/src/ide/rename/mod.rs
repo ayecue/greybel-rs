@@ -10,7 +10,7 @@ use greybel_symbols::contextual_keywords::AS;
 pub use name_conflict::NameConflict;
 
 use crate::analysis::Analysis;
-use crate::analyzer::{Analyzer, TypedPlace};
+use crate::analyzer::{Analyzer, TypeTarget};
 use crate::annotation::type_name_at;
 use crate::database::CommentSource;
 use crate::ide::navigation::{ImportFlow, LinkScope, ReferenceSearch, ReferenceSet};
@@ -67,7 +67,7 @@ impl<'w> Analyzer<'w> {
         self.analyses_of(file, name.as_deref())
             .into_iter()
             .find_map(|(analysis, document)| name_in(analysis, document))
-            .or_else(|| self.find_in_context(file, offset, TypedPlace::Receiver, name_in))
+            .or_else(|| self.find_in_context(file, offset, TypeTarget::Receiver, name_in))
     }
 
     fn is_name(ast: &Ast, node: NodeId) -> bool {
@@ -144,10 +144,13 @@ impl<'w> Analyzer<'w> {
             edit.add_possible(location, name.to_owned());
         }
 
-        let passed_names = set.passed_names.into_iter().map(|(_, location)| location);
+        let member_name_arguments = set
+            .member_name_arguments
+            .into_iter()
+            .map(|(_, location)| location);
 
-        for location in Self::sort_locations(passed_names.collect()) {
-            edit.add_passed_name(location, name.to_owned());
+        for location in Self::sort_locations(member_name_arguments.collect()) {
+            edit.add_member_name_argument(location, name.to_owned());
         }
 
         Some(edit)

@@ -657,18 +657,18 @@ replace(Log, \"reads\", @print)
 print(\"read\")
 if Log.hasIndex(\"read\") then print(1)",
     )]);
-    let (renamed, possible) = project.rename("look");
+    let (renames, possible) = project.rename("look");
 
     assert_eq!(
         project.references(),
         member_places([("/main.src", 2, 5), ("/main.src", 16, 18)])
     );
     assert_eq!(
-        project.passed_names(),
+        project.member_name_arguments(),
         member_places([("/main.src", 12, 15)])
     );
     assert_eq!(project.possible_references(), member_places([]));
-    assert_eq!(renamed, project.references());
+    assert_eq!(renames, project.references());
     assert_eq!(possible, member_places([]));
 }
 
@@ -692,7 +692,7 @@ fn should_offer_a_passed_member_name_only_if_the_function_uses_it_as_a_key_of_it
         ("return ignored(owner, name)", 0),
         ("return swapped(owner, name)", 0),
         ("return replace(owner, name)", 0),
-        // What these do with the name is unknown.
+        // Callees not known to index the map argument by name.
         ("return missing(owner, name)", 0),
         ("saved.push([owner, name])", 0),
         ("name = \"other\"\n  return owner[name]", 0),
@@ -710,7 +710,7 @@ fn should_offer_a_passed_member_name_only_if_the_function_uses_it_as_a_key_of_it
             ),
         )]);
 
-        assert_eq!(project.passed_names().len(), count, "{body}");
+        assert_eq!(project.member_name_arguments().len(), count, "{body}");
         assert_eq!(project.possible_references().len(), 0, "{body}");
     }
 }
@@ -722,11 +722,11 @@ fn should_refer_to_a_member_by_the_annotated_type_of_its_receiver() {
         "// @param {Log|null} row\nf = function(row = null)\n  return row.read(1)\nend function",
         "// @returns {Log}\nf = function()\n  return nothing(1)\nend function\n\n\nprint f.read(1)",
     ] {
-        let (references, possible, renamed) = log_read_uses(tail);
+        let (references, possible, renames) = log_read_uses(tail);
 
         assert_eq!(references.len(), 1, "{tail}");
         assert_eq!(possible, [] as [u32; 0], "{tail}");
-        assert_eq!(renamed, references, "{tail}");
+        assert_eq!(renames, references, "{tail}");
     }
 }
 
@@ -736,7 +736,7 @@ fn should_only_offer_a_member_use_whose_receiver_has_an_unknown_type() {
         "f = function(row)\n  return row.read(1)\nend function",
         "// @param {any} row\nf = function(row)\n  return row.read(1)\nend function",
         "// @param {map} row\nf = function(row)\n  return row.read(1)\nend function",
-        "// @param {Gone} row\nf = function(row)\n  return row.read(1)\nend function",
+        "// @param {Unknown} row\nf = function(row)\n  return row.read(1)\nend function",
         "// @returns {map}\nf = function()\n  return nothing(1)\nend function\nprint f.read(1)",
         "// @returns {map|function}\nf = function()\n  return nothing(1)\nend function\nprint f.read(1)",
         "items = []\nprint items.pop.read(1)",
@@ -746,11 +746,11 @@ fn should_only_offer_a_member_use_whose_receiver_has_an_unknown_type() {
         "f = function(row = null)\n  if row == null then return 0\n  return row.read(1)\nend function",
         "f = function(row = null)\n  if row then\n    print row.read(1)\n  end if\nend function",
     ] {
-        let (references, possible, renamed) = log_read_uses(tail);
+        let (references, possible, renames) = log_read_uses(tail);
 
         assert_eq!(references, [] as [u32; 0], "{tail}");
         assert_eq!(possible.len(), 1, "{tail}");
-        assert_eq!(renamed, [] as [u32; 0], "{tail}");
+        assert_eq!(renames, [] as [u32; 0], "{tail}");
     }
 }
 
@@ -764,11 +764,11 @@ fn should_leave_out_a_member_use_whose_receiver_has_another_type() {
         "row = {\"read\": 0}\nprint row.read",
         "row = {}\nprint row.read",
     ] {
-        let (references, possible, renamed) = log_read_uses(tail);
+        let (references, possible, renames) = log_read_uses(tail);
 
         assert_eq!(references, [] as [u32; 0], "{tail}");
         assert_eq!(possible, [] as [u32; 0], "{tail}");
-        assert_eq!(renamed, [] as [u32; 0], "{tail}");
+        assert_eq!(renames, [] as [u32; 0], "{tail}");
     }
 }
 
@@ -786,7 +786,7 @@ fn should_offer_a_member_name_passed_with_its_map_to_a_method() {
     ]);
 
     assert_eq!(
-        project.passed_names(),
+        project.member_name_arguments(),
         member_places([("/main.src", 4, 20), ("/main.src", 5, 16)])
     );
 }
@@ -818,7 +818,6 @@ fn should_only_offer_uses_on_null_that_a_caller_can_replace() {
             "f = function(row = null)\n  if row == null then\n    return 0\n  else\n    return row.read(1)\n  end if\nend function",
             1,
         ),
-        // Only calls that are all visible and pass known values tell what a caller passes.
         (
             "f = function(row = null)\n  return row.read(1)\nend function\nf({\"id\": 1})",
             0,
@@ -852,11 +851,11 @@ fn should_only_offer_uses_on_null_that_a_caller_can_replace() {
             0,
         ),
     ] {
-        let (references, possible, renamed) = log_read_uses(tail);
+        let (references, possible, renames) = log_read_uses(tail);
 
         assert_eq!(references, [] as [u32; 0], "{tail}");
         assert_eq!(possible.len(), count, "{tail}");
-        assert_eq!(renamed, [] as [u32; 0], "{tail}");
+        assert_eq!(renames, [] as [u32; 0], "{tail}");
     }
 }
 
@@ -868,7 +867,7 @@ fn should_offer_an_instance_field_passed_with_its_map_and_ignore_user_remove() {
     )]);
 
     assert_eq!(
-        instance_field.passed_names(),
+        instance_field.member_name_arguments(),
         member_places([("/main.src", 10, 20)])
     );
 
@@ -877,13 +876,12 @@ fn should_offer_an_instance_field_passed_with_its_map_and_ignore_user_remove() {
         "Log = {}\nLog.|read = 1\nremove = function(owner, label)\n  print label\nend function\nhelper = function(owner, name)\n  remove(owner, name)\nend function\nhelper(Log, \"read\")\n",
     )]);
 
-    assert_eq!(user_remove.passed_names(), member_places([]));
+    assert_eq!(user_remove.member_name_arguments(), member_places([]));
 }
 
 #[test]
 fn should_find_uses_whose_receiver_only_one_of_the_importers_types() {
     for (caller, other) in [
-        // A variable of the importer, a member that it sets, and the parameters of a function and a method.
         ("app.ping()", "app = new Service"),
         ("host.service.ping()", "host.service = new Service"),
         (
@@ -915,9 +913,9 @@ fn should_find_uses_whose_receiver_only_one_of_the_importers_types() {
 
         assert_eq!(references.len(), 2, "{caller}: {references:?}");
 
-        let (renamed, possible) = project.rename("knock");
+        let (renames, possible) = project.rename("knock");
 
-        assert_eq!(renamed, references, "{caller}");
+        assert_eq!(renames, references, "{caller}");
         assert_eq!(possible, [], "{caller}");
 
         let (path, line, character) = &references[0];
@@ -1022,9 +1020,9 @@ fn should_rename_a_use_that_only_a_program_without_the_name_gives_its_type() {
         let entries = ["/a.src", "/b.src"];
         let project =
             MemberProject::load_entries(&files, &entries, ("/base.src", Position::new(2, 6)));
-        let (renamed, _) = project.rename("start");
+        let (renames, _) = project.rename("start");
 
-        if !renamed.iter().any(|(path, ..)| path == "/lib.src") {
+        if !renames.iter().any(|(path, ..)| path == "/lib.src") {
             failures.push((lib, first, second));
         }
     }

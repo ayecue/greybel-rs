@@ -29,7 +29,7 @@ impl ResponseError {
     }
 
     #[must_use]
-    pub fn create_closed() -> Self {
+    pub fn create_closed_error() -> Self {
         Self::new(ErrorCodes::InvalidRequest, "the server is closed")
     }
 

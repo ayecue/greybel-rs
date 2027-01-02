@@ -268,7 +268,6 @@ fn should_rename_to_a_name_that_only_unrelated_code_uses() {
 #[test]
 fn should_report_a_rename_only_if_it_changes_what_a_name_means() {
     for (source, name, conflict) in [
-        // The use of a built-in function or a variable would read the renamed one instead.
         (
             "f = function()\n  |x = 1\n  return str(x)\nend function",
             "str",
@@ -289,7 +288,6 @@ fn should_report_a_rename_only_if_it_changes_what_a_name_means() {
             "count",
             Some("1:1"),
         ),
-        // The renamed one would be another variable in a nested function.
         (
             "f = function()\n  |x = 1\n  g = function(y)\n    return x + y\n  end function\n  return x\nend function",
             "y",
@@ -300,7 +298,6 @@ fn should_report_a_rename_only_if_it_changes_what_a_name_means() {
             "y",
             None,
         ),
-        // `globals` and `map` name their members, whatever the variables are.
         (
             "|total = 1\nf = function(other)\n  return globals.total + globals[\"total\"] + other\nend function",
             "other",
@@ -364,7 +361,7 @@ fn should_report_a_rename_to_another_member_of_a_type_or_a_related_class() {
             "second",
             Some("3:3"),
         ),
-        // A method of the base class sets the member on instances of the subclass too.
+        // Assignments to `self` in a base method also define the member on subclass instances.
         (
             "Base = {}\nBase.init = function()\n  self.|read = 1\nend function\nBox = new Base\nBox.write = 2",
             "write",

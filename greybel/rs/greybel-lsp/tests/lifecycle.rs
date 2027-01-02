@@ -4,7 +4,7 @@ use serde_json::json;
 
 use crate::support::{
     Client, create_cancellation, create_client_after_shutdown, create_client_after_unknown_method,
-    create_client_before_initialize, create_initialized, create_uri,
+    create_client_before_initialize, create_initialized_notification, create_uri,
 };
 
 #[test]
@@ -128,7 +128,7 @@ const EARLY_FILES: [(&str, &str); 2] = [
 ];
 
 #[test]
-fn should_answer_a_request_sent_before_the_files_are_found_from_all_of_them() {
+fn should_respond_to_a_request_sent_before_file_discovery_with_all_workspace_files() {
     let mut client = Client::new(&EARLY_FILES);
 
     client.request_initialize().expect("initializes");
@@ -142,7 +142,7 @@ fn should_answer_a_request_sent_before_the_files_are_found_from_all_of_them() {
         }),
     );
 
-    client.send_batch(vec![create_initialized(), request]);
+    client.send_batch(vec![create_initialized_notification(), request]);
 
     let result = client.take_response(&references).expect("references");
     let locations: Vec<lsp::Location> = serde_json::from_value(result).expect("locations");
@@ -155,7 +155,7 @@ fn should_answer_a_request_sent_before_the_files_are_found_from_all_of_them() {
 }
 
 #[test]
-fn should_answer_requests_sent_before_the_files_are_read_as_after() {
+fn should_return_identical_results_for_requests_before_and_after_file_reads() {
     let bell = create_uri("bell.src");
     let requests = [
         (
@@ -195,7 +195,7 @@ fn should_answer_requests_sent_before_the_files_are_read_as_after() {
     client.automatic_read_responses = false;
     client.initialize();
 
-    let early_ids = requests.each_ref().map(|(method, params)| {
+    let early_request_ids = requests.each_ref().map(|(method, params)| {
         let (id, request) = client.create_request(method, params.clone());
 
         client.send(request);
@@ -203,23 +203,26 @@ fn should_answer_requests_sent_before_the_files_are_read_as_after() {
         id
     });
 
-    // The texts arrive in the order of the paths: `alarm.src` before the files that define `bell`.
+    // Client file reads are queued in sorted path order, so `alarm.src` arrives before the files defining `bell`.
     client.automatic_read_responses = true;
     client.release_reads();
 
-    let early = early_ids.map(|id| client.take_response(&id).expect("a result"));
-    let late = requests.map(|(method, params)| {
+    let early_results = early_request_ids.map(|id| client.take_response(&id).expect("a result"));
+    let later_results = requests.map(|(method, params)| {
         client
             .request_value(method, params)
             .unwrap_or_else(|error| panic!("{method}: {error}"))
     });
 
-    assert!(late.iter().all(|result| !result.is_null()), "{late:#?}");
-    assert_eq!(early, late);
+    assert!(
+        later_results.iter().all(|result| !result.is_null()),
+        "{later_results:#?}"
+    );
+    assert_eq!(early_results, later_results);
 }
 
 #[test]
-fn should_answer_waiting_requests_with_an_error_at_shutdown() {
+fn should_respond_to_queued_requests_with_an_error_at_shutdown() {
     let hover = (
         lsp::HoverRequest::METHOD.as_str(),
         Client::create_position_params("main.src", 1, 6),
@@ -240,7 +243,7 @@ fn should_answer_waiting_requests_with_an_error_at_shutdown() {
             client.open("main.src", EARLY_FILES[1].1);
         }
 
-        let waiting_ids = [&hover, &imports].map(|(method, params)| {
+        let queued_ids = [&hover, &imports].map(|(method, params)| {
             let (id, request) = client.create_request(method, params.clone());
 
             client.send(request);
@@ -252,7 +255,7 @@ fn should_answer_waiting_requests_with_an_error_at_shutdown() {
             .request_value(lsp::ShutdownRequest::METHOD.as_str(), json!(null))
             .expect("shuts down");
 
-        for id in waiting_ids {
+        for id in queued_ids {
             let error = client.take_response(&id).expect_err("closed");
 
             assert_eq!(error.code, ErrorCodes::InvalidRequest);
@@ -272,8 +275,8 @@ fn should_answer_waiting_requests_with_an_error_at_shutdown() {
 
     client.request_initialize().expect("initializes");
 
-    let asked = client.server.receive(create_initialized());
-    let config_request = asked
+    let init_output = client.server.receive(create_initialized_notification());
+    let config_request = init_output
         .into_iter()
         .find_map(|message| match message {
             greybel_lsp::Message::Request(request) => Some(request),
@@ -300,7 +303,7 @@ fn should_answer_waiting_requests_with_an_error_at_shutdown() {
 }
 
 #[test]
-fn should_answer_requests_when_the_search_for_projects_returns_other_files() {
+fn should_respond_to_requests_when_project_search_returns_other_files() {
     let mut client = Client::new(&EARLY_FILES);
 
     client.ignores_search_patterns = true;
@@ -326,9 +329,9 @@ fn should_cancel_a_request_that_waits_for_the_files() {
         lsp::HoverRequest::METHOD.as_str(),
         Client::create_position_params("bell.src", 1, 6),
     );
-    let asked = client.server.receive(create_initialized());
+    let init_output = client.server.receive(create_initialized_notification());
 
-    assert!(!asked.is_empty(), "the server asks for its settings");
+    assert!(!init_output.is_empty(), "the server requests its settings");
     assert!(client.server.receive(request).is_empty());
 
     client.send(create_cancellation(&hover));

@@ -1,6 +1,6 @@
 use greybel_core::Position;
 use greybel_documents_memory_provider::MemoryProvider;
-use greybel_type_analyzer::{Analyzer, CompletionItemKind, Dialect, FileRenames, SymbolKind};
+use greybel_type_analyzer::{Analyzer, CompletionItemKind, Dialect, FileRenameTable, SymbolKind};
 
 use crate::support::features::{
     completion_labels, completions, definition_lines, edited_places, find, rename_project, starts,
@@ -355,7 +355,7 @@ fn should_keep_imports_leading_to_renamed_files() {
             .collect();
 
         analyzer
-            .rename_files(FileRenames(&renames))
+            .rename_files(FileRenameTable(&renames))
             .changes
             .iter()
             .flat_map(|(source, edits)| {

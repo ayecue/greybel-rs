@@ -3,7 +3,7 @@ use greybel_documents::Uri;
 
 use super::Location;
 use crate::analysis::Analysis;
-use crate::analyzer::{Analyzer, TypedPlace};
+use crate::analyzer::{Analyzer, TypeTarget};
 use crate::ide::Context;
 use crate::model::{DocumentIndex, MapId, MapOrigin, Site};
 use crate::types::Type;
@@ -126,7 +126,7 @@ impl Analyzer<'_> {
 
         if locations.is_empty() {
             locations = self
-                .find_in_context(file, offset, TypedPlace::Value, |analysis, document| {
+                .find_in_context(file, offset, TypeTarget::Value, |analysis, document| {
                     let locations = definitions_in(analysis, document);
 
                     (!locations.is_empty()).then_some(locations)

@@ -5,7 +5,7 @@ mod summary;
 use greybel_core::{Ast, ColumnSettings, NodeId, NodeKind, Position, Range, Span};
 use greybel_documents::{Import, SourceFile, Uri};
 pub(crate) use path::{ImportTarget, RelativePath};
-pub use renames::FileRenames;
+pub use renames::FileRenameTable;
 use summary::FileSummary;
 
 use crate::analyzer::Analyzer;

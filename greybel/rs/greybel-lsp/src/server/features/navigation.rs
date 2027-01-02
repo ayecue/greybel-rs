@@ -2,7 +2,7 @@ use gen_lsp_types as lsp;
 use greybel_core::Position;
 use greybel_documents::Uri;
 use greybel_library::Library;
-use greybel_type_analyzer::{FileRenames, Location, WorkspaceEdit};
+use greybel_type_analyzer::{FileRenameTable, Location, WorkspaceEdit};
 
 use super::{AnalyzedDocument, Server};
 use crate::error::{ResponseError, Result};
@@ -127,7 +127,11 @@ impl Server {
             .analyzer
             .possible_references(&document.uri, position);
 
-        locations.extend(document.analyzer.passed_names(&document.uri, position));
+        locations.extend(
+            document
+                .analyzer
+                .member_name_arguments(&document.uri, position),
+        );
 
         locations
             .into_iter()
@@ -258,7 +262,7 @@ impl Server {
             ));
         }
 
-        if edit.possible_changes.is_empty() && edit.passed_name_changes.is_empty() {
+        if edit.possible_changes.is_empty() && edit.member_name_argument_changes.is_empty() {
             return Ok(Some(edit.to_lsp()));
         }
 
@@ -278,7 +282,7 @@ impl Server {
                 "possible uses, whose receiver type is unknown",
             ),
             (
-                &edit.passed_name_changes,
+                &edit.member_name_argument_changes,
                 "names passed with their map to a function that uses them as a key",
             ),
         ] {
@@ -307,7 +311,6 @@ impl Server {
         }
     }
 
-    /// The renames of `params` that the server can read.
     pub(in crate::server) fn parse_file_renames(
         params: &lsp::RenameFilesParams,
     ) -> Result<Vec<(Uri, Uri)>> {
@@ -328,7 +331,7 @@ impl Server {
         params: lsp::RenameFilesParams,
     ) -> Result<Option<lsp::WorkspaceEdit>> {
         let renames = Self::parse_file_renames(&params)?;
-        let mut edit = self.analyzer().rename_files(FileRenames(&renames));
+        let mut edit = self.analyzer().rename_files(FileRenameTable(&renames));
 
         let _ = edit.extract_files(Library::is_module);
 

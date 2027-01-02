@@ -102,8 +102,7 @@ impl<'w> Analyzer<'w> {
         uris
     }
 
-    /// Every file with the files that it imports or injects.
-    pub(crate) fn import_edges(self) -> Vec<(Uri, Vec<Uri>)> {
+    pub(crate) fn import_adjacency(self) -> Vec<(Uri, Vec<Uri>)> {
         self.graph_uris()
             .into_iter()
             .map(|origin| {

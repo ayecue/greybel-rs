@@ -41,7 +41,7 @@ pub struct Client {
     pub registrations: Vec<(String, Value)>,
     pub file_searches: Vec<String>,
     pub file_search_exclusions: Vec<Option<String>>,
-    /// Every file search is answered with all files.
+    /// Returns all files for every file search, ignoring `include` and `exclude`.
     pub ignores_search_patterns: bool,
     pub folder_searches: Vec<Vec<String>>,
     pub folder_search_globs: Vec<String>,
@@ -140,12 +140,12 @@ impl Client {
     pub fn try_initialize(&mut self) -> Result<Value, greybel_lsp::ResponseError> {
         let result = self.request_initialize()?;
 
-        self.send(create_initialized());
+        self.send(create_initialized_notification());
 
         Ok(result)
     }
 
-    /// Without the notification that lets the server look for files.
+    /// Performs the `initialize` request only, without sending `initialized`.
     pub fn request_initialize(&mut self) -> Result<Value, greybel_lsp::ResponseError> {
         let mut params = initialize_params(
             &self.root,
@@ -515,7 +515,7 @@ impl Client {
     }
 }
 
-pub fn create_initialized() -> Message {
+pub fn create_initialized_notification() -> Message {
     Message::Notification(Notification {
         method: lsp::InitializedNotification::METHOD.as_str().to_owned(),
         params: json!({}),

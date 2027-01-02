@@ -9,28 +9,27 @@ use crate::member_access::MemberAccess;
 use crate::model::{DocumentIndex, KeyRef, Site, SlotId};
 use crate::types::FunctionRef;
 
-/// The positions of a map and of a member name among the arguments of a call or the parameters of a function.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-struct NamedMember {
-    map: usize,
-    name: usize,
+struct MapKeyPair {
+    map_index: usize,
+    key_index: usize,
 }
 
-/// Follows a map and a name through the functions that both are passed to.
+/// Traces a map and its key name argument through nested function calls.
 struct KeyParameterSearch<'a, 'w> {
     analyzer: Analyzer<'w>,
     analysis: &'a Analysis,
-    visited_functions: FxHashSet<(Site, NamedMember)>,
+    visited_functions: FxHashSet<(Site, MapKeyPair)>,
 }
 
 impl<'w> KeyParameterSearch<'_, 'w> {
-    /// Whether the function called at `callee` uses the name as a key of the map. It doesn't if it isn't known.
+    /// Whether `callee` is known to use the name argument as a key of the map argument.
     fn is_key_in_call(
         &mut self,
         document: DocumentIndex,
         ast: &Ast,
         callee: NodeId,
-        arguments: NamedMember,
+        indices: MapKeyPair,
     ) -> bool {
         let analysis = self.analysis;
         let Some(ty) = analysis.node_type(document, callee) else {
@@ -43,20 +42,20 @@ impl<'w> KeyParameterSearch<'_, 'w> {
                 return false;
             };
             let data = analysis.model().function(id);
-            let skipped = data.parameters.len() - data.parameters(is_method).len();
+            let parameter_offset = data.parameters.len() - data.parameters(is_method).len();
 
             self.is_key_in_function(
                 data.site,
-                NamedMember {
-                    map: arguments.map + skipped,
-                    name: arguments.name + skipped,
+                MapKeyPair {
+                    map_index: indices.map_index + parameter_offset,
+                    key_index: indices.key_index + parameter_offset,
                 },
             )
         })
     }
 
-    fn is_key_in_function(&mut self, function: Site, parameters: NamedMember) -> bool {
-        if !self.visited_functions.insert((function, parameters)) {
+    fn is_key_in_function(&mut self, function: Site, indices: MapKeyPair) -> bool {
+        if !self.visited_functions.insert((function, indices)) {
             return false;
         }
 
@@ -66,19 +65,21 @@ impl<'w> KeyParameterSearch<'_, 'w> {
             return false;
         };
         let slot_of = |index: usize| Some(model.function(id).parameters.get(index)?.slot);
-        let (Some(map), Some(name)) = (slot_of(parameters.map), slot_of(parameters.name)) else {
+        let (Some(map_slot), Some(key_slot)) =
+            (slot_of(indices.map_index), slot_of(indices.key_index))
+        else {
             return false;
         };
-        let maps = self.find_aliases(ast, function, map);
-        let names = self.find_aliases(ast, function, name);
+        let map_aliases = self.find_aliases(ast, function, map_slot);
+        let key_aliases = self.find_aliases(ast, function, key_slot);
         let document = function.document;
 
         ast.descendants(function.node).any(|node| {
             if !matches!(ast.kind(node), NodeKind::Member(_))
                 && !Analyzer::is_user_function_call(self.analysis, document, ast, node)
                 && let Some(access) = MemberAccess::from_node(ast, node)
-                && self.reads(ast, document, access.base, &maps)
-                && self.reads(ast, document, access.key, &names)
+                && self.references_any_slot(ast, document, access.base, &map_aliases)
+                && self.references_any_slot(ast, document, access.key, &key_aliases)
             {
                 return true;
             }
@@ -89,21 +90,31 @@ impl<'w> KeyParameterSearch<'_, 'w> {
             let arguments = ast.list(call.arguments);
             let find_positions = |slots: &[SlotId]| -> Vec<usize> {
                 (0..arguments.len())
-                    .filter(|&position| self.reads(ast, document, arguments[position], slots))
+                    .filter(|&position| {
+                        self.references_any_slot(ast, document, arguments[position], slots)
+                    })
                     .collect()
             };
-            let (map_positions, name_positions) = (find_positions(&maps), find_positions(&names));
+            let (map_positions, key_positions) =
+                (find_positions(&map_aliases), find_positions(&key_aliases));
 
-            map_positions.iter().any(|&map| {
-                name_positions.iter().any(|&name| {
-                    self.is_key_in_call(document, ast, call.base, NamedMember { map, name })
+            map_positions.iter().any(|&map_index| {
+                key_positions.iter().any(|&key_index| {
+                    self.is_key_in_call(
+                        document,
+                        ast,
+                        call.base,
+                        MapKeyPair {
+                            map_index,
+                            key_index,
+                        },
+                    )
                 })
             })
         })
     }
 
-    /// The parameter and the variables that are only set to it. Empty if the parameter itself is set again, as it then
-    /// may hold another value.
+    /// `parameter` and variables assigned only from it, or empty if `parameter` is reassigned.
     fn find_aliases(&self, ast: &Ast, function: Site, parameter: SlotId) -> Vec<SlotId> {
         let references = self.analysis.references();
         let document = function.document;
@@ -125,7 +136,7 @@ impl<'w> KeyParameterSearch<'_, 'w> {
                 };
 
                 if !matches!(ast.kind(assignment.variable), NodeKind::Identifier(_))
-                    || !self.reads(ast, document, assignment.init, &aliases)
+                    || !self.references_any_slot(ast, document, assignment.init, &aliases)
                 {
                     continue;
                 }
@@ -143,7 +154,13 @@ impl<'w> KeyParameterSearch<'_, 'w> {
         aliases
     }
 
-    fn reads(&self, ast: &Ast, document: DocumentIndex, node: NodeId, slots: &[SlotId]) -> bool {
+    fn references_any_slot(
+        &self,
+        ast: &Ast,
+        document: DocumentIndex,
+        node: NodeId,
+        slots: &[SlotId],
+    ) -> bool {
         let node = MemberAccess::strip_parentheses(ast, node);
 
         matches!(ast.kind(node), NodeKind::Identifier(_))
@@ -165,9 +182,8 @@ impl<'w> KeyParameterSearch<'_, 'w> {
 }
 
 impl Analyzer<'_> {
-    /// Member names passed in one call with their map, as in `replace(Log, "read", @fake)`, to a function that uses them
-    /// as a key of that map.
-    pub(super) fn passed_name_sites(
+    /// Calls such as `replace(Log, "read", @fake)`, where the function uses the name as a key of the map.
+    pub(super) fn member_name_argument_sites(
         self,
         analysis: &Analysis,
         slots: &[SlotId],
@@ -193,7 +209,7 @@ impl Analyzer<'_> {
                 };
                 let arguments = ast.list(call.arguments);
 
-                for (name_position, &argument) in arguments.iter().enumerate() {
+                for (key_index, &argument) in arguments.iter().enumerate() {
                     let NodeKind::Literal(literal) = ast.kind(argument) else {
                         continue;
                     };
@@ -206,8 +222,8 @@ impl Analyzer<'_> {
                         continue;
                     }
 
-                    let has_member = |argument: NodeId| {
-                        analysis.node_type(document, argument).is_some_and(|ty| {
+                    let has_member = |candidate: NodeId| {
+                        analysis.node_type(document, candidate).is_some_and(|ty| {
                             types.object_maps(ty).any(|map| {
                                 model
                                     .member_slots(types, map, KeyRef::String(&name))
@@ -216,8 +232,8 @@ impl Analyzer<'_> {
                             })
                         })
                     };
-                    let is_key = arguments.iter().enumerate().any(|(map, &other)| {
-                        has_member(other)
+                    let is_key = arguments.iter().enumerate().any(|(map_index, &candidate)| {
+                        has_member(candidate)
                             && KeyParameterSearch {
                                 analyzer: self,
                                 analysis,
@@ -227,9 +243,9 @@ impl Analyzer<'_> {
                                 document,
                                 ast,
                                 call.base,
-                                NamedMember {
-                                    map,
-                                    name: name_position,
+                                MapKeyPair {
+                                    map_index,
+                                    key_index,
                                 },
                             )
                     });

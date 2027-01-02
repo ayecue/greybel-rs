@@ -61,7 +61,7 @@ impl Markup {
         lsp::SignatureInformation {
             label: help.label.clone(),
             documentation: help.documentation.as_ref().map(|documentation| {
-                // Each parameter shows its own text.
+                // Parameter texts are already shown on each `ParameterInformation`.
                 self.format_documentation(&Documentation {
                     parameters: Vec::new(),
                     ..documentation.clone()

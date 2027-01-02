@@ -41,8 +41,7 @@ export async function openFixture(path: string): Promise<vscode.TextDocument> {
 }
 
 /**
- * `revertAndCloseActiveEditor` closes whichever editor is active, and another one can become active after the document
- * is shown, so both steps are repeated until the document is gone.
+ * `revertAndCloseActiveEditor` closes the active editor, which can be another one even after `document` is shown.
  */
 export async function discardNewDocument(document: vscode.TextDocument): Promise<void> {
   const isOpen = () => findDirtyNewDocuments().includes(document);

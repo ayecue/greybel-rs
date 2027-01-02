@@ -542,6 +542,7 @@ fn should_search_programs_that_contain_a_name_in_a_tag_or_as_a_string() {
         ]);
 
         load_entries(&mut workspace, &provider);
+
         let _ = Analyzer::new(&workspace).references(&uri(LOG), Position::new(1, 1));
 
         assert_eq!(

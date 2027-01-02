@@ -8,49 +8,42 @@ use indexmap::IndexSet;
 use rustc_hash::{FxBuildHasher, FxHashMap, FxHashSet};
 
 use super::Analyzer;
-use super::file_names::{FileNames, TypeSources};
+use super::name_index::{NameIndex, TypeSourceSet};
 use crate::analysis::Analysis;
 use crate::diagnostic::DiagnosticKind;
 use crate::member_access::MemberAccess;
 use crate::model::{DocumentIndex, Site};
 use crate::types::{Type, TypeId};
 
-/// What a request has to know the type of.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum TypedPlace {
-    /// The map whose member is at the offset.
+pub(crate) enum TypeTarget {
     Receiver,
-    /// The expression at the offset.
     Value,
 }
 
-/// Finds programs that may know a type, and keeps what it has read of the files for the next place.
 pub(crate) struct ContextSearch<'w> {
     analyzer: Analyzer<'w>,
-    /// Files that are not worth a program of their own.
-    known_files: FxHashSet<SourceFile>,
+    /// Files already covered by analyzed programs, skipped as search roots.
+    covered_files: FxHashSet<SourceFile>,
     importers: FxHashMap<Uri, Vec<Uri>>,
     program_importers: FxHashMap<Uri, Vec<Uri>>,
-    files_below: FxHashMap<SourceFile, Rc<FxHashSet<SourceFile>>>,
-    /// Whether a file assigns or calls a name, or `None` if it does not use it.
-    name_uses: FxHashMap<(SourceFile, String), Option<bool>>,
-    file_names: FxHashMap<SourceFile, FileNames<'w>>,
+    dependency_cache: FxHashMap<SourceFile, Rc<FxHashSet<SourceFile>>>,
+    assignment_or_call_cache: FxHashMap<(SourceFile, String), Option<bool>>,
+    name_indices: FxHashMap<SourceFile, NameIndex<'w>>,
 }
 
 impl<'w> Analyzer<'w> {
-    /// Each program costs an analysis of its own, and none may know the type.
     pub(crate) const MAX_CONTEXT_PROGRAMS: usize = 16;
 
-    /// The first result of `find` in the programs of a `ContextSearch`.
     pub(crate) fn find_in_context<T>(
         self,
         file: SourceFile,
         offset: u32,
-        place: TypedPlace,
+        target: TypeTarget,
         mut find: impl FnMut(&'w Analysis, DocumentIndex) -> Option<T>,
     ) -> Option<T> {
         ContextSearch::new(self, FxHashSet::default())
-            .find_roots(self.file_analysis(file)?, file, offset, place)
+            .find_roots(self.file_analysis(file)?, file, offset, target)
             .into_iter()
             .take(Self::MAX_CONTEXT_PROGRAMS)
             .find_map(|root| {
@@ -60,13 +53,13 @@ impl<'w> Analyzer<'w> {
             })
     }
 
-    /// The names that the type at `offset` depends on, or none if it is known.
+    /// Names whose resolution can give a type to the unresolved node at `offset` of `file`.
     fn find_context_names(
         self,
         analysis: &Analysis,
         file: SourceFile,
         offset: u32,
-        place: TypedPlace,
+        target: TypeTarget,
     ) -> FxHashSet<String> {
         let mut names = FxHashSet::default();
         let (Some(ast), Some(document)) = (
@@ -76,15 +69,15 @@ impl<'w> Analyzer<'w> {
             return names;
         };
         let path = ast.path_at(offset);
-        let value = match place {
-            TypedPlace::Receiver => path.iter().rev().find_map(|&node| {
+        let value = match target {
+            TypeTarget::Receiver => path.iter().rev().find_map(|&node| {
                 let access = MemberAccess::from_node(ast, node)?;
                 let key = ast.span(access.key);
 
                 (key.start <= offset && offset <= key.end).then_some(access.base)
             }),
-            TypedPlace::Value => path.last().map(|&node| {
-                // The type of `service` in `app.service` is that of the whole expression.
+            TypeTarget::Value => path.last().map(|&node| {
+                // For a member access, use the member expression node rather than its key node.
                 let member = path.iter().rev().nth(1).copied().filter(|&parent| {
                     matches!(ast.kind(parent), NodeKind::Member(member) if member.identifier == node)
                 });
@@ -92,7 +85,8 @@ impl<'w> Analyzer<'w> {
                 member.unwrap_or(node)
             }),
         };
-        let Some(value) = value.filter(|&value| Self::is_type_open(analysis, document, value))
+        let Some(value) =
+            value.filter(|&value| Self::is_type_unresolved(analysis, document, value))
         else {
             return names;
         };
@@ -108,7 +102,9 @@ impl<'w> Analyzer<'w> {
             }
         }
 
-        names.extend(Self::find_open_functions(ast, analysis, document, &path));
+        names.extend(Self::find_untyped_parameter_functions(
+            ast, analysis, document, &path,
+        ));
         names.extend(
             analysis
                 .diagnostics(document)
@@ -127,8 +123,7 @@ impl<'w> Analyzer<'w> {
         names
     }
 
-    /// Whether another program can know more about the type of `node` than `analysis`.
-    fn is_type_open(analysis: &Analysis, document: DocumentIndex, node: NodeId) -> bool {
+    fn is_type_unresolved(analysis: &Analysis, document: DocumentIndex, node: NodeId) -> bool {
         let types = analysis.types();
 
         analysis.node_type(document, node).is_none_or(|ty| {
@@ -142,7 +137,7 @@ impl<'w> Analyzer<'w> {
         })
     }
 
-    /// Adds the members that `node` reads, as `log` in `app.log`, and returns the variable that it starts from.
+    /// Adds member names along a chain to `names` and returns its base identifier, if any.
     fn collect_chain_names(
         ast: &Ast,
         mut node: NodeId,
@@ -165,8 +160,8 @@ impl<'w> Analyzer<'w> {
         }
     }
 
-    /// The names of the functions in `path` with a parameter that has no annotation: their calls give it a type.
-    fn find_open_functions(
+    /// Names of functions in `path` with a parameter lacking a `@param` type, whose calls can type it.
+    fn find_untyped_parameter_functions(
         ast: &Ast,
         analysis: &Analysis,
         document: DocumentIndex,
@@ -180,14 +175,14 @@ impl<'w> Analyzer<'w> {
                     return None;
                 };
                 let data = model.function(model.function_at(Site { document, node })?);
-                let is_open = data.parameters.iter().any(|parameter| {
+                let has_untyped_parameter = data.parameters.iter().any(|parameter| {
                     data.doc
                         .as_ref()
                         .and_then(|doc| doc.param(&parameter.name))
                         .is_none_or(|param| param.ty.is_none())
                 });
 
-                if !is_open {
+                if !has_untyped_parameter {
                     return None;
                 }
 
@@ -205,20 +200,19 @@ impl<'w> Analyzer<'w> {
 }
 
 impl<'w> ContextSearch<'w> {
-    pub(crate) fn new(analyzer: Analyzer<'w>, known_files: FxHashSet<SourceFile>) -> Self {
+    pub(crate) fn new(analyzer: Analyzer<'w>, covered_files: FxHashSet<SourceFile>) -> Self {
         Self {
             analyzer,
-            known_files,
+            covered_files,
             importers: analyzer.importers(ImportKind::is_dependency),
             program_importers: analyzer.importers(ImportKind::runs_code),
-            files_below: FxHashMap::default(),
-            name_uses: FxHashMap::default(),
-            file_names: FxHashMap::default(),
+            dependency_cache: FxHashMap::default(),
+            assignment_or_call_cache: FxHashMap::default(),
+            name_indices: FxHashMap::default(),
         }
     }
 
-    /// The programs of `files` that are not searched yet.
-    pub(crate) fn find_other_roots(
+    pub(crate) fn find_dependent_roots(
         &self,
         files: &[SourceFile],
         searched_roots: &IndexSet<SourceFile, FxBuildHasher>,
@@ -229,27 +223,26 @@ impl<'w> ContextSearch<'w> {
             .collect()
     }
 
-    /// Those of `other_roots` in which a value of the searched type can reach a receiver through a file that is not
-    /// known yet. At most `limit`.
-    pub(crate) fn find_source_roots(
+    /// Roots from `other_roots` whose uncovered dependencies can link `sources` to an owner, at most `limit`.
+    pub(crate) fn find_type_source_roots(
         &mut self,
         other_roots: Vec<SourceFile>,
-        sources: &[TypeSources],
+        sources: &[TypeSourceSet],
         limit: usize,
     ) -> Vec<SourceFile> {
-        let active: Vec<&TypeSources> = sources
+        let candidate_sources: Vec<&TypeSourceSet> = sources
             .iter()
             .filter(|sources| {
                 !sources.owners.is_empty()
-                    && (!sources.assigned.is_empty() || !sources.called.is_empty())
+                    && (!sources.assigned_names.is_empty() || !sources.callee_names.is_empty())
             })
             .collect();
 
-        if active.is_empty() || limit == 0 {
+        if candidate_sources.is_empty() || limit == 0 {
             return Vec::new();
         }
 
-        let owner_needles: Vec<String> = active
+        let owner_needles: Vec<String> = candidate_sources
             .iter()
             .flat_map(|sources| sources.owners.iter())
             .map(|owner| owner.replace('"', "\"\""))
@@ -264,11 +257,11 @@ impl<'w> ContextSearch<'w> {
             }
 
             let files: Vec<SourceFile> = self
-                .files_below(root)
-                .difference(&self.known_files)
+                .dependencies(root)
+                .difference(&self.covered_files)
                 .copied()
                 .collect();
-            let may_contain_owner = files.iter().any(|file| {
+            let has_owner_name = files.iter().any(|file| {
                 file.text(db).as_ref().is_some_and(|text| {
                     owner_needles
                         .iter()
@@ -276,27 +269,27 @@ impl<'w> ContextSearch<'w> {
                 })
             });
 
-            if !may_contain_owner {
+            if !has_owner_name {
                 continue;
             }
 
             for &file in &files {
-                self.file_names.entry(file).or_insert_with(|| {
+                self.name_indices.entry(file).or_insert_with(|| {
                     file.parse(db)
                         .ast()
-                        .map(|ast| FileNames::new(ast))
+                        .map(|ast| NameIndex::new(ast))
                         .unwrap_or_default()
                 });
             }
 
-            let names: Vec<&FileNames<'_>> = files
+            let indices: Vec<&NameIndex<'_>> = files
                 .iter()
-                .filter_map(|file| self.file_names.get(file))
+                .filter_map(|file| self.name_indices.get(file))
                 .collect();
 
-            if active
+            if candidate_sources
                 .iter()
-                .any(|sources| FileNames::can_reach(&names, sources))
+                .any(|sources| NameIndex::can_reach(&indices, sources))
             {
                 program_files.extend(self.analyzer.collect_program_files(root));
                 roots.push(root);
@@ -310,14 +303,13 @@ impl<'w> ContextSearch<'w> {
         roots
     }
 
-    /// Programs that may know the type at `offset` of `file` if `analysis` doesn't, such as those that define the
-    /// variable it comes from or call the function around it. They need not contain the name that is searched.
+    /// Candidate program roots that could type the unresolved node at `offset` of `file`, even without the name.
     pub(crate) fn find_roots(
         &mut self,
         analysis: &Analysis,
         file: SourceFile,
         offset: u32,
-        place: TypedPlace,
+        target: TypeTarget,
     ) -> Vec<SourceFile> {
         let dependents = self.find_dependents(&[file]);
 
@@ -327,33 +319,33 @@ impl<'w> ContextSearch<'w> {
 
         let names = self
             .analyzer
-            .find_context_names(analysis, file, offset, place);
+            .find_context_names(analysis, file, offset, target);
 
         if names.is_empty() {
             return Vec::new();
         }
 
-        let own_files = self.files_below(file);
+        let own_dependencies = self.dependencies(file);
         let mut candidates: Vec<(SourceFile, bool, usize)> = Vec::new();
 
         for root in dependents {
-            let files = self.files_below(root);
-            let uses: Vec<bool> = names
+            let dependencies = self.dependencies(root);
+            let checks: Vec<bool> = names
                 .iter()
                 .filter_map(|name| {
-                    files
-                        .difference(&own_files)
-                        .filter_map(|&file| self.name_use(file, name))
+                    dependencies
+                        .difference(&own_dependencies)
+                        .filter_map(|&file| self.is_assigned_or_called(file, name))
                         .reduce(|a, b| a || b)
                 })
                 .collect();
 
-            if !uses.is_empty() {
-                candidates.push((root, uses.contains(&true), uses.len()));
+            if !checks.is_empty() {
+                candidates.push((root, checks.contains(&true), checks.len()));
             }
         }
 
-        candidates.sort_by_key(|&(_, has_source, count)| (!has_source, Reverse(count)));
+        candidates.sort_by_key(|&(_, has_assignment, count)| (!has_assignment, Reverse(count)));
 
         let mut program_files: FxHashSet<SourceFile> = FxHashSet::default();
         let mut roots = Vec::new();
@@ -368,15 +360,15 @@ impl<'w> ContextSearch<'w> {
         roots
     }
 
-    pub(crate) fn files_below(&mut self, root: SourceFile) -> Rc<FxHashSet<SourceFile>> {
+    pub(crate) fn dependencies(&mut self, root: SourceFile) -> Rc<FxHashSet<SourceFile>> {
         let analyzer = self.analyzer;
 
-        Rc::clone(self.files_below.entry(root).or_insert_with(|| {
-            Rc::new(analyzer.collect_files_below(root, ImportKind::is_dependency))
+        Rc::clone(self.dependency_cache.entry(root).or_insert_with(|| {
+            Rc::new(analyzer.collect_transitive_dependencies(root, ImportKind::is_dependency))
         }))
     }
 
-    /// Direct and indirect importers of `files` except known ones, those no file runs first.
+    /// Transitive importers of `files` outside `covered_files`, entry files (not run by another file) first.
     fn find_dependents(&self, files: &[SourceFile]) -> Vec<SourceFile> {
         let workspace = self.analyzer.workspace;
         let mut uris: Vec<&Uri> = files.iter().map(|file| file.uri(workspace.db())).collect();
@@ -402,18 +394,19 @@ impl<'w> ContextSearch<'w> {
             .into_iter()
             .chain(others)
             .filter_map(|uri| workspace.file(uri))
-            .filter(|file| !self.known_files.contains(file))
+            .filter(|file| !self.covered_files.contains(file))
             .collect()
     }
 
-    fn name_use(&mut self, file: SourceFile, name: &str) -> Option<bool> {
+    /// `None` if `file` doesn't use `name`.
+    fn is_assigned_or_called(&mut self, file: SourceFile, name: &str) -> Option<bool> {
         let key = (file, name.to_owned());
 
-        if let Some(&name_use) = self.name_uses.get(&key) {
-            return name_use;
+        if let Some(&value) = self.assignment_or_call_cache.get(&key) {
+            return value;
         }
 
-        let name_use = self.analyzer.can_use_name(file, name).then(|| {
+        let assignment_or_call = self.analyzer.can_use_name(file, name).then(|| {
             file.parse(self.analyzer.workspace.db())
                 .ast()
                 .is_some_and(|ast| {
@@ -429,8 +422,9 @@ impl<'w> ContextSearch<'w> {
                 })
         });
 
-        self.name_uses.insert(key, name_use);
+        self.assignment_or_call_cache
+            .insert(key, assignment_or_call);
 
-        name_use
+        assignment_or_call
     }
 }

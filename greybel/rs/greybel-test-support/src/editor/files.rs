@@ -12,7 +12,7 @@ use greybel_documents_host_provider::protocol::provider::{
 pub struct FileEditor {
     files: BTreeMap<String, String>,
     binary_files: BTreeMap<String, Vec<u8>>,
-    reads: RefCell<Vec<String>>,
+    read_requests: RefCell<Vec<String>>,
 }
 
 impl FileEditor {
@@ -34,14 +34,14 @@ impl FileEditor {
                 .iter()
                 .map(|(uri, content)| ((*uri).to_owned(), content.clone()))
                 .collect(),
-            reads: RefCell::new(Vec::new()),
+            read_requests: RefCell::new(Vec::new()),
         });
 
         channel.handle({
             let editor = Rc::clone(&editor);
 
             move |read: ReadFile<'static>, response, _next| {
-                editor.reads.borrow_mut().push(read.uri.to_string());
+                editor.read_requests.borrow_mut().push(read.uri.to_string());
                 response.respond(editor.files.get(read.uri.as_ref()).cloned());
             }
         });
@@ -49,7 +49,7 @@ impl FileEditor {
             let editor = Rc::clone(&editor);
 
             move |read: ReadBinaryFile<'static>, response, _next| {
-                editor.reads.borrow_mut().push(read.uri.to_string());
+                editor.read_requests.borrow_mut().push(read.uri.to_string());
                 response.respond(
                     editor
                         .binary_files
@@ -99,7 +99,7 @@ impl FileEditor {
             .collect()
     }
 
-    pub fn reads(&self) -> Vec<String> {
-        self.reads.borrow().clone()
+    pub fn read_requests(&self) -> Vec<String> {
+        self.read_requests.borrow().clone()
     }
 }

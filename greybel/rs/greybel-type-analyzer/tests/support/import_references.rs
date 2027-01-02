@@ -184,7 +184,7 @@ pub fn diagnostics(workspace: &Workspace<Database>, files: &[(String, String)]) 
         .collect()
 }
 
-/// `|` marks the symbol to rename. A conflict is `line:character` of its definition, or `built-in`.
+/// `|` marks the symbol to rename; returns `line:character` of the conflicting definition, or `built-in`.
 pub fn rename_conflict(source: &str, name: &str) -> Option<String> {
     let (workspace, positions) = load_files(&[("/main.src", source)]);
     let edit = Analyzer::new(&workspace)

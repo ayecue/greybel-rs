@@ -1,6 +1,6 @@
 use gen_lsp_types::{self as lsp, ErrorCodes, LspRequestMethod, Request as LspRequest};
 
-use crate::client_requests::{ImportSearch, LibraryModuleRead, PossibleReferences};
+use crate::client_requests::{ImportSearch, LibraryModuleRead, PossibleReferenceSearch};
 use crate::error::{ResponseError, Result};
 use crate::message::{Request, Response};
 use crate::server::{Server, State};
@@ -42,7 +42,7 @@ impl Server {
         route!(lsp::CallHierarchyIncomingCallsRequest => incoming_calls),
         route!(lsp::CallHierarchyOutgoingCallsRequest => outgoing_calls),
         route!(lsp::ReferencesRequest => references),
-        route!(PossibleReferences => possible_references),
+        route!(PossibleReferenceSearch => possible_references),
         route!(lsp::DocumentHighlightRequest => document_highlight),
         route!(lsp::PrepareRenameRequest => prepare_rename),
         route!(lsp::RenameRequest => rename),
@@ -71,7 +71,7 @@ impl Server {
         }
 
         if !request.is::<lsp::ShutdownRequest>()
-            && let Some(requests) = &mut self.requests_before_files
+            && let Some(requests) = &mut self.startup_queue
         {
             requests.push(request);
 
@@ -121,7 +121,7 @@ impl Server {
                 ErrorCodes::InvalidRequest,
                 "the server is already initialized",
             ),
-            State::Teardown | State::Exit(_) => return Some(ResponseError::create_closed()),
+            State::Teardown | State::Exit(_) => return Some(ResponseError::create_closed_error()),
             _ => return None,
         };
 

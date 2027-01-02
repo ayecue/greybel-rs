@@ -39,8 +39,7 @@ impl FetchHandle {
         self.active_fetches.retain(|fetch| fetch.entry != *uri);
     }
 
-    /// Every request that waits for a fetch.
-    pub(in crate::server) fn take_requests(&mut self) -> impl Iterator<Item = RequestId> {
+    pub(in crate::server) fn drain_request_ids(&mut self) -> impl Iterator<Item = RequestId> {
         let requests = std::mem::take(&mut self.request_queue);
         let queries = std::mem::take(&mut self.import_search_queries);
 
