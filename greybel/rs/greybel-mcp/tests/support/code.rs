@@ -133,6 +133,20 @@ pub const NESTED_BASE_CLASS_FILES: [(&str, &str); 4] = [
     ),
 ];
 
+/// The main script and a nested project each have an untyped `entry.read` and a call that passes `"read"` with `Log`.
+pub const NESTED_LOG_READER_FILES: [(&str, &str); 4] = [
+    ("greybel.json", NESTED_MANIFEST),
+    (
+        "src/main.src",
+        "import_code(\"/tools/other/src/lib/reader.src\")\nLog = {}\nLog.read = 1\nget = function(owner, name)\n  return owner[name]\nend function\nshow = function(entry)\n  return entry.read\nend function\nget(Log, \"read\")\n",
+    ),
+    ("tools/other/greybel.json", NESTED_MANIFEST),
+    (
+        "tools/other/src/lib/reader.src",
+        "peek = function(entry)\n  return entry.read\nend function\nreport = function\n  return get(Log, \"read\")\nend function\n",
+    ),
+];
+
 pub const SHARED_CALL_MAIN: &str = r#"class Cat
 	constructor(name)
 		self.name = name

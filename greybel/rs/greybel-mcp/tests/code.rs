@@ -4,9 +4,10 @@ use serde_json::json;
 
 use crate::support::code::{
     BUILTIN_CALL_MAIN, GAME, LAUNCHER, LIB, MAIN_WITH_IMPORT, MEMBER_MAIN, MENU,
-    NESTED_BASE_CLASS_FILES, NESTED_PROJECT_FILES, NESTED_SHARED_CALL_FILES, OVERRIDE_MAIN,
-    SAVE_SLOTS, SHARED_CALL_MAIN, UNREACHABLE_HELPERS, UNREACHABLE_MAIN, UNREACHABLE_POTION,
-    create_menu_project, create_project, create_project_from_files, format_path,
+    NESTED_BASE_CLASS_FILES, NESTED_LOG_READER_FILES, NESTED_PROJECT_FILES,
+    NESTED_SHARED_CALL_FILES, OVERRIDE_MAIN, SAVE_SLOTS, SHARED_CALL_MAIN, UNREACHABLE_HELPERS,
+    UNREACHABLE_MAIN, UNREACHABLE_POTION, create_menu_project, create_project,
+    create_project_from_files, format_path,
 };
 use crate::support::{Client, create_options, run};
 
@@ -842,8 +843,82 @@ fn should_list_names_passed_with_their_map_apart_and_rename_the_chosen_ones() {
         );
         assert!(!is_error, "{selection}");
         assert!(
-            selection.contains("including 1 possible uses") && !selection.contains("Not renamed"),
+            selection.starts_with(
+                "Would rename 2 occurrences in 1 files, including 1 names passed with their map:\n"
+            ) && !selection.contains("possible uses")
+                && !selection.contains("Not renamed"),
             "{selection}"
+        );
+    });
+}
+
+#[test]
+fn should_count_possible_uses_and_names_passed_with_their_map_separately() {
+    let folder = create_project_from_files("rename-categories", &NESTED_LOG_READER_FILES);
+    let main = format_path(&folder, "src/main.src");
+    let reader = format_path(&folder, "tools/other/src/lib/reader.src");
+
+    run(async {
+        let mut client = Client::connect(create_options()).await;
+        let path = folder.display().to_string();
+        let create_rename_arguments = |places: &[String]| {
+            json!({
+                "symbol": "Log.read",
+                "path": path,
+                "new_name": "look",
+                "dry_run": true,
+                "include_possible_uses": places
+            })
+        };
+        let (preview, _) = client.call("rename", create_rename_arguments(&[])).await;
+        let (selection, is_error) = client
+            .call(
+                "rename",
+                create_rename_arguments(&[format!("{main}:8:16"), format!("{main}:10:11")]),
+            )
+            .await;
+        let (outside_error, is_outside_error) = client
+            .call(
+                "rename",
+                create_rename_arguments(&[format!("{reader}:5:20")]),
+            )
+            .await;
+        let (unknown_error, is_unknown_error) = client
+            .call("rename", create_rename_arguments(&[format!("{main}:1:1")]))
+            .await;
+        let outside_uses = format!(
+            "Not renamed: 1 possible uses outside the project, which rename can't edit:\n{reader}:2:16: return entry.read\nNot renamed: 1 names passed with their map outside the project, which rename can't edit:\n{reader}:5:20: return get(Log, \"read\")"
+        );
+
+        assert!(
+            preview.starts_with("Would rename 1 occurrences in 1 files:\n")
+                && preview.contains(
+                    "Not renamed: 1 possible uses, whose receiver type is unknown."
+                )
+                && preview.contains(
+                    "Not renamed: 1 names passed with their map to a function that uses them as a key."
+                )
+                && preview.ends_with(&outside_uses),
+            "{preview}"
+        );
+        assert!(!is_error, "{selection}");
+        assert!(
+            selection.starts_with(
+                "Would rename 3 occurrences in 1 files, including 1 possible uses and 1 names passed with their map:\n"
+            ) && selection.ends_with(&outside_uses),
+            "{selection}"
+        );
+        assert!(is_outside_error, "{outside_error}");
+        assert_eq!(
+            outside_error,
+            format!("{reader}:5:20 is outside the project and can't be edited.")
+        );
+        assert!(is_unknown_error, "{unknown_error}");
+        assert_eq!(
+            unknown_error,
+            format!(
+                "{main}:1:1 is neither a possible use of the symbol nor its name passed with its map; rename lists both."
+            )
         );
     });
 }

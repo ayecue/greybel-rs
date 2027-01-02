@@ -53,8 +53,10 @@ pub enum CodeError {
     NameConflict(String),
     #[error("\"{0}\" is not a place; give it as path:line:column.")]
     InvalidPlace(String),
-    #[error("{0} is not a possible use of the symbol; rename lists them.")]
-    NotPossibleUse(String),
+    #[error(
+        "{0} is neither a possible use of the symbol nor its name passed with its map; rename lists both."
+    )]
+    NotSelectable(String),
     #[error("{0} is outside the project and can't be edited.")]
     NotEditable(String),
     #[error("The edits of {0} overlap or don't fit its text.")]
@@ -116,7 +118,8 @@ pub struct RenameRequest {
     pub new_name: String,
     /// List the edits, or the refusal, without writing the files.
     pub dry_run: Option<bool>,
-    /// Possible uses to rename too, each as the `path:line:column` that `rename` lists; check each one first.
+    /// Possible uses and names passed with their map to rename too, each as the `path:line:column` that `rename` lists;
+    /// check each one first.
     #[serde(default)]
     pub include_possible_uses: Vec<String>,
 }
@@ -214,7 +217,7 @@ impl Server {
     }
 
     #[tool(
-        description = "Lists up to 200 uses of a GreyScript symbol across the project with their lines, including possible uses on untyped receivers and linked method definitions; give the symbol by name, or by path, line and column."
+        description = "Lists up to 200 uses of a GreyScript symbol across the project with their lines, including possible uses on untyped receivers, names passed with their map, and linked method definitions; give the symbol by name, or by path, line and column."
     )]
     async fn find_references(
         &self,
@@ -420,13 +423,8 @@ impl Server {
             .map(|place| CodeProject::parse_place(place).map(|target| (place, target)))
             .collect::<Result<Vec<_>, _>>()?;
         let list_selectable = |edit: &WorkspaceEdit| {
-            let mut locations = CodeProject::list_edit_locations(&edit.possible_changes);
-
-            locations.extend(CodeProject::list_edit_locations(
-                &edit.member_name_argument_changes,
-            ));
-
-            locations
+            [&edit.possible_changes, &edit.member_name_argument_changes]
+                .map(CodeProject::list_edit_locations)
         };
         let selectable = list_selectable(&edit);
         let outside_selectable = list_selectable(&outside);
@@ -435,12 +433,16 @@ impl Server {
             let is_at =
                 |location: &&Location| location.uri == *file && location.range.start == *start;
 
-            if outside_selectable.iter().any(|location| is_at(&location)) {
+            if outside_selectable
+                .iter()
+                .flatten()
+                .any(|location| is_at(&location))
+            {
                 return Err(CodeError::NotEditable((*place).clone()));
             }
 
-            if !selectable.iter().any(|location| is_at(&location)) {
-                return Err(CodeError::NotPossibleUse((*place).clone()));
+            if !selectable.iter().flatten().any(|location| is_at(&location)) {
+                return Err(CodeError::NotSelectable((*place).clone()));
             }
         }
 
@@ -464,17 +466,19 @@ impl Server {
             edit.changes.len()
         );
 
-        let possible_remainder = CodeProject::list_edit_locations(&edit.possible_changes);
-        let member_name_argument_remainder =
-            CodeProject::list_edit_locations(&edit.member_name_argument_changes);
-        let remainder_count = possible_remainder.len() + member_name_argument_remainder.len();
+        let remainder = list_selectable(&edit);
+        let labels = ["possible uses", "names passed with their map"];
+        let selection_counts: Vec<String> = labels
+            .iter()
+            .zip(selectable.iter().zip(&remainder))
+            .filter(|(_, (selectable, remainder))| remainder.len() < selectable.len())
+            .map(|(label, (selectable, remainder))| {
+                format!("{} {label}", selectable.len() - remainder.len())
+            })
+            .collect();
 
-        if remainder_count < selectable.len() {
-            let _ = write!(
-                text,
-                ", including {} possible uses",
-                selectable.len() - remainder_count
-            );
+        if !selection_counts.is_empty() {
+            let _ = write!(text, ", including {}", selection_counts.join(" and "));
         }
 
         text.push_str(":\n");
@@ -495,37 +499,31 @@ impl Server {
             SymbolText::write_links(&edit.group, &mut text);
         }
 
-        for (remainder, heading) in [
-            (
-                &possible_remainder,
-                "possible uses, whose receiver type is unknown",
-            ),
-            (
-                &member_name_argument_remainder,
-                "names passed with their map to a function that uses them as a key",
-            ),
-        ] {
-            if remainder.is_empty() {
-                continue;
+        for (locations, heading) in remainder.iter().zip([
+            "possible uses, whose receiver type is unknown",
+            "names passed with their map to a function that uses them as a key",
+        ]) {
+            if !locations.is_empty() {
+                let _ = writeln!(
+                    text,
+                    "Not renamed: {} {heading}. Check each; rename the ones that are uses by hand, or rename again with their places in include_possible_uses:",
+                    locations.len()
+                );
+
+                project.write_places(locations, REFERENCE_LIMIT, &mut text);
             }
-
-            let _ = writeln!(
-                text,
-                "Not renamed: {} {heading}. Check each; rename the ones that are uses by hand, or rename again with their places in include_possible_uses:",
-                remainder.len()
-            );
-
-            project.write_places(remainder, REFERENCE_LIMIT, &mut text);
         }
 
-        if !outside_selectable.is_empty() {
-            let _ = writeln!(
-                text,
-                "Not renamed: {} possible uses outside the project, which rename can't edit:",
-                outside_selectable.len()
-            );
+        for (locations, label) in outside_selectable.iter().zip(labels) {
+            if !locations.is_empty() {
+                let _ = writeln!(
+                    text,
+                    "Not renamed: {} {label} outside the project, which rename can't edit:",
+                    locations.len()
+                );
 
-            project.write_places(&outside_selectable, REFERENCE_LIMIT, &mut text);
+                project.write_places(locations, REFERENCE_LIMIT, &mut text);
+            }
         }
 
         if !is_dry_run {
